@@ -376,7 +376,11 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
     let model = rtx_model(&pc.gpu);
     let class = model.map_or(0, |m| m % 100);
     let series = model.map_or(0, |m| m / 100);
-    let big = pc.vram_mb >= 12 * 1024 && pc.ram_mb >= 40 * 1024;
+    // Series X (the full textures) from 32 GB of RAM and a 12 GB card on: with "save memory",
+    // which these PCs get below 48 GB, it takes 16-17 GB of RAM. Windows shows a 32 GB PC as a
+    // little under 32 GB, and a 12 GB card as a little under 12 GB. Series S below that: its
+    // textures are smaller (a player with 32 GB and an RTX 4070 Ti found them worse).
+    let big = pc.vram_mb >= 11 * 1024 && pc.ram_mb >= 28 * 1024;
     let dlss = match (model, class) {
         (None, _) => "off",
         (Some(_), c) if c >= 80 && pc.vram_mb >= 14 * 1024 => "quality",
@@ -1965,6 +1969,8 @@ mod tests {
         assert_eq!((get(&big, "SIXMOON_MENU_CONSOLE"), get(&big, "SIXMOON_MENU_DLSS"), get(&big, "SIXMOON_MENU_FRAMEGEN"), get(&big, "SIXMOON_LEAN")), ("series-x".into(), "quality".into(), "4".into(), "".into()));
         let friend = recommend(&pc("NVIDIA GeForce RTX 5060 Ti", 16, 16));
         assert_eq!((get(&friend, "SIXMOON_MENU_CONSOLE"), get(&friend, "SIXMOON_MENU_DLSS"), get(&friend, "SIXMOON_MENU_FRAMEGEN"), get(&friend, "SIXMOON_LEAN")), ("series-s".into(), "performance".into(), "4".into(), "1".into()));
+        let ti = recommend(&pc("NVIDIA GeForce RTX 4070 Ti", 12, 32));
+        assert_eq!((get(&ti, "SIXMOON_MENU_CONSOLE"), get(&ti, "SIXMOON_LEAN")), ("series-x".into(), "1".into()));
         let old = recommend(&pc("NVIDIA GeForce RTX 3070", 8, 32));
         assert_eq!((get(&old, "SIXMOON_MENU_DLSS"), get(&old, "SIXMOON_MENU_FRAMEGEN")), ("balanced".into(), "0".into()));
         let amd = recommend(&pc("AMD Radeon RX 7900 XTX", 24, 64));
