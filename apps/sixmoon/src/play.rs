@@ -514,6 +514,23 @@ fn stamp(seconds: u64) -> String {
 /// process id is part of it: two starts in one second (a test beside a
 /// player's own start, 2026-11-26) had the same name, and one of them was
 /// left without a log.
+/// The log a start that sixmoon made itself carries (`SIXMOON_LOG_FILE`, set by the start
+/// before it and inherited): a file of ours in `logs` that is there. A start by the player
+/// (a double click, RecompLauncher) has none.
+fn carried_log(logs: &Path) -> Option<PathBuf> {
+    let log = PathBuf::from(std::env::var_os("SIXMOON_LOG_FILE")?);
+    let ours = log.parent().is_some_and(|dir| same_dir(dir, logs))
+        && log.file_name().is_some_and(|n| n.to_string_lossy().starts_with(LOG_PREFIX))
+        && log.is_file();
+    ours.then_some(log)
+}
+
+/// Whether two folders are the same, as Windows compares names (case aside).
+fn same_dir(a: &Path, b: &Path) -> bool {
+    let plain = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf()).to_string_lossy().to_lowercase();
+    plain(a) == plain(b)
+}
+
 fn log_file(logs: &Path) -> Result<PathBuf> {
     std::fs::create_dir_all(logs).with_context(|| format!("creating {}", logs.display()))?;
     let mut old: Vec<PathBuf> = std::fs::read_dir(logs)
@@ -1010,7 +1027,16 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
         "SIXMOON_MENU_ARGS".to_owned(),
         format!("play {}{}", quoted(&exe), if o.no_framegen_ready { " --no-framegen-ready" } else { "" }),
     );
-    let log = log_file(&home.join("logs"))?;
+    // A start sixmoon makes itself (the warm-up's restart, F1's restart and the preload's)
+    // carries the log of the start before it: it goes on in that file, so that the newest
+    // `.log`, which RecompLauncher sends with a player's report, holds the whole session and
+    // not a few lines of its last start.
+    let logs = home.join("logs");
+    let carried = carried_log(&logs);
+    let log = match &carried {
+        Some(log) => log.clone(),
+        None => log_file(&logs)?,
+    };
     let console = if series_s { "series-s" } else { "series-x" };
     let line: Vec<String> = s.iter().map(|(k, v)| format!("{k}={v}")).collect();
     let mods_line = if mods.is_empty() {
@@ -1019,8 +1045,17 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
         println!("Beside this program, loaded in its place by Windows: {} (a mod, e.g. MFG Unlocker).", mods.join(", "));
         format!("# beside sixmoon.exe (mods, loaded instead of Windows' own): {}\n", mods.join(" "))
     };
-    std::fs::write(&log, format!("# console={console} build=release switches: {}\n{mods_line}", line.join(" ")))
-        .with_context(|| format!("writing {}", log.display()))?;
+    let head = format!("# console={console} build=release switches: {}\n{mods_line}", line.join(" "));
+    if carried.is_some() {
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&log)
+            .and_then(|mut f| write!(f, "\n# ---- sixmoon started again by itself (the same session) ----\n{head}"))
+            .with_context(|| format!("writing {}", log.display()))?;
+    } else {
+        std::fs::write(&log, head).with_context(|| format!("writing {}", log.display()))?;
+    }
     println!("Log: {}", log.display());
     println!("sixmoon is running: the game's lines go to that file (this window shows errors only). Close the game's window to quit.");
     s.insert("SIXMOON_LOG_FILE".to_owned(), log.to_string_lossy().into_owned());
