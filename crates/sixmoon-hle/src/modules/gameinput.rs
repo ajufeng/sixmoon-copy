@@ -178,16 +178,22 @@ trait Source: Send {
 /// F1 menu's CONTROLS tab sets them; `host/menu.rs` keeps the same list). The
 /// first 14 are the buttons, in `BUTTON_BITS`' order; then the triggers and
 /// the sticks. Enter, Backspace and Esc are always A, B and Menu as well
-/// ([`MENU_KEYS`]), for the title's menus.
-pub const ACTIONS: [(&str, u8); 24] = [
+/// ([`MENU_KEYS`]), for the title's menus. The last three are for aiming
+/// ([`AIMED`]): while LT is held (the right mouse button), they press A, Y
+/// and X, the options the title lists beside someone aimed at, instead of
+/// what they do otherwise.
+pub const ACTIONS: [(&str, u8); 27] = [
     ("MENU", 0x1B), ("VIEW", b'V'), ("A", 0xA0), ("B", b'R'), ("X", 0x20), ("Y", b'F'),
     ("UP", 0x26), ("DOWN", 0x28), ("LEFT", 0x25), ("RIGHT", 0x27),
     ("LB", 0x09), ("RB", b'Q'), ("L3", 0xA2), ("R3", b'C'),
     ("LT", 0x02), ("RT", 0x01),
     ("LX_MINUS", b'A'), ("LX_PLUS", b'D'), ("LY_PLUS", b'W'), ("LY_MINUS", b'S'),
     ("RX_MINUS", b'J'), ("RX_PLUS", b'L'), ("RY_PLUS", b'I'), ("RY_MINUS", b'K'),
+    ("AIM_A", b'E'), ("AIM_Y", b'R'), ("AIM_X", b'F'),
 ];
 const BUTTON_BITS: [u32; 14] = [MENU, VIEW, A, B, X, Y, UP, DOWN, LEFT, RIGHT, LEFT_SHOULDER, RIGHT_SHOULDER, LEFT_STICK, RIGHT_STICK];
+/// While aiming: the actions (in [`ACTIONS`]) and the buttons they press.
+const AIMED: [(usize, u32); 3] = [(24, A), (25, Y), (26, X)];
 /// Keys that always press a button, whatever the bindings: the title's menus
 /// are worked with Enter, Backspace and Esc.
 const MENU_KEYS: [(u8, u32); 3] = [(0x0D, A), (0x08, B), (0x1B, MENU)];
@@ -237,12 +243,16 @@ fn fallback(keys: &[KeyState], map: &KeyMap) -> PadState {
     };
     let m = &map.0;
     let fixed = MENU_KEYS.iter().filter(|(vk, _)| on(*vk) != 0.0).fold(0, |all, (_, bit)| all | bit);
+    // Aiming (LT held): the aiming keys press their buttons, and not what they are bound to otherwise.
+    let aiming = on(m[14]) != 0.0;
+    let aimed = if aiming { AIMED.iter().filter(|(i, _)| on(m[*i]) != 0.0).fold(0, |all, (_, bit)| all | bit) } else { 0 };
+    let taken = |vk: u8| aiming && AIMED.iter().any(|(i, _)| m[*i] == vk);
     PadState {
         buttons: BUTTON_BITS
             .iter()
             .enumerate()
-            .filter(|(i, _)| on(m[*i]) != 0.0)
-            .fold(fixed, |all, (_, bit)| all | bit),
+            .filter(|(i, _)| on(m[*i]) != 0.0 && !taken(m[*i]))
+            .fold(fixed | aimed, |all, (_, bit)| all | bit),
         left_trigger: on(m[14]),
         right_trigger: on(m[15]),
         left_x: on(m[17]) - on(m[16]),
@@ -1772,6 +1782,11 @@ mod tests {
         map.0[2] = b'N';
         assert_eq!(fallback(&[key(b'N')], &map).buttons, A);
         assert_eq!(fallback(&[key(0xA0)], &map).buttons, 0);
+        // Aiming (right mouse button: LT), E is A and R is Y (not B); let go, R is B again.
+        let pad = fallback(&[key(0x02), key(b'E'), key(b'R')], &KeyMap::default());
+        assert_eq!((pad.buttons, pad.left_trigger), (A | Y, 1.0));
+        assert_eq!(fallback(&[key(b'R')], &KeyMap::default()).buttons, B);
+        assert_eq!(fallback(&[key(0x02), key(b'F')], &KeyMap::default()).buttons, X);
         // The sticks and triggers follow the map too.
         map.0[15] = 0x01;
         assert_eq!(fallback(&[key(0x01)], &map).right_trigger, 1.0);

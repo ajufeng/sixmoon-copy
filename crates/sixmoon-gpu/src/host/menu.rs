@@ -635,13 +635,14 @@ const fn bind(action: usize, pt: &'static str, en: &'static str, es: &'static st
 
 /// The stand-in pad's actions and their default keys: the same list, in the
 /// same order, as `sixmoon-hle`'s `gameinput::ACTIONS` (`SIXMOON_KEY_<name>`).
-const ACTIONS: [(&str, u8); 24] = [
+const ACTIONS: [(&str, u8); 27] = [
     ("MENU", 0x1B), ("VIEW", b'V'), ("A", 0xA0), ("B", b'R'), ("X", 0x20), ("Y", b'F'),
     ("UP", 0x26), ("DOWN", 0x28), ("LEFT", 0x25), ("RIGHT", 0x27),
     ("LB", 0x09), ("RB", b'Q'), ("L3", 0xA2), ("R3", b'C'),
     ("LT", 0x02), ("RT", 0x01),
     ("LX_MINUS", b'A'), ("LX_PLUS", b'D'), ("LY_PLUS", b'W'), ("LY_MINUS", b'S'),
     ("RX_MINUS", b'J'), ("RX_PLUS", b'L'), ("RY_PLUS", b'I'), ("RY_MINUS", b'K'),
+    ("AIM_A", b'E'), ("AIM_Y", b'R'), ("AIM_X", b'F'),
 ];
 
 /// The key bound to `action` now: the environment's (`SIXMOON_KEY_*`), else the default.
@@ -691,6 +692,11 @@ const CONTROLS: &[(L3, &[Key])] = &[
         bind(14, "Mirar / interagir (gatilho esquerdo, LT)", "Aim / interact (left trigger, LT)", "Apuntar / interactuar (gatillo izquierdo, LT)"),
         bind(13, "Olhar para trás (R3)", "Look behind (R3)", "Mirar atrás (R3)"),
         bind(1, "Trocar a câmera (botão View)", "Change the camera (View button)", "Cambiar la cámara (botón View)"),
+    ]),
+    (L3("MIRANDO EM ALGUÉM (BOTÃO DIREITO)", "AIMING AT SOMEONE (RIGHT BUTTON)", "APUNTANDO A ALGUIEN (BOTÓN DERECHO)"), &[
+        bind(24, "Opção do botão A (falar e outras)", "The A button's option (talk and others)", "Opción del botón A (hablar y otras)"),
+        bind(25, "Opção do botão Y", "The Y button's option", "Opción del botón Y"),
+        bind(26, "Opção do botão X", "The X button's option", "Opción del botón X"),
     ]),
     (L3("AÇÕES", "ACTIONS", "ACCIONES"), &[
         bind(5, "Entrar / sair do veículo (botão Y)", "Enter / leave a vehicle (Y button)", "Entrar / salir del vehículo (botón Y)"),

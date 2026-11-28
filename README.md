@@ -75,6 +75,8 @@ The game only understands a pad. sixmoon turns the keyboard and mouse into an Xb
 | Esc | pause | Menu |
 | Arrows | d-pad (↑ phone) | d-pad |
 
+While aiming (right button held), **E, R and F** press **A, Y and X**: the options the game lists beside someone you aim at (talk and others). Let go, and R and F are reload and the vehicle again.
+
 Enter and Backspace also work as A and B, for the game's menus. In F1, CONTROLS, every line can take another key: press Enter (or click), then the new key or mouse button. It applies at once and is saved.
 
 ## Memory
