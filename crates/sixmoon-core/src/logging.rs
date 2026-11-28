@@ -5,10 +5,12 @@
 //! only in builds with the `diagnostics` feature; a plain release build
 //! logs info and above whatever the filter asks for.
 //!
-//! `SIXMOON_LOG_FILE=<path>`: every line is added to that file too, without
-//! colours (`sixmoon play` names one for each start).
+//! `SIXMOON_LOG_FILE=<path>`: every line goes to that file, without colours
+//! (`sixmoon play` names one for each start), and the window shows errors
+//! only (`SIXMOON_LOG_CONSOLE=1`: every line there too).
 
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::Layer;
 use tracing_subscriber::filter::LevelFilter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -53,13 +55,17 @@ pub fn init(default_level: &str) {
                 .with_ansi(false)
                 .with_writer(std::sync::Mutex::new(file))
         });
+    // With a log file, the window shows errors only (`SIXMOON_LOG_CONSOLE=1`: every line there too):
+    // a game's tens of lines a second scrolling in Windows Terminal slowed the whole PC.
+    let quiet = file.is_some() && std::env::var_os("SIXMOON_LOG_CONSOLE").is_none_or(|v| v != "1");
     let _ = tracing_subscriber::registry()
         .with(CAP)
         .with(filter)
         .with(
             tracing_subscriber::fmt::layer()
                 .with_target(true)
-                .with_writer(std::io::stderr),
+                .with_writer(std::io::stderr)
+                .with_filter(if quiet { LevelFilter::ERROR } else { LevelFilter::TRACE }),
         )
         .with(file)
         .try_init();

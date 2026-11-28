@@ -393,9 +393,12 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
         ("SIXMOON_MENU_FRAMEGEN", framegen),
         ("SIXMOON_MENU_FG_TYPE", "auto"),
         ("SIXMOON_MFG_UNLOCKER", ""),
-        ("SIXMOON_MENU_FPS", "1000"),
+        // 60 rendered at most: the game renders 25 to 33 in its world, so this only stops the
+        // title screen and menus running at hundreds a second for nothing.
+        ("SIXMOON_MENU_FPS", "60"),
         ("SIXMOON_LEAN", if pc.ram_mb < 48 * 1024 { "1" } else { "" }),
         ("SIXMOON_MOUSE_LOOK", "1"),
+        ("SIXMOON_FULLSCREEN", "1"),
     ]
 }
 
@@ -430,6 +433,65 @@ fn settings_file() -> Option<std::path::PathBuf> {
 
 pub(crate) fn warmup_seconds() -> Option<u64> {
     get("SIXMOON_WARMUP_RESTART").parse().ok().filter(|s| *s > 0)
+}
+
+/// How long the start's notice shows.
+const NOTICE_FOR: Duration = Duration::from_secs(20);
+
+/// The start's notice ([`Menu::draw`]): the card and what it does for frame
+/// generation (`crate::streamline::notice`, in the menu's language), and, on
+/// the warm-up start, that the game restarts by itself. `SIXMOON_NOTICE=0`:
+/// none.
+fn start_notice() -> Vec<String> {
+    if get("SIXMOON_NOTICE") == "0" {
+        return Vec::new();
+    }
+    let lang = lang();
+    let mut lines = Vec::new();
+    if let Some(seconds) = warmup_seconds() {
+        lines.push(L3(
+            "Primeira vez desta versão: {s} segundos depois de entrar no jogo, ele reinicia sozinho uma vez (um aquecimento que tira os engasgos).",
+            "First start of this version: {s} seconds after you get into the game, it restarts by itself once (a warm-up that removes the stutter).",
+            "Primera vez de esta versión: {s} segundos después de entrar al juego, se reinicia solo una vez (un calentamiento que quita los tirones).",
+        ).get(lang).replace("{s}", &seconds.to_string()));
+    }
+    let rtx50 = crate::streamline::adapter_name().is_some_and(|n| n.to_ascii_uppercase().contains("RTX 50"));
+    for line in crate::streamline::notice() {
+        if rtx50 && line == "MORE THAN 2X NEEDS AN RTX 50 CARD" {
+            continue;
+        }
+        lines.push(notice_line(&line, lang));
+    }
+    lines
+}
+
+/// One of `crate::streamline::notice`'s lines in the menu's language.
+fn notice_line(line: &str, lang: Lang) -> String {
+    if let Some(name) = line.strip_prefix("GPU: ") {
+        // (The card's own name as Windows writes it, not the dots' capitals.)
+        let name = crate::streamline::adapter_name().map_or_else(|| name.to_owned(), |n| n.trim().to_owned());
+        return format!("{}: {name}", L3("Placa de vídeo", "Graphics card", "Tarjeta gráfica").get(lang));
+    }
+    const LINES: &[(&str, L3)] = &[
+        ("FRAME GEN: DLSS, SUPPORTED HERE (F1 MENU: 2X-6X)", L3("Geração de quadros: DLSS, funciona nesta placa (F1, IMAGEM: 2x a 6x)", "Frame generation: DLSS, supported here (F1, PICTURE: 2x to 6x)", "Generación de cuadros: DLSS, funciona en esta tarjeta (F1, IMAGEN: 2x a 6x)")),
+        ("MORE THAN 2X NEEDS AN RTX 50 CARD", L3("Mais de 2x precisa de uma RTX 50", "More than 2x needs an RTX 50", "Más de 2x necesita una RTX 50")),
+        ("DLSS FRAME GEN: NVIDIA DLSS FILES NOT FOUND", L3("Geração de quadros DLSS: os arquivos da NVIDIA não foram encontrados", "DLSS frame generation: NVIDIA's files were not found", "Generación de cuadros DLSS: no se encontraron los archivos de NVIDIA")),
+        ("DLSS FRAME GEN: NOT ON THIS CARD (RTX 40 AND UP)", L3("Geração de quadros DLSS: não funciona nesta placa (precisa de RTX 40 ou mais nova)", "DLSS frame generation: not on this card (RTX 40 and newer)", "Generación de cuadros DLSS: no funciona en esta tarjeta (RTX 40 o más nueva)")),
+        ("FRAME GEN: DLSS, UNLOCKED BY A MOD (F1 MENU: 2X-6X)", L3("Geração de quadros: DLSS, liberada por um mod (F1: 2x a 6x)", "Frame generation: DLSS, unlocked by a mod (F1: 2x to 6x)", "Generación de cuadros: DLSS, desbloqueada por un mod (F1: 2x a 6x)")),
+        ("NVIDIA DOES NOT SUPPORT IT: IF IT FAILS, REMOVE IT", L3("A NVIDIA não dá suporte a isso: se falhar, desligue", "NVIDIA does not support it: if it fails, turn it off", "NVIDIA no lo soporta: si falla, desactívalo")),
+        ("USING AMD FSR 3 FRAME GEN INSTEAD: 2X AT MOST", L3("Usando a geração de quadros FSR 3 da AMD: até 2x", "Using AMD FSR 3 frame generation instead: 2x at most", "Usando la generación de cuadros FSR 3 de AMD: hasta 2x")),
+        ("FRAME GEN: AMD FSR 3 (CHOSEN IN F1), 2X AT MOST", L3("Geração de quadros: FSR 3 da AMD (escolhida no F1), até 2x", "Frame generation: AMD FSR 3 (chosen in F1), 2x at most", "Generación de cuadros: FSR 3 de AMD (elegida en F1), hasta 2x")),
+        ("FSR 3 FRAME GEN NEEDS DLSS UPSCALING (ON)", L3("O FSR 3 precisa do DLSS ligado", "FSR 3 frame generation needs DLSS upscaling on", "El FSR 3 necesita el DLSS activado")),
+        ("FRAME GEN OFF: FSR 3 NEEDS DLSS UPSCALING ON", L3("Geração de quadros desligada: o FSR 3 precisa do DLSS ligado", "Frame generation off: FSR 3 needs DLSS upscaling on", "Generación de cuadros desactivada: el FSR 3 necesita el DLSS activado")),
+        ("NVIDIA DLSS FILES NOT FOUND (SIXMOON_STREAMLINE_DIR)", L3("Os arquivos de DLSS da NVIDIA não foram encontrados", "NVIDIA's DLSS files were not found", "No se encontraron los archivos de DLSS de NVIDIA")),
+        ("THIS CARD HAS NO DLSS UPSCALING", L3("Esta placa não tem DLSS", "This card has no DLSS upscaling", "Esta tarjeta no tiene DLSS")),
+        ("DLSS UPSCALING IS OFF: TURN IT ON IN F1 > DLSS", L3("O DLSS está desligado: ligue em F1, IMAGEM, DLSS", "DLSS upscaling is off: turn it on in F1, PICTURE, DLSS", "El DLSS está desactivado: actívalo en F1, IMAGEN, DLSS")),
+        ("FRAME GEN OFF: AMD FSR 3 FILES NOT FOUND", L3("Geração de quadros desligada: os arquivos do FSR 3 da AMD não foram encontrados", "Frame generation off: AMD's FSR 3 files were not found", "Generación de cuadros desactivada: no se encontraron los archivos de FSR 3 de AMD")),
+        ("(AMD FIDELITYFX DLLS, SIXMOON_FIDELITYFX_DIR)", L3("(as DLLs FidelityFX da AMD)", "(AMD's FidelityFX DLLs)", "(las DLL FidelityFX de AMD)")),
+        ("F1 > FRAME GEN TYPE > FSR 3 GIVES 2X ON THIS CARD", L3("F1, IMAGEM, Tipo de geração, FSR 3: dá 2x nesta placa", "F1, PICTURE, Frame gen type, FSR 3: gives 2x on this card", "F1, IMAGEN, Tipo de generación, FSR 3: da 2x en esta tarjeta")),
+        ("FRAME GEN: DLSS DID NOT START (SEE THE LOG)", L3("Geração de quadros: o DLSS não iniciou (veja o log)", "Frame generation: DLSS did not start (see the log)", "Generación de cuadros: el DLSS no arrancó (mira el log)")),
+    ];
+    LINES.iter().find(|(english, _)| *english == line).map_or_else(|| line.to_owned(), |(_, t)| t.get(lang).to_owned())
 }
 
 /// The start's notice lines for the warm-up start ([`warmup_seconds`]).
@@ -863,6 +925,11 @@ pub(super) struct Menu {
     pointer: Option<(i32, i32)>,
     /// Where the pointer was drawn while the menu is closed (the mouse's menu mode).
     cursor_painted: Option<(i32, i32)>,
+    /// The start's notice (the card, the frame generation, the warm-up), its lines and when it
+    /// was first shown, and whether the canvas holds it.
+    notice: Vec<String>,
+    notice_since: Option<std::time::Instant>,
+    notice_painted: bool,
     /// The question "restart now?" is shown (after a save that needs one).
     asking: bool,
     /// The question at the start "preload the shaders?" is shown, or was asked already.
@@ -887,7 +954,8 @@ impl Menu {
             crate::SETTINGS_MENU_OPEN.store(true, Ordering::Relaxed);
         }
         let values: Vec<String> = ITEMS.iter().map(|i| get(i.var)).collect();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, asking: false, asking_preload: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
+        let notice = start_notice();
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
     }
 
     fn open() -> bool {
@@ -1037,6 +1105,10 @@ impl Menu {
         static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
         let Some(seconds) = warmup_seconds() else { return };
         if DONE.load(Ordering::Relaxed) {
+            return;
+        }
+        // Not while a question of the start is up, or about to be (they come first).
+        if self.asking_recommend || self.asking_preload || !self.recommend_asked || !self.preload_asked || Self::open() {
             return;
         }
         let ever = crate::list::draws_ever();
@@ -1218,7 +1290,7 @@ impl Menu {
             return;
         }
         self.preload_asked = true;
-        if warmup_seconds().is_some() || get("SIXMOON_MENU_PLAY").is_empty() || get("SIXMOON_PRELOAD_ASK") == "0" {
+        if get("SIXMOON_MENU_PLAY").is_empty() || get("SIXMOON_PRELOAD_ASK") == "0" {
             return;
         }
         let Some((done, declined)) = crate::shader_cache::preload_marks() else { return };
@@ -1243,7 +1315,7 @@ impl Menu {
             return;
         }
         self.recommend_asked = true;
-        if warmup_seconds().is_some() || get("SIXMOON_MENU_PLAY").is_empty() || get("SIXMOON_RECOMMEND_ASK") == "0" {
+        if get("SIXMOON_MENU_PLAY").is_empty() || get("SIXMOON_RECOMMEND_ASK") == "0" {
             return;
         }
         if recommended_mark().is_none_or(|m| m.exists()) {
@@ -1708,7 +1780,15 @@ impl Menu {
         // The menu draws its own pointer while shown (the system's is hidden with the mouse captured).
         // (No pointer outside the menu: with mouse look the cursor sits in the middle.)
         let cursor: Option<(i32, i32)> = None;
-        if !open && line.is_none() && cursor.is_none() {
+        // The start's notice, for its first seconds on the picture (not over the menu).
+        let since = *self.notice_since.get_or_insert_with(std::time::Instant::now);
+        let notice_on = !self.notice.is_empty() && !open && since.elapsed() < NOTICE_FOR;
+        if !open && line.is_none() && cursor.is_none() && !notice_on {
+            if self.notice_painted {
+                // (Gone: the next paint is the menu's or the line's, which clears it.)
+                self.notice_painted = false;
+                self.changed = true;
+            }
             return;
         }
         // Our own draws are not part of a recorded frame (the recorder is in diagnostics builds).
@@ -1740,6 +1820,10 @@ impl Menu {
             self.cursor_painted = cursor;
             self.changed = true;
         }
+        if self.notice_painted != notice_on {
+            self.notice_painted = notice_on;
+            self.changed = true;
+        }
         if self.changed {
             self.changed = false;
             let Some(mut canvas) = self.canvas.take() else { return };
@@ -1757,6 +1841,9 @@ impl Menu {
                 if let Some((px, py)) = cursor {
                     canvas.cursor(px, py, (height as i32 / 720).max(1));
                 }
+                if notice_on {
+                    paint_notice(&mut canvas, &self.notice);
+                }
             }
             if let Some(overlay) = &mut self.overlay {
                 overlay.upload(list, &canvas);
@@ -1769,13 +1856,34 @@ impl Menu {
     }
 }
 
+/// The start's notice as a card at the top of the picture, in the menu's style.
+fn paint_notice(canvas: &mut Canvas, lines: &[String]) {
+    let (w, h) = (canvas.w as i32, canvas.h as i32);
+    let s = |v: f32| (v * h as f32 / 1080.0).round() as i32;
+    let body = Style { face: Face::Body, size: s(22.0) as u32, colour: WHITE, align: Align::Left, upper: false };
+    let head = Style { face: Face::Heading, size: s(20.0) as u32, colour: PINK, align: Align::Left, upper: true };
+    let box_w = s(860.0).min(w - s(40.0));
+    let wrapped: Vec<String> = lines.iter().flat_map(|l| Canvas::wrap(l, box_w - s(56.0), body)).collect();
+    let line_h = s(30.0);
+    let box_h = s(70.0) + line_h * wrapped.len() as i32 + s(14.0);
+    let (x, y) = ((w - box_w) / 2, s(36.0));
+    canvas.rect(x, y, box_w, box_h, PANEL_DARK);
+    canvas.rect(x, y, box_w, s(5.0), PINK);
+    canvas.text("SIXMOON", x + s(28.0), y + s(22.0), head);
+    let mut yy = y + s(58.0);
+    for line in &wrapped {
+        canvas.text(line, x + s(28.0), yy, body);
+        yy += line_h;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn menu() -> Menu {
         let values: Vec<String> = ITEMS.iter().map(|_| String::new()).collect();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, asking: false, asking_preload: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
     }
 
     #[test]
@@ -1964,5 +2072,12 @@ mod tests {
         menu.pc = Some(Pc { cpu: "AMD Ryzen 7 9800X3D 8-Core Processor".into(), threads: 16, ram_mb: 16 * 1024, gpu: "NVIDIA GeForce RTX 5060 Ti".into(), vram_mb: 16 * 1024 });
         menu.paint(&mut canvas);
         std::fs::write(folder.join("recommend.rgba"), canvas.pixels()).expect("written");
+        canvas.clear();
+        paint_notice(&mut canvas, &[
+            notice_line("GPU: NVIDIA GEFORCE RTX 5060 TI", lang()),
+            notice_line("FRAME GEN: DLSS, SUPPORTED HERE (F1 MENU: 2X-6X)", lang()),
+            L3("Primeira vez desta versão: 30 segundos depois de entrar no jogo, ele reinicia sozinho uma vez (um aquecimento que tira os engasgos).", "", "").get(Lang::Pt).to_owned(),
+        ]);
+        std::fs::write(folder.join("notice.rgba"), canvas.pixels()).expect("written");
     }
 }

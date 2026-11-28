@@ -17,7 +17,11 @@ function Get-PreloadTexts([string]$lang) {
         Shaders    = @('{0} shaders', '{0} shaders', '{0} shaders')
         OfThem     = @('{0} de {1}', '{0} of {1}', '{0} de {1}')
         Elapsed    = @('{0} passados', '{0} so far', '{0} transcurridos')
-        Left       = @('faltam uns {0}', 'about {0} left', 'faltan unos {0}')
+        Eta        = @('Faltam uns {0}  ·  pronto por volta das {1}', 'About {0} left  ·  done around {1}', 'Faltan unos {0}  ·  listo hacia las {1}')
+        EtaWait    = @('Calculando quanto falta...', 'Working out the time left...', 'Calculando cuánto falta...')
+        Paused     = @('Pausado. O PC fica livre; clique em CONTINUAR para seguir de onde parou.', 'Paused. The PC is free; press RESUME to go on from where it stopped.', 'En pausa. El PC queda libre; pulsa CONTINUAR para seguir donde se quedó.')
+        Pause      = @('PAUSAR', 'PAUSE', 'PAUSAR')
+        Resume     = @('CONTINUAR', 'RESUME', 'CONTINUAR')
         Tip        = @('Pode deixar o PC trabalhando: no fim o jogo abre sozinho. Fechar aqui para no meio, e o que já foi feito fica guardado.', 'Leave the PC to it: the game starts by itself at the end. Closing this stops it; what is done is kept.', 'Deja el PC trabajando: al final el juego se abre solo. Cerrar aquí lo detiene, y lo ya hecho queda guardado.')
         Cancel     = @('CANCELAR', 'CANCEL', 'CANCELAR')
         Done       = @('Pronto! Abrindo o jogo...', 'Done! Starting the game...', '¡Listo! Abriendo el juego...')
@@ -42,6 +46,49 @@ function Get-PreloadEstimate([string]$statsFile) {
     25000
 }
 
+# Seconds each of the three steps took the last time (the stats file's second line), for the estimate
+# before a step has gone far enough to give a rate of its own. Zeros: not known.
+function Get-PreloadHistory([string]$statsFile) {
+    $h = @(0.0, 0.0, 0.0, 0.0)
+    try {
+        $line = @(Get-Content -LiteralPath $statsFile -TotalCount 2 -ErrorAction Stop)[1]
+        $n = @($line -split '\s+' | Where-Object { $_ } | ForEach-Object { [double]::Parse($_, [Globalization.CultureInfo]::InvariantCulture) })
+        for ($i = 0; $i -lt [Math]::Min(3, $n.Count); $i++) { $h[$i + 1] = $n[$i] }
+    } catch {}
+    $h
+}
+
+# Pausing: the preload and the processes it started are suspended as a whole, and resumed.
+function Get-ProcessTree([int]$root) {
+    $all = @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId -ErrorAction SilentlyContinue)
+    $ids = [Collections.Generic.List[int]]::new(); $ids.Add($root)
+    for ($i = 0; $i -lt $ids.Count; $i++) {
+        foreach ($p in $all) { if ($p.ParentProcessId -eq $ids[$i] -and -not $ids.Contains([int]$p.ProcessId)) { $ids.Add([int]$p.ProcessId) } }
+    }
+    $ids
+}
+
+function Set-TreeSuspended([int]$root, [bool]$suspend) {
+    if (-not ('SixmoonSuspend' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class SixmoonSuspend {
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int access, bool inherit, int id);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    [DllImport("ntdll.dll")] static extern int NtSuspendProcess(IntPtr h);
+    [DllImport("ntdll.dll")] static extern int NtResumeProcess(IntPtr h);
+    public static void Set(int id, bool suspend) {
+        IntPtr h = OpenProcess(0x0800, false, id);
+        if (h == IntPtr.Zero) return;
+        if (suspend) NtSuspendProcess(h); else NtResumeProcess(h);
+        CloseHandle(h);
+    }
+}
+'@
+    }
+    foreach ($id in (Get-ProcessTree $root)) { try { [SixmoonSuspend]::Set($id, $suspend) } catch {} }
+}
+
 function Invoke-PreloadWindow {
     param(
         [Parameter(Mandatory)][string]$FilePath,
@@ -55,6 +102,7 @@ function Invoke-PreloadWindow {
     } catch { return $null }
     $tx = Get-PreloadTexts $Lang
     $estimate = Get-PreloadEstimate $StatsFile
+    $history = Get-PreloadHistory $StatsFile
     $out = [IO.Path]::GetTempFileName(); $err = [IO.Path]::GetTempFileName()
     $quoted = $Arguments | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }
     try {
@@ -66,13 +114,13 @@ function Invoke-PreloadWindow {
     $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="sixmoon" Width="760" Height="400" WindowStartupLocation="CenterScreen"
+        Title="sixmoon" Width="760" Height="440" WindowStartupLocation="CenterScreen"
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True" Background="Transparent" Topmost="False">
   <Border CornerRadius="10" Background="#2A1A3C" BorderBrush="#4A3560" BorderThickness="1">
     <Grid Margin="44,0,44,30">
       <Grid.RowDefinitions>
         <RowDefinition Height="6"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
-        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
       <Border Grid.Row="0" Background="#F35DAA" Margin="-44,0,-44,0" CornerRadius="10,10,0,0"/>
       <TextBlock Grid.Row="1" Text="SIXMOON" Margin="0,26,0,0" FontFamily="Bahnschrift SemiBold Condensed" FontSize="18" Foreground="#D6C8E4"/>
@@ -86,9 +134,14 @@ function Invoke-PreloadWindow {
         <TextBlock x:Name="Detail" FontFamily="Segoe UI" FontSize="16" Foreground="#D6C8E4" HorizontalAlignment="Left"/>
         <TextBlock x:Name="Percent" FontFamily="Bahnschrift SemiBold Condensed" FontSize="22" Foreground="White" HorizontalAlignment="Right"/>
       </Grid>
-      <TextBlock Grid.Row="6" x:Name="Tip" Margin="0,22,0,0" FontFamily="Segoe UI" FontSize="14" Foreground="#B9A8CC" TextWrapping="Wrap"/>
-      <Button Grid.Row="7" x:Name="Cancel" HorizontalAlignment="Right" Padding="26,8" Cursor="Hand"
-              FontFamily="Bahnschrift SemiBold Condensed" FontSize="20" Foreground="White" Background="#4A3560" BorderThickness="0"/>
+      <TextBlock Grid.Row="6" x:Name="Eta" Margin="0,10,0,0" FontFamily="Segoe UI Semibold" FontSize="17" Foreground="#FF9BD0" TextWrapping="Wrap"/>
+      <TextBlock Grid.Row="7" x:Name="Tip" Margin="0,18,0,0" FontFamily="Segoe UI" FontSize="14" Foreground="#B9A8CC" TextWrapping="Wrap"/>
+      <StackPanel Grid.Row="8" Orientation="Horizontal" HorizontalAlignment="Right">
+        <Button x:Name="Pause" Padding="26,8" Margin="0,0,12,0" Cursor="Hand"
+                FontFamily="Bahnschrift SemiBold Condensed" FontSize="20" Foreground="White" Background="#F35DAA" BorderThickness="0"/>
+        <Button x:Name="Cancel" Padding="26,8" Cursor="Hand"
+                FontFamily="Bahnschrift SemiBold Condensed" FontSize="20" Foreground="White" Background="#4A3560" BorderThickness="0"/>
+      </StackPanel>
     </Grid>
   </Border>
 </Window>
@@ -101,26 +154,55 @@ function Invoke-PreloadWindow {
         return $proc.ExitCode
     }
     $ui = @{}
-    foreach ($n in 'Title', 'Step', 'Fill', 'Detail', 'Percent', 'Tip', 'Cancel') { $ui[$n] = $win.FindName($n) }
-    $ui.Title.Text = $tx.Title; $ui.Step.Text = $tx.Starting; $ui.Tip.Text = $tx.Tip; $ui.Cancel.Content = $tx.Cancel
+    foreach ($n in 'Title', 'Step', 'Fill', 'Detail', 'Percent', 'Eta', 'Tip', 'Pause', 'Cancel') { $ui[$n] = $win.FindName($n) }
+    $ui.Title.Text = $tx.Title; $ui.Step.Text = $tx.Step1; $ui.Tip.Text = $tx.Tip; $ui.Cancel.Content = $tx.Cancel; $ui.Pause.Content = $tx.Pause
+    $ui.Eta.Text = $tx.EtaWait
     $win.Add_MouseLeftButtonDown({ try { $win.DragMove() } catch {} })
 
     $state = @{
         began = Get-Date; step = 0; shaders = 0; done2 = 0; total2 = 0; done3 = 0; total3 = 0
-        stepBegan = Get-Date; cancelled = $false; finished = $false; closeAt = $null
+        stepBegan = 0.0; cancelled = $false; finished = $false; closeAt = $null
+        paused = $false; pausedAt = $null; pausedFor = 0.0; took = @(0.0, 0.0, 0.0, 0.0)
         readers = @(foreach ($f in $out, $err) { [IO.StreamReader]::new([IO.FileStream]::new($f, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete)) })
         partial = @('', '')
     }
-    $ui.Cancel.Add_Click({
+    # Seconds the preload has worked: the time paused left out.
+    $active = {
+        $paused = $state.pausedFor
+        if ($state.pausedAt) { $paused += ((Get-Date) - $state.pausedAt).TotalSeconds }
+        ((Get-Date) - $state.began).TotalSeconds - $paused
+    }
+    $stopAll = {
         $state.cancelled = $true
-        try { if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } } catch {}
-    })
-    $win.Add_Closing({
-        if (-not $state.finished) {
-            $state.cancelled = $true
-            try { if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue } } catch {}
+        try {
+            if (-not $proc.HasExited) {
+                $tree = Get-ProcessTree $proc.Id
+                if ($state.paused) { Set-TreeSuspended $proc.Id $false }
+                foreach ($id in $tree) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
+            }
+        } catch {}
+    }
+    $ui.Pause.Add_Click({
+        if ($state.finished -or $proc.HasExited) { return }
+        if (-not $state.paused) {
+            Set-TreeSuspended $proc.Id $true
+            $state.paused = $true; $state.pausedAt = Get-Date
+            $ui.Pause.Content = $tx.Resume
+        } else {
+            Set-TreeSuspended $proc.Id $false
+            $state.pausedFor += ((Get-Date) - $state.pausedAt).TotalSeconds
+            $state.paused = $false; $state.pausedAt = $null
+            $ui.Pause.Content = $tx.Pause
         }
     })
+    $ui.Cancel.Add_Click({ & $stopAll })
+    $win.Add_Closing({ if (-not $state.finished) { & $stopAll } })
+    $enter = {
+        param($step)
+        $now = & $active
+        if ($state.step -ge 1 -and $state.step -lt $step) { $state.took[$state.step] = $now - $state.stepBegan }
+        $state.step = $step; $state.stepBegan = $(if ($step -eq 1) { 0.0 } else { $now })
+    }
 
     $readLines = {
         $lines = @()
@@ -142,17 +224,20 @@ function Invoke-PreloadWindow {
             $line = $raw -replace ([string][char]27 + '\[[0-9;]*m'), ''
             if ($Writer) { $Writer.WriteLine("# preload: $line") }
             if ($line -match '^(\d+) shaders in the cache') {
-                if ($state.step -lt 1) { $state.step = 1; $state.stepBegan = Get-Date }
+                if ($state.step -lt 1) { & $enter 1 }
                 $state.shaders = [int]$Matches[1]
             } elseif ($line -match '(\d+) to make, \d+ process') {
-                $state.step = 2; $state.stepBegan = Get-Date; $state.total2 = [int]$Matches[1]
+                if ($state.step -lt 2) { & $enter 2 }
+                $state.total2 = [int]$Matches[1]
             } elseif ($line -match '^(\d+) of (\d+), \d+ s$') {
-                if ($state.step -lt 2) { $state.step = 2; $state.stepBegan = Get-Date }
+                if ($state.step -lt 2) { & $enter 2 }
                 $state.done2 = [int]$Matches[1]; $state.total2 = [int]$Matches[2]
             } elseif ($line -match '^into the pipeline library: (\d+) pipelines') {
-                $state.step = 3; $state.stepBegan = Get-Date; $state.total3 = [int]$Matches[1]
+                if ($state.step -lt 3) { & $enter 3 }
+                $state.total3 = [int]$Matches[1]
             } elseif ($line -match '^(\d+) of (\d+) in the library, \d+ s') {
-                $state.step = 3; $state.done3 = [int]$Matches[1]; $state.total3 = [int]$Matches[2]
+                if ($state.step -lt 3) { & $enter 3 }
+                $state.done3 = [int]$Matches[1]; $state.total3 = [int]$Matches[2]
             }
         }
         # Share of the whole: the translation a quarter, the pipelines most, the library the rest.
@@ -160,17 +245,40 @@ function Invoke-PreloadWindow {
         $f2 = if ($state.total2 -gt 0) { [Math]::Min(1.0, $state.done2 / [double]$state.total2) } else { 0 }
         $f3 = if ($state.total3 -gt 0) { [Math]::Min(1.0, $state.done3 / [double]$state.total3) } else { 0 }
         switch ($state.step) {
-            0 { $frac = 0; $ui.Step.Text = $tx.Starting; $detail = '' }
+            0 { $frac = 0; $ui.Step.Text = $tx.Step1; $detail = $tx.Starting; $sf = 0 }
             1 { $frac = 0.25 * $f1; $ui.Step.Text = $tx.Step1; $detail = $tx.Shaders -f (& $fmt $state.shaders); $sf = $f1 }
             2 { $frac = 0.25 + 0.6 * $f2; $ui.Step.Text = $tx.Step2; $detail = $tx.OfThem -f (& $fmt $state.done2), (& $fmt $state.total2); $sf = $f2 }
             3 { $frac = 0.85 + 0.15 * $f3; $ui.Step.Text = $tx.Step3; $detail = $tx.OfThem -f (& $fmt $state.done3), (& $fmt $state.total3); $sf = $f3 }
         }
-        $elapsed = ((Get-Date) - $state.began).TotalSeconds
+        $elapsed = & $active
         $parts = @()
         if ($detail) { $parts += $detail }
         $parts += ($tx.Elapsed -f (Format-Span $elapsed $tx))
-        if ($frac -gt 0.03 -and $elapsed -gt 20) { $parts += ($tx.Left -f (Format-Span ($elapsed / $frac - $elapsed) $tx)) }
         $ui.Detail.Text = $parts -join '   ·   '
+        # The time left: this step's own rate once it has gone a little way (or how long it took the last
+        # time), then the steps after it as long as they took the last time, or by their share of the bar.
+        $cur = [Math]::Max(1, $state.step)
+        $inStep = $elapsed - $state.stepBegan
+        $rated = ($sf -gt 0.04 -and $inStep -gt 8)
+        $left = $null
+        if ($rated) { $left = $inStep / $sf - $inStep }
+        elseif ($history[$cur] -gt 0) { $left = [Math]::Max(0, $history[$cur] - $inStep) }
+        if ($null -ne $left) {
+            $share = @(0, 0.25, 0.6, 0.15)
+            for ($k = $cur + 1; $k -le 3; $k++) {
+                if ($history[$k] -gt 0) { $left += $history[$k] }
+                elseif ($rated) { $left += ($inStep / $sf) * $share[$k] / $share[$cur] }
+                else { $left = $null; break }
+            }
+        }
+        if ($null -eq $left -and $frac -gt 0.03 -and $elapsed -gt 10) { $left = $elapsed / $frac - $elapsed }
+        if (-not $state.finished) {
+            if ($state.paused) { $ui.Eta.Text = $tx.Paused }
+            elseif ($null -ne $left) {
+                $at = (Get-Date).AddSeconds($left).ToString($(if ($Lang -like 'en*') { 'h:mm tt' } else { 'HH:mm' }), $culture)
+                $ui.Eta.Text = $tx.Eta -f (Format-Span ([Math]::Max(1, $left)) $tx), $at
+            } else { $ui.Eta.Text = $tx.EtaWait }
+        }
         $ui.Percent.Text = '{0:N0}%' -f (100 * $frac)
         $width = $ui.Fill.Parent.ActualWidth
         if ($width -gt 0) { $ui.Fill.Width = [Math]::Max(14, $width * $frac) }
@@ -178,12 +286,14 @@ function Invoke-PreloadWindow {
         if ($proc.HasExited -and -not $state.finished) {
             foreach ($raw in (& $readLines)) { if ($Writer) { $Writer.WriteLine("# preload: $raw") } }
             $state.finished = $true
-            $ui.Cancel.IsEnabled = $false
+            $ui.Cancel.IsEnabled = $false; $ui.Pause.IsEnabled = $false; $ui.Eta.Text = ''
             if ($state.cancelled) { $ui.Step.Text = $tx.Stopped }
             elseif ($proc.ExitCode -ne 0) { $ui.Step.Text = $tx.Failed -f $proc.ExitCode }
             else {
                 $ui.Step.Text = $tx.Done; $ui.Fill.Width = $width; $ui.Percent.Text = '100%'
-                if ($state.shaders -gt 1000) { try { Set-Content -LiteralPath $StatsFile -Value $state.shaders -ErrorAction SilentlyContinue } catch {} }
+                if ($state.step -ge 1) { $state.took[$state.step] = $elapsed - $state.stepBegan }
+                $times = ($state.took[1..3] | ForEach-Object { ([double]$_).ToString('0', [Globalization.CultureInfo]::InvariantCulture) }) -join ' '
+                if ($state.shaders -gt 1000) { try { Set-Content -LiteralPath $StatsFile -Value @($state.shaders, $times) -ErrorAction SilentlyContinue } catch {} }
             }
             $state.closeAt = (Get-Date).AddSeconds(2)
         }

@@ -191,6 +191,9 @@ pub(crate) fn preload(exe: &Path) {
         && let Some(code) = preload_in_window(&folder)
     {
         let minutes = began.elapsed().as_secs_f64() / 60.0;
+        if code == 0 {
+            preloaded_so_warm();
+        }
         match code {
             0 => println!("Shaders preloaded in {minutes:.1} min. Starting the game."),
             -1 => println!("The preload was stopped after {minutes:.1} min; what it did is kept. Starting the game."),
@@ -207,6 +210,9 @@ pub(crate) fn preload(exe: &Path) {
             .status()
     });
     let minutes = began.elapsed().as_secs_f64() / 60.0;
+    if done.as_ref().is_ok_and(|s| s.success()) {
+        preloaded_so_warm();
+    }
     match done {
         Ok(s) if s.success() => println!("Shaders preloaded in {minutes:.1} min. Starting the game."),
         Ok(s) => println!("The preload stopped ({s}) after {minutes:.1} min; what it did is kept. Starting the game."),
@@ -272,6 +278,23 @@ if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Ou
         let _ = std::fs::write(&file, &chosen);
     }
     Some(path)
+}
+
+/// A preload made every pipeline with this program: its warm-up start (a
+/// restart 30 s into the game) is not needed, so its mark is written and this
+/// start does without it.
+fn preloaded_so_warm() {
+    if let Some(mark) = std::env::var_os("SIXMOON_WARMUP_MARK").map(PathBuf::from) {
+        if let Some(dir) = mark.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&mark, "warmed by a preload\r\n");
+    }
+    // SAFETY: before any thread of ours is started (main.rs: right after `prepare`).
+    unsafe {
+        std::env::remove_var("SIXMOON_WARMUP_RESTART");
+        std::env::remove_var("SIXMOON_WARMUP_MARK");
+    }
 }
 
 /// `scripts\preload-window.ps1`, run by Windows PowerShell for the preload's window.
@@ -999,6 +1022,7 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
     std::fs::write(&log, format!("# console={console} build=release switches: {}\n{mods_line}", line.join(" ")))
         .with_context(|| format!("writing {}", log.display()))?;
     println!("Log: {}", log.display());
+    println!("sixmoon is running: the game's lines go to that file (this window shows errors only). Close the game's window to quit.");
     s.insert("SIXMOON_LOG_FILE".to_owned(), log.to_string_lossy().into_owned());
 
     let leftover: Vec<String> = std::env::vars_os()

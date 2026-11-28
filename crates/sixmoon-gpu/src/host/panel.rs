@@ -425,8 +425,9 @@ impl Notice {
     pub(super) fn new() -> Notice {
         // The first start of a new sixmoon.exe says first that it restarts by itself (menu.rs).
         let warmup = super::menu::warmup_seconds().map(super::menu::warmup_notice).unwrap_or_default();
-        // `SIXMOON_NOTICE=0` (the F1 menu): no notice at all.
-        let wanted = std::env::var_os("SIXMOON_NOTICE").is_none_or(|v| v != "0");
+        // The menu's overlay shows the notice now, in its style and language (`menu::start_notice`);
+        // this one, in dots, only with `SIXMOON_NOTICE=dots`.
+        let wanted = std::env::var_os("SIXMOON_NOTICE").is_some_and(|v| v == "dots");
         let lines: Vec<String> = if wanted {
             warmup.into_iter().chain(crate::streamline::notice()).map(|l| l.to_ascii_uppercase()).collect()
         } else {

@@ -445,7 +445,11 @@ pub extern "system" fn GetUserDefaultLocaleName(name: *mut u16, len: i32) -> i32
         host::set_last_error(windows_sys::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER);
         return 0;
     }
-    tracing::info!(locale = %super::xpackage::user_locale_name(), "the title asked for the user's locale");
+    // (Logged once: the title asks at every frame.)
+    static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if !SAID.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        tracing::info!(locale = %super::xpackage::user_locale_name(), "the title asked for the user's locale (said once)");
+    }
     // SAFETY: the title's buffer holds `len` characters, checked above.
     unsafe { name.copy_from_nonoverlapping(locale.as_ptr(), locale.len()) };
     locale.len() as i32
