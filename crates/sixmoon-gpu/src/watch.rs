@@ -663,7 +663,17 @@ pub(crate) fn asked(start: usize, end: usize) -> Option<(u64, Vec<(usize, u64)>)
     j.ahead
         .iter()
         .any(|&(a, b)| a <= first && last <= b)
-        .then(|| (j.ahead_asked, j.written.range(first..last).map(|(&p, &w)| (p, w)).collect()))
+        .then(|| (j.ahead_asked, pages_of(&j, first, last)))
+}
+
+/// The journal's pages in `[first, last)` with the asking that last found
+/// each written, in a list sized once: a range of the map does not know its
+/// length, and collected it grew by doubling, copied each time (the
+/// submitting thread's largest share of reallocations, profile prof2).
+fn pages_of(j: &Journal, first: usize, last: usize) -> Vec<(usize, u64)> {
+    let mut pages = Vec::with_capacity(last.saturating_sub(first).min(j.written.len()));
+    pages.extend(j.written.range(first..last).map(|(&p, &w)| (p, w)));
+    pages
 }
 
 /// The pages of `[start, end)` (whole pages) as last written, for pages
@@ -679,7 +689,7 @@ pub(crate) fn writes(start: usize, end: usize, guarded: bool) -> Option<(u64, Ve
         materialize(start, end.saturating_sub(start));
     }
     let (first, last) = (start / PAGE, end.div_ceil(PAGE));
-    let of = |j: &Journal| -> Vec<(usize, u64)> { j.written.range(first..last).map(|(&p, &w)| (p, w)).collect() };
+    let of = |j: &Journal| -> Vec<(usize, u64)> { pages_of(j, first, last) };
     // Asked ahead with the submission's other ranges: the journal has it.
     let ahead = |j: &Journal| j.ahead.iter().any(|&(a, b)| a <= first && last <= b).then(|| (j.ahead_asked, of(j)));
     if let Some(known) = ahead(&journal()) {
