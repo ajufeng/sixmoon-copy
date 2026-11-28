@@ -32,8 +32,8 @@ scripts\play-nvidia.ps1 -Exe 'D:\Games\MyDump\game_scarlett_master.exe'
 
 ### The first time
 
-1. A few seconds after the start, the **recommended settings** show. They read the processor, the RAM, the graphics card and its memory, and show what will be set for the best performance: console, DLSS, frame generation, Save memory and mouse look. YES applies them and restarts the game.
-2. Then it asks whether to **preload the shaders**. The benefit: no stutter when an effect or a place shows for the first time. It takes about 15 to 20 minutes: the game closes, translates everything and starts again by itself. It only asks again after a change of a setting the translations depend on.
+1. A few seconds after the start, the **recommended settings** show. They read the processor, the RAM, the graphics card and its memory, and show what will be set for the best performance: console (Series X from 32 GB of RAM and a 12 GB card, else Series S, whose textures are smaller), DLSS, frame generation, Save memory (below 48 GB) and mouse look. YES applies them and restarts the game.
+2. Then it asks whether to **preload the shaders**. The benefit: no stutter when an effect or a place shows for the first time. It takes about 15 to 20 minutes: the game closes, translates everything and starts again by itself. The game shows most of its pipelines only the first time it loads the world, so once it has, sixmoon asks once more; that second preload is quick (the shaders are done, only the new pipelines are made), and from then on the game is steady. It also asks again after a change of a setting the translations depend on.
 
 ## The F1 menu
 
@@ -93,9 +93,9 @@ Measured on srmoon's PC (Ryzen 9 9950X3D, RTX 5090, 64 GB), in the city:
 ## Where it stands
 
 - It starts, plays and saves. About 25 to 33 frames rendered a second, and 2x to 4x that with frame generation.
-- **The processor is the limit**: the layer takes about 20 to 27 ms a frame copying and checking the game's memory, while the graphics card stays almost idle. That is why picture settings change the frame rate little.
+- **The processor and the graphics card both hold it back.** The game waits for each frame to come back: the layer's work on the processor (copying and checking the game's memory, about 20 to 27 ms a frame, much of it beside the frame), then the card's (about 25 ms a frame even on an RTX 5090, measured with the diagnostics timeline). No one part is big: picture settings change the frame rate little.
 - No real ray tracing. The game's own can be turned on, but it is slow and the picture breaks; an estimate of indirect light and reflections stands in for it.
-- The first time each effect shows, it stutters unless the shaders were preloaded.
+- The first time each effect shows, it stutters unless the shaders were preloaded (and preloaded again after the first time in the world, as the menu asks).
 
 ## Launcher options
 
