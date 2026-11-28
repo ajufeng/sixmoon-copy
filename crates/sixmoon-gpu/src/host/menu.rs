@@ -257,7 +257,7 @@ const ITEMS: &[Item] = &[
     Item { var: "SIXMOON_MENU_FPS", tab: 0, label: L3("Limite de fps", "Frame rate cap", "Límite de fps"), values: &[("1000", L3("Sem limite", "None", "Sin límite")), ("120", same("120")), ("60", same("60")), ("30", L3("30 (do jogo)", "30 (the game's)", "30 (del juego)"))], live: false,
         about: L3("Trava dos quadros renderizados por segundo. 30 é o ritmo original do jogo no Xbox.", "A cap on the frames rendered a second. 30 is the game's own pace on the Xbox.", "Tope de cuadros renderizados por segundo. 30 es el ritmo original del juego en Xbox.") },
     Item { var: "SIXMOON_MENU_CONSOLE", tab: 0, label: L3("Console", "Console", "Consola"), values: &[("series-x", same("Series X")), ("series-s", L3("Series S (mais rápido)", "Series S (faster)", "Series S (más rápido)"))], live: false,
-        about: L3("O perfil de Xbox que o jogo vê. Series X: 1440p, tudo ligado. Series S: 720p interno, mais leve e mais borrado; por enquanto os rostos dos personagens não aparecem nele.", "The Xbox profile the game sees. Series X: 1440p, everything on. Series S: 720p inside, lighter and softer; for now the characters' faces do not show in it.", "El perfil de Xbox que ve el juego. Series X: 1440p, todo activado. Series S: 720p interno, más ligero y borroso; por ahora las caras de los personajes no se ven en él.") },
+        about: L3("O perfil de Xbox que o jogo vê. Series X: 1440p, tudo ligado. Series S: 720p interno, mais leve e mais borrado.", "The Xbox profile the game sees. Series X: 1440p, everything on. Series S: 720p inside, lighter and softer.", "El perfil de Xbox que ve el juego. Series X: 1440p, todo activado. Series S: 720p interno, más ligero y borroso.") },
     Item { var: "SIXMOON_MENU_RES", tab: 0, label: L3("Imagem no Series X", "Series X picture", "Imagen en Series X"), values: &[("1440", same("2560x1440")), ("1080to1440", L3("1080p para 1440p", "1080p to 1440p", "1080p a 1440p")), ("4k", same("3840x2160"))], live: false,
         about: L3("Tamanho da cena. 1080p para 1440p: renderiza em 1080p e o jogo amplia. 3840x2160: a saída 4K original, pesada.", "The scene's size. 1080p to 1440p: rendered at 1080p and upscaled by the game. 3840x2160: the stock 4K output, heavy.", "Tamaño de la escena. 1080p a 1440p: se renderiza en 1080p y el juego amplía. 3840x2160: la salida 4K original, pesada.") },
     Item { var: "SIXMOON_DLSS_PRESET", tab: 0, label: L3("Modelo do DLSS", "DLSS model", "Modelo del DLSS"), values: &[("", L3("Padrão", "Default", "Predeterminado")), ("k", same("K")), ("j", same("J")), ("m", same("M")), ("l", same("L"))], live: false,
@@ -374,8 +374,7 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
     let model = rtx_model(&pc.gpu);
     let class = model.map_or(0, |m| m % 100);
     let series = model.map_or(0, |m| m / 100);
-    // Series X on every PC: in the Series S profile the title draws its characters' heads by a path the
-    // layer misses (bodies without heads), so it is not recommended until that is found.
+    let big = pc.vram_mb >= 12 * 1024 && pc.ram_mb >= 40 * 1024;
     let dlss = match (model, class) {
         (None, _) => "off",
         (Some(_), c) if c >= 80 && pc.vram_mb >= 14 * 1024 => "quality",
@@ -388,7 +387,7 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
         _ => "0",
     };
     vec![
-        ("SIXMOON_MENU_CONSOLE", "series-x"),
+        ("SIXMOON_MENU_CONSOLE", if big { "series-x" } else { "series-s" }),
         ("SIXMOON_MENU_RES", "1440"),
         ("SIXMOON_MENU_DLSS", dlss),
         ("SIXMOON_MENU_FRAMEGEN", framegen),
@@ -1939,7 +1938,7 @@ mod tests {
         let big = recommend(&pc("NVIDIA GeForce RTX 5090", 32, 64));
         assert_eq!((get(&big, "SIXMOON_MENU_CONSOLE"), get(&big, "SIXMOON_MENU_DLSS"), get(&big, "SIXMOON_MENU_FRAMEGEN"), get(&big, "SIXMOON_LEAN")), ("series-x".into(), "quality".into(), "4".into(), "".into()));
         let friend = recommend(&pc("NVIDIA GeForce RTX 5060 Ti", 16, 16));
-        assert_eq!((get(&friend, "SIXMOON_MENU_CONSOLE"), get(&friend, "SIXMOON_MENU_DLSS"), get(&friend, "SIXMOON_MENU_FRAMEGEN"), get(&friend, "SIXMOON_LEAN")), ("series-x".into(), "performance".into(), "4".into(), "1".into()));
+        assert_eq!((get(&friend, "SIXMOON_MENU_CONSOLE"), get(&friend, "SIXMOON_MENU_DLSS"), get(&friend, "SIXMOON_MENU_FRAMEGEN"), get(&friend, "SIXMOON_LEAN")), ("series-s".into(), "performance".into(), "4".into(), "1".into()));
         let old = recommend(&pc("NVIDIA GeForce RTX 3070", 8, 32));
         assert_eq!((get(&old, "SIXMOON_MENU_DLSS"), get(&old, "SIXMOON_MENU_FRAMEGEN")), ("balanced".into(), "0".into()));
         let amd = recommend(&pc("AMD Radeon RX 7900 XTX", 24, 64));
