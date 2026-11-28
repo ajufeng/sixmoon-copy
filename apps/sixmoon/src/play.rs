@@ -214,6 +214,15 @@ pub(crate) fn preload(exe: &Path) {
     }
 }
 
+/// The title in `folder`, or in one of its folders.
+fn in_game_folder(folder: &Path) -> Option<PathBuf> {
+    let direct = folder.join(GAME);
+    if direct.is_file() {
+        return Some(direct);
+    }
+    std::fs::read_dir(folder).ok()?.flatten().map(|e| e.path().join(GAME)).find(|p| p.is_file())
+}
+
 /// Where the title was found the last time it was asked for ([`ask_for_game`]).
 fn game_path_file() -> Option<PathBuf> {
     home().ok().map(|h| h.join("game-path.txt"))
@@ -892,6 +901,9 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
         None => [here.join(GAME), PathBuf::from(GAME)]
             .into_iter()
             .find(|p| p.is_file())
+            // Where RecompLauncher puts the player's dump: a link named `game` beside this program
+            // (its `recomplauncher.json`), the title in it or one folder down.
+            .or_else(|| in_game_folder(&here.join("game")))
             .or_else(|| remembered_game().filter(|p| p.is_file()))
             .or_else(ask_for_game)
             .with_context(|| {

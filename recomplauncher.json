@@ -1,0 +1,33 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "sixmoon",
+  "inputs": [
+    {
+      "id": "game",
+      "role": "game",
+      "label": "Your own dump of the Xbox Series build v1.0.2.1: the folder with game_scarlett_master.exe.",
+      "formats": [{ "type": "folder" }],
+      "check": { "file": "game_scarlett_master.exe" },
+      "into": "game"
+    }
+  ],
+  "start": {
+    "program": ["sixmoon.exe"],
+    "args": ["play"]
+  },
+  "saves": [
+    "{local}/sixmoon/data",
+    "{local}/sixmoon/sixmoon-settings.txt"
+  ],
+  "folders": {
+    "saves": [{ "path": "{local}/sixmoon/data" }],
+    "logs": [{ "path": "{local}/sixmoon/logs" }]
+  },
+  "actions": [
+    { "id": "saves", "label": "Saves", "help": "The game's saves.", "open": "saves" },
+    { "id": "logs", "label": "Logs", "help": "sixmoon's logs, which go with a bug report.", "open": "logs" }
+  ],
+  "exit_codes": { "0": "ok" },
+  "system": { "windows": { "version": "10.0.19041", "graphics": { "d3d12": "12" } } }
+}
