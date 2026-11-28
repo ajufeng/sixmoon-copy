@@ -1,126 +1,124 @@
 # sixmoon
 
-**sixmoon** é a camada de compatibilidade do **srmoon** que roda no PC jogos da versão de Xbox Series, a partir do seu próprio dump. Ela roda o código x64 do jogo direto no processador. No lugar do sistema do console, ela traz as próprias versões das bibliotecas, traduz o Direct3D 12 do Xbox para o do PC e recompila os shaders do console para o formato do PC.
+**sixmoon** is **srmoon**'s compatibility layer that runs Xbox Series games on PC, from your own dump. It runs the game's x64 code directly on the processor. In place of the console's system it brings its own versions of the libraries, translates the Xbox's Direct3D 12 to the PC's, and recompiles the console's shaders for the PC.
 
-Por cima disso vêm DLSS e geração de quadros da NVIDIA, um menu próprio (F1) no estilo dos menus do jogo, teclado e mouse no padrão dos jogos de ação de PC, e um modo que economiza memória.
+On top of that come NVIDIA DLSS and frame generation, its own menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
 
-## O que precisa
+## What you need
 
-- Windows 10 ou 11 (x64) e um processador com AVX2.
-- **32 GB de RAM.** Com 16 GB fica no limite, só com "Economizar memória" ligado e o arquivo de paginação do Windows no automático, e vai engasgar.
-- Um SSD.
-- Uma placa NVIDIA GeForce RTX com driver recente. Geração de quadros precisa de RTX 40 ou mais nova, com o agendamento de GPU acelerado por hardware ligado. Mais que 2x precisa de RTX 50.
-- Resizable BAR ligado na BIOS, para o modo que põe cópias na memória da placa.
-- [Rust](https://rustup.rs) (a versão é fixada pelo projeto) e o Visual Studio Build Tools com "Desenvolvimento para desktop com C++".
-- **O seu próprio dump** da versão de Xbox Series v1.0.2.1 (a pasta com `game_scarlett_master.exe`). O sixmoon não traz nada do jogo.
+- Windows 10 or 11 (x64) and a processor with AVX2.
+- **32 GB of RAM.** 16 GB is at the limit: only with "Save memory" on and Windows' page file on automatic, and it will stutter.
+- An SSD.
+- An NVIDIA GeForce RTX card with a recent driver. Frame generation needs an RTX 40 or newer, with hardware-accelerated GPU scheduling on. More than 2x needs an RTX 50.
+- Resizable BAR on in the BIOS, for the mode that keeps copies in the card's memory.
+- [Rust](https://rustup.rs) (the project pins the version) and the Visual Studio Build Tools with "Desktop development with C++".
+- **Your own dump** of the Xbox Series build v1.0.2.1 (the folder with `game_scarlett_master.exe`). sixmoon carries nothing of the game.
 
-## Como abrir
+## How to start it
 
-Uma vez só:
+Once:
 
 ```powershell
-copy sixmoon.example.toml sixmoon.toml      # e ponha em game_dir a pasta do seu dump
-.\Get-NVIDIA-DLSS.cmd                        # arquivos de DLSS e geração de quadros da NVIDIA, uns 70 MB
+copy sixmoon.example.toml sixmoon.toml      # then set game_dir to your dump's folder
+.\Get-NVIDIA-DLSS.cmd                        # NVIDIA's DLSS and frame generation files, about 70 MB
 cargo build --release --locked -p sixmoon
 ```
 
-Para jogar:
+To play:
 
 ```powershell
-scripts\play-nvidia.ps1 -Exe 'D:\Jogos\MeuDump\game_scarlett_master.exe'
+scripts\play-nvidia.ps1 -Exe 'D:\Games\MyDump\game_scarlett_master.exe'
 ```
 
-No PC do srmoon, `_compat\sixmoon.ps1` já faz isso com a pasta certa.
+### The first time
 
-### Na primeira vez
+1. A few seconds after the start, the **recommended settings** show. They read the processor, the RAM, the graphics card and its memory, and show what will be set for the best performance: console, DLSS, frame generation, Save memory and mouse look. YES applies them and restarts the game.
+2. Then it asks whether to **preload the shaders**. The benefit: no stutter when an effect or a place shows for the first time. It takes about 15 to 20 minutes: the game closes, translates everything and starts again by itself. It only asks again after a change of a setting the translations depend on.
 
-1. Uns segundos depois de abrir, aparece a **configuração recomendada**. Ela lê o processador, a RAM, a placa de vídeo e a VRAM, e mostra o que vai ficar para o melhor desempenho: console, DLSS, geração de quadros, Economizar memória e mouse na câmera. SIM aplica e reinicia o jogo.
-2. Depois ela pergunta se quer **pré-traduzir os shaders**. Vantagem: sem engasgos quando um efeito ou lugar aparece pela primeira vez. Demora uns 15 a 20 minutos; o jogo fecha, traduz tudo e abre de novo sozinho. Só pergunta de novo se mudar uma configuração que altera a tradução.
+## The F1 menu
 
-## Menu F1
+F1 opens and closes it. **View + Menu** together on a pad open it too.
 
-F1 abre e fecha. Também abre com **View + Menu** juntos no controle.
-
-| Aba | O que tem |
+| Tab | What is there |
 |---|---|
-| IMAGEM | DLSS, geração de quadros, limite de fps, console (Series X ou S), tamanho da imagem, modelo do DLSS |
-| LUZ | luz indireta estimada, reflexos, neblina, ray tracing do jogo (lento), luz da água, passes que borram a imagem |
-| VELOCIDADE | Economizar memória e as chaves de desempenho da camada |
-| CONTROLES | mouse na câmera, e todas as teclas (dá para trocar) |
-| SISTEMA | idioma do menu, FPS no canto, aviso no início, painel F3, tela cheia |
-| AÇÕES | salvar, pré-traduzir shaders, configuração recomendada, voltar aos padrões |
+| PICTURE | DLSS, frame generation, frame rate cap, console (Series X or S), picture size, DLSS model |
+| LIGHT | indirect light estimate, reflections, fog, the game's ray tracing (slow), water light, passes that smear the picture |
+| SPEED | Save memory and the layer's performance switches |
+| CONTROLS | mouse look, and every key (each can be rebound) |
+| SYSTEM | the menu's language, FPS in the corner, start notice, the F3 panel, full screen |
+| ACTIONS | save, preload shaders, recommended settings, reset to defaults |
 
-- Funciona com mouse (passar, clicar, roda rola a lista), teclado (setas, Tab, Enter, Esc) ou controle (direcional, A, B, LB e RB).
-- Textos em português, inglês e espanhol.
-- SALVAR grava. Se algo só vale depois de reiniciar, ele pergunta "Reiniciar agora?".
-- O idioma do jogo se troca no menu do próprio jogo.
+- It works with the mouse (hover, click, the wheel scrolls the list), the keyboard (arrows, Tab, Enter, Esc) or a pad (d-pad, A, B, LB and RB).
+- Texts in Portuguese, English and Spanish.
+- SAVE writes the settings. If something only applies after a restart, it asks "Restart now?".
+- The game's own language is changed in the game's own menu.
 
-## Controles
+## Controls
 
-O jogo só entende controle. O sixmoon transforma teclado e mouse num controle de Xbox, com as teclas no padrão dos jogos de ação de PC:
+The game only understands a pad. sixmoon turns the keyboard and mouse into an Xbox pad, with the keys PC action games use:
 
-| Tecla | Ação | Botão |
+| Key | Action | Button |
 |---|---|---|
-| W A S D | andar | stick esquerdo |
-| Mouse | girar a câmera (com "Mouse na câmera") | stick direito |
-| Botão esquerdo | atirar | RT |
-| Botão direito | mirar / interagir | LT |
-| Shift | correr | A |
-| Espaço | pular | X |
-| R | recarregar, golpe | B |
-| F | entrar ou sair do veículo | Y |
-| Q | cobertura | RB |
-| Tab | roda de armas | LB |
-| Ctrl | agachar | L3 |
-| C | olhar para trás | R3 |
-| V | trocar a câmera | View |
-| Esc | pausa | Menu |
-| Setas | direcional (↑ celular) | direcional |
+| W A S D | walk | left stick |
+| Mouse | turn the camera (with "Mouse look") | right stick |
+| Left button | fire | RT |
+| Right button | aim / interact | LT |
+| Shift | sprint | A |
+| Space | jump | X |
+| R | reload, melee | B |
+| F | enter or leave a vehicle | Y |
+| Q | cover | RB |
+| Tab | weapon wheel | LB |
+| Ctrl | crouch | L3 |
+| C | look behind | R3 |
+| V | change the camera | View |
+| Esc | pause | Menu |
+| Arrows | d-pad (↑ phone) | d-pad |
 
-Enter e Backspace também valem como A e B, para os menus do jogo. Em F1, CONTROLES, cada linha troca de tecla: Enter (ou clique) e aperte a tecla ou o botão novo. Vale na hora e fica salvo.
+Enter and Backspace also work as A and B, for the game's menus. In F1, CONTROLS, every line can take another key: press Enter (or click), then the new key or mouse button. It applies at once and is saved.
 
-## Memória
+## Memory
 
-Medido no PC do srmoon (Ryzen 9 9950X3D, RTX 5090, 64 GB), dentro da cidade:
+Measured on srmoon's PC (Ryzen 9 9950X3D, RTX 5090, 64 GB), in the city:
 
-| Modo | RAM usada | fps |
+| Mode | RAM in use | fps |
 |---|---|---|
-| Normal | 21 GB | 21 a 33 |
-| Economizar memória | 16 a 17 GB | 22 a 34 |
+| Normal | 21 GB | 21 to 33 |
+| Save memory | 16 to 17 GB | 22 to 34 |
 
-"Economizar memória" faz menos cópias da memória do jogo, libera sobras e põe as cópias que sobram na memória da placa de vídeo (com Resizable BAR). A VRAM se ajusta sozinha ao tamanho da placa.
+"Save memory" makes fewer copies of the game's memory, frees what is left over, and keeps the remaining copies in the graphics card's memory (with Resizable BAR). The card's memory use follows the card's size by itself.
 
-## Onde está hoje
+## Where it stands
 
-- Abre, joga e salva. Uns 25 a 33 quadros renderizados por segundo, e de 2x a 4x isso com geração de quadros.
-- **O limite é o processador**: a camada gasta uns 20 a 27 ms por quadro copiando e conferindo a memória do jogo, enquanto a placa de vídeo fica quase parada. Por isso mudar a qualidade da imagem muda pouco o fps.
-- Sem ray tracing de verdade. O do jogo pode ser ligado, mas fica lento e com a imagem quebrada; uma estimativa de luz indireta e de reflexos fica no lugar.
-- A primeira vez de cada efeito engasga se os shaders não foram pré-traduzidos.
+- It starts, plays and saves. About 25 to 33 frames rendered a second, and 2x to 4x that with frame generation.
+- **The processor is the limit**: the layer takes about 20 to 27 ms a frame copying and checking the game's memory, while the graphics card stays almost idle. That is why picture settings change the frame rate little.
+- No real ray tracing. The game's own can be turned on, but it is slow and the picture breaks; an estimate of indirect light and reflections stands in for it.
+- The first time each effect shows, it stutters unless the shaders were preloaded.
 
-## Opções do launcher
+## Launcher options
 
-| Opção | O que faz |
+| Option | What it does |
 |---|---|
-| *(nenhuma)* | o que o menu F1 salvou |
-| `-FrameGen`, `-FrameGenX 4` | geração de quadros ligada desde o início, de 2 a 6 quadros mostrados por quadro feito |
-| `-Dlss off` / `dlaa` / `balanced` / `performance` | o upscale do próprio jogo, ou outro modo do DLSS |
-| `-Fps 60` | limite de fps (30 é o do jogo) |
-| `-SeriesS` | perfil Series S: 1280x720 por dentro, mais leve |
-| `-Res 1080to1440` / `4k` | cena em 1080p ampliada pelo jogo, ou a saída 4K original |
-| `-Build diag` | a build de diagnóstico (mais lenta; capturas e perfilador) |
-| `-Preload` | pré-traduz os shaders antes de abrir |
+| *(none)* | what the F1 menu saved |
+| `-FrameGen`, `-FrameGenX 4` | frame generation on from the start, 2 to 6 frames shown for each one rendered |
+| `-Dlss off` / `dlaa` / `balanced` / `performance` | the game's own upscaling, or another DLSS mode |
+| `-Fps 60` | a frame rate cap (30 is the game's own) |
+| `-SeriesS` | the Series S profile: 1280x720 inside, lighter |
+| `-Res 1080to1440` / `4k` | the scene at 1080p upscaled by the game, or the stock 4K output |
+| `-Build diag` | the diagnostics build (slower; captures and the profiler) |
+| `-Preload` | preload the shaders before the start |
 
-O que o menu F1 salvou (`sixmoon-settings.txt`) vale por cima dessas opções. Apagar esse arquivo volta para elas.
+What the F1 menu saved (`sixmoon-settings.txt`) goes over these options. Delete that file to go back to them.
 
-## Onde ficam as coisas
+## Where things are
 
 - Logs: `%LOCALAPPDATA%\sixmoon\logs`
 - Saves: `%LOCALAPPDATA%\sixmoon\data`
-- Cache de shaders e pipelines: `%LOCALAPPDATA%\sixmoon\cache`
-- Arquivos da NVIDIA: `%LOCALAPPDATA%\sixmoon\nvidia-sdk`
+- Shader and pipeline cache: `%LOCALAPPDATA%\sixmoon\cache`
+- NVIDIA's files: `%LOCALAPPDATA%\sixmoon\nvidia-sdk`
 
-## Origem e licença
+## Origin and license
 
-O sixmoon é uma versão modificada (desde 28/11/2026) de software livre sob GPL-3.0-or-later. Ele foi feito sobre o foxhound e os projetos em que o foxhound se baseia. A licença é a mesma, e está em [LICENSE](LICENSE). O único arquivo fora dela está em [docs/asset-policy.md](docs/asset-policy.md).
+sixmoon is a modified version (since 2026-11-28) of free software under GPL-3.0-or-later. It was built on foxhound and the projects foxhound is based on. The license is the same, and it is in [LICENSE](LICENSE). The one file outside it is named in [docs/asset-policy.md](docs/asset-policy.md).
 
-DLSS, geração de quadros, Reflex e Streamline são da NVIDIA, sob as licenças da NVIDIA. O sixmoon não traz esses arquivos; `Get-NVIDIA-DLSS.cmd` baixa eles da NVIDIA.
+DLSS, frame generation, Reflex and Streamline are NVIDIA's, under NVIDIA's licenses. sixmoon does not carry those files; `Get-NVIDIA-DLSS.cmd` downloads them from NVIDIA.
