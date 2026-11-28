@@ -132,6 +132,7 @@ struct Texts {
     rec_apply: L3,
     restart_ask: L3,
     preload_ask: L3,
+    preload_again: L3,
     preload_title: L3,
     yes: L3,
     no: L3,
@@ -197,6 +198,7 @@ const T: Texts = Texts {
     restart_ask: L3("Mudou algo que só vale quando o jogo abrir de novo. Reiniciar agora?", "Something changed that applies only at the next start. Restart now?", "Cambió algo que solo vale al próximo inicio. ¿Reiniciar ahora?"),
     preload_title: L3("PRÉ-TRADUZIR OS SHADERS?", "PRELOAD THE SHADERS?", "¿PRETRADUCIR LOS SHADERS?"),
     preload_ask: L3("Os shaders do jogo ainda não foram traduzidos antes com estas configurações. Vantagem: sem engasgos quando um efeito ou lugar aparece pela primeira vez. Demora uns 15 a 20 minutos: o jogo fecha, traduz tudo e abre de novo sozinho. Respondendo NÃO, não pergunta de novo (dá para fazer depois em F1, AÇÕES).", "The game's shaders were not translated ahead with these settings yet. Benefit: no stutter when an effect or place shows for the first time. Takes about 15 to 20 minutes: the game closes, translates everything and starts again by itself. Answering NO, it does not ask again (it can be done later in F1, ACTIONS).", "Los shaders del juego aún no se tradujeron antes con estos ajustes. Ventaja: sin tirones cuando un efecto o lugar aparece por primera vez. Tarda unos 15 a 20 minutos: el juego se cierra, traduce todo y se abre de nuevo solo. Respondiendo NO, no vuelve a preguntar (se puede hacer después en F1, ACCIONES)."),
+    preload_again: L3("Desde a última pré-tradução o jogo mostrou muitas pipelines novas (ele mostra a maioria na primeira vez que carrega o mundo). Pré-traduzir de novo? Agora é bem mais rápido: os shaders já estão prontos, só as pipelines novas são montadas. Depois disso, quase nada engasga. Respondendo NÃO, não pergunta de novo até aparecerem muitas outras.", "Since the last preload the game showed many new pipelines (it shows most of them the first time it loads the world). Preload again? It is much quicker now: the shaders are ready, only the new pipelines are made. After that, hardly anything stutters. Answering NO, it does not ask again until many more show up.", "Desde la última pretraducción el juego mostró muchas pipelines nuevas (muestra la mayoría la primera vez que carga el mundo). ¿Pretraducir de nuevo? Ahora es mucho más rápido: los shaders ya están listos, solo se montan las pipelines nuevas. Después de eso, casi nada da tirones. Respondiendo NO, no vuelve a preguntar hasta que aparezcan muchas más."),
     yes: L3("SIM", "YES", "SÍ"),
     no: L3("NÃO", "NO", "NO"),
     confirm_preload: L3("Enter de novo: salva, fecha o jogo e pré-traduz", "Enter again: save, close the game and preload", "Enter de nuevo: guarda, cierra el juego y pretraduce"),
@@ -400,6 +402,14 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
         ("SIXMOON_MOUSE_LOOK", "1"),
         ("SIXMOON_FULLSCREEN", "1"),
     ]
+}
+
+/// The size of the file of the pipelines the title has created
+/// (`known-pipelines.bin` in the pipeline library's folder): 0 if none.
+fn known_pipelines_bytes() -> u64 {
+    crate::pipeline::library_folder()
+        .and_then(|d| std::fs::metadata(d.join("known-pipelines.bin")).ok())
+        .map_or(0, |m| m.len())
 }
 
 /// The file that says the recommended settings were offered on this PC.
@@ -934,6 +944,9 @@ pub(super) struct Menu {
     asking: bool,
     /// The question at the start "preload the shaders?" is shown, or was asked already.
     asking_preload: bool,
+    /// The question asks for a preload again: the pipelines outgrew the
+    /// last one ([`crate::shader_cache::preload_outgrown`]).
+    preload_again: bool,
     preload_asked: bool,
     /// The recommended settings are shown (asked at the first start, before the preload), or were already.
     asking_recommend: bool,
@@ -955,7 +968,7 @@ impl Menu {
         }
         let values: Vec<String> = ITEMS.iter().map(|i| get(i.var)).collect();
         let notice = start_notice();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
     }
 
     fn open() -> bool {
@@ -1294,10 +1307,21 @@ impl Menu {
             return;
         }
         let Some((done, declined)) = crate::shader_cache::preload_marks() else { return };
-        if done.exists() || declined.exists() {
-            return;
+        // A mark that notes fewer pipelines than the title has shown since asks again.
+        let now = known_pipelines_bytes();
+        let noted = |mark: &std::path::Path| {
+            std::fs::read_to_string(mark).ok().map(|t| crate::shader_cache::preload_mark_known(&t))
+        };
+        let marked = noted(&done).into_iter().chain(noted(&declined)).max();
+        if let Some(then) = marked {
+            if !crate::shader_cache::preload_outgrown(then, now) {
+                return;
+            }
+            self.preload_again = true;
+            tracing::info!(mark = %done.display(), then, now, "settings menu: the title showed many pipelines since the last preload; asking again");
+        } else {
+            tracing::info!(mark = %done.display(), "settings menu: the shaders were not preloaded with these settings; asking");
         }
-        tracing::info!(mark = %done.display(), "settings menu: the shaders were not preloaded with these settings; asking");
         self.asking_preload = true;
         crate::SETTINGS_MENU_OPEN.store(true, Ordering::Relaxed);
         self.changed = true;
@@ -1376,7 +1400,8 @@ impl Menu {
             if let Some(dir) = declined.parent() {
                 let _ = std::fs::create_dir_all(dir);
             }
-            let _ = std::fs::write(&declined, "the player said no to the preload with these settings\r\n");
+            let said = crate::shader_cache::preload_mark_text("the player said no to the preload with these settings", known_pipelines_bytes());
+            let _ = std::fs::write(&declined, said);
         }
         crate::SETTINGS_MENU_OPEN.store(false, Ordering::Relaxed);
     }
@@ -1711,7 +1736,8 @@ impl Menu {
             canvas.text(T.preload_title.get(lang), bx + s(40.0), by + s(30.0), heading(36.0, WHITE, Align::Left));
             let style = body(24.0, DIM);
             let mut yy = by + s(92.0);
-            for line in Canvas::wrap(T.preload_ask.get(lang), box_w - s(80.0), style) {
+            let ask = if self.preload_again { T.preload_again.get(lang) } else { T.preload_ask.get(lang) };
+            for line in Canvas::wrap(ask, box_w - s(80.0), style) {
                 canvas.text(&line, bx + s(40.0), yy, style);
                 yy += s(32.0);
             }
@@ -1883,7 +1909,7 @@ mod tests {
 
     fn menu() -> Menu {
         let values: Vec<String> = ITEMS.iter().map(|_| String::new()).collect();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
     }
 
     #[test]

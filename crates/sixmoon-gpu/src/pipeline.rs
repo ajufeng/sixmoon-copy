@@ -770,6 +770,13 @@ pub mod known;
 mod library;
 #[cfg(windows)]
 mod make;
+
+/// The pipeline library's folder, where the pipelines the title created are
+/// kept (`known`), once the library is open.
+#[cfg(windows)]
+pub(crate) fn library_folder() -> Option<std::path::PathBuf> {
+    library::folder()
+}
 #[cfg(windows)]
 pub(crate) mod samplers;
 

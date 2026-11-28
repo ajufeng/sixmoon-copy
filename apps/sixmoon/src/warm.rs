@@ -26,6 +26,12 @@ fn folder() -> Result<PathBuf> {
     Ok(cfg.cache_subdir("shaders")?.with_file_name("pipelines"))
 }
 
+/// The size of the file of the pipelines the title has created
+/// (`known-pipelines.bin`), for the preload's mark: 0 if there is none.
+pub fn known_bytes() -> u64 {
+    folder().ok().and_then(|d| std::fs::metadata(d.join("known-pipelines.bin")).ok()).map_or(0, |m| m.len())
+}
+
 pub fn run(jobs: Option<usize>, limit: Option<usize>, again: bool, used: bool, these: Option<String>) -> Result<()> {
     let dir = folder()?;
     if let Some(these) = these {

@@ -480,7 +480,7 @@ fn main() -> Result<()> {
             translate::precompile(paths, None)?;
             warm::run(None, None, false, false, None)?;
             warm::into_library(None)?;
-            sixmoon_hle::modules::d3d12x::mark_preloaded();
+            sixmoon_hle::modules::d3d12x::mark_preloaded(warm::known_bytes());
             Ok(())
         }
         #[cfg(windows)]

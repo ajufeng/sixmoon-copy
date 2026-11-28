@@ -132,14 +132,41 @@ pub fn preload_marks() -> Option<(PathBuf, PathBuf)> {
     Some((dir.join(&id), dir.join(format!("{id}.no"))))
 }
 
-/// Notes that every shader was translated ahead ([`preload_marks`]).
-pub fn mark_preloaded() {
+/// Notes that every shader was translated ahead ([`preload_marks`]), with
+/// the size of the file of the pipelines known then (`known`, as
+/// [`preload_mark_text`] keeps it).
+pub fn mark_preloaded(known: u64) {
     if let Some((done, _)) = preload_marks() {
         if let Some(dir) = done.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::write(&done, "every shader of the title was translated ahead with these settings\r\n");
+        let _ = std::fs::write(&done, preload_mark_text("every shader of the title was translated ahead with these settings", known));
     }
+}
+
+/// A preload mark's text: what it says, and on a line of its own the size of
+/// the file of the pipelines the title had created by then
+/// (`known-pipelines.bin`).
+pub fn preload_mark_text(says: &str, known: u64) -> String {
+    format!("{says}\r\nknown pipelines bytes={known}\r\n")
+}
+
+/// The size of the pipelines file a preload mark noted (0: none noted, as in
+/// the marks of earlier versions).
+pub fn preload_mark_known(text: &str) -> u64 {
+    text.lines()
+        .find_map(|l| l.trim().strip_prefix("known pipelines bytes="))
+        .and_then(|n| n.trim().parse().ok())
+        .unwrap_or(0)
+}
+
+/// Whether the title has made many more pipelines known since a preload
+/// noted `then` bytes of them, so that a preload now builds many that one
+/// did not: twice as many and 4 MB more. The title creates most of its
+/// pipelines (60,000 of 93,000) the first time it loads the world, so a
+/// preload made before that (the first start's question) built none of them.
+pub fn preload_outgrown(then: u64, now: u64) -> bool {
+    now > then.saturating_mul(2) && now - then > 4 << 20
 }
 
 /// Puts the translation of `container` into the cache before any title asks
@@ -480,5 +507,19 @@ mod tests {
         assert_eq!(decode(&bytes[..bytes.len() - 1]), None);
         assert_eq!(decode(&[bytes.as_slice(), &[0]].concat()), None);
         assert_eq!(decode(b"VSH0"), None);
+    }
+
+    /// A preload mark keeps the pipelines' size; one made before the title
+    /// loaded the world asks again once it has, one made after does not.
+    #[test]
+    fn a_preload_before_the_world_is_asked_again() {
+        let text = preload_mark_text("every shader", 56_025_423);
+        assert_eq!(preload_mark_known(&text), 56_025_423);
+        assert_eq!(preload_mark_known("every shader of the title was translated ahead
+"), 0, "a mark of an earlier version");
+        assert!(preload_outgrown(0, 40 << 20), "the friend's first start: none known, then 40 MB");
+        assert!(!preload_outgrown(40 << 20, 56 << 20), "more sessions add a little");
+        assert!(!preload_outgrown(0, 2 << 20), "a few pipelines are not worth a question");
+        assert!(!preload_outgrown(56 << 20, 56 << 20));
     }
 }

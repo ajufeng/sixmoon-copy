@@ -80,9 +80,9 @@ pub fn use_shader_cache(dir: std::path::PathBuf) {
 
 /// Notes that the title's every shader was translated ahead with this run's
 /// settings (`sixmoon preload`): the F1 menu asks no more.
-pub fn mark_preloaded() {
+pub fn mark_preloaded(known: u64) {
     #[cfg(windows)]
-    sixmoon_gpu::shader_cache::mark_preloaded();
+    sixmoon_gpu::shader_cache::mark_preloaded(known);
 }
 
 pub(crate) fn module() -> HleModule {
