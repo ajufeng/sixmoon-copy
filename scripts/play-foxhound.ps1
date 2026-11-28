@@ -185,11 +185,27 @@ Push-Location $repo   # sixmoon.toml is read from here
 try {
     if ($preload) {
         # With this start's switches (the translations depend on them); its lines go to the log too.
-        Write-Host 'Preloading shaders before the game starts. This takes a while (see the lines below).'
+        Write-Host 'Preloading shaders before the game starts. This takes a while (see the window).'
         $began = Get-Date
         # (Split-Path -LiteralPath with -Parent: no such parameter set in Windows PowerShell 5.1.)
-        & $sixmoon preload ([IO.Path]::GetDirectoryName($Exe)) 2>&1 | ForEach-Object { $line = "$_"; $writer.WriteLine("# preload: $line"); $line }
-        $how = if ($LASTEXITCODE -eq 0) { 'done' } else { "ended with code $LASTEXITCODE" }
+        $dumpFolder = [IO.Path]::GetDirectoryName($Exe)
+        # In a window of its own (scripts\preload-window.ps1), this console minimized meanwhile; the
+        # console's way if no window can be shown, or with SIXMOON_PRELOAD_CONSOLE=1.
+        $code = $null
+        if ($env:SIXMOON_PRELOAD_CONSOLE -ne '1') {
+            . (Join-Path $PSScriptRoot 'preload-window.ps1')
+            $lang = if ($menu['SIXMOON_MENU_UI_LANG']) { $menu['SIXMOON_MENU_UI_LANG'] } elseif ($menu['SIXMOON_MENU_LANG']) { $menu['SIXMOON_MENU_LANG'] } else { (Get-UICulture).Name }
+            try {
+                Add-Type -Namespace Sixmoon -Name Console -MemberDefinition '[DllImport("kernel32.dll")] public static extern System.IntPtr GetConsoleWindow(); [DllImport("user32.dll")] public static extern bool ShowWindow(System.IntPtr h, int n);' -ErrorAction Stop
+                [void][Sixmoon.Console]::ShowWindow([Sixmoon.Console]::GetConsoleWindow(), 6)
+            } catch {}
+            $code = Invoke-PreloadWindow -FilePath $sixmoon -Arguments @('preload', $dumpFolder) -Writer $writer -Lang $lang
+        }
+        if ($null -eq $code) {
+            & $sixmoon preload $dumpFolder 2>&1 | ForEach-Object { $line = "$_"; $writer.WriteLine("# preload: $line"); $line }
+            $code = $LASTEXITCODE
+        }
+        $how = if ($code -eq 0) { 'done' } elseif ($code -eq -1) { 'stopped in its window' } else { "ended with code $code" }
         $said = 'Preload {0} after {1:N1} min. Starting the game.' -f $how, ((Get-Date) - $began).TotalMinutes
         $writer.WriteLine("# $said"); Write-Host $said
     }
