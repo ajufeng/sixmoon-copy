@@ -446,7 +446,6 @@ pub extern "system" fn GetUserDefaultLocaleName(name: *mut u16, len: i32) -> i32
         return 0;
     }
     tracing::info!(locale = %super::xpackage::user_locale_name(), "the title asked for the user's locale");
-    language_table::log();
     // SAFETY: the title's buffer holds `len` characters, checked above.
     unsafe { name.copy_from_nonoverlapping(locale.as_ptr(), locale.len()) };
     locale.len() as i32
@@ -457,6 +456,7 @@ pub extern "system" fn GetUserDefaultLocaleName(name: *mut u16, len: i32) -> i32
 /// hashed and kept in a table filled from its data; a name not there means
 /// English). Logged to find out why the answer is ignored. Addresses are the
 /// build's; another build is left alone (the count must look sane).
+#[allow(dead_code)]
 mod language_table {
     use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEMORY_BASIC_INFORMATION, PAGE_NOACCESS, VirtualQuery};
 

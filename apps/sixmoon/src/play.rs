@@ -185,6 +185,19 @@ pub(crate) fn explain_preload() {
 pub(crate) fn preload(exe: &Path) {
     let folder = exe.parent().map(Path::to_path_buf).unwrap_or_default();
     let began = std::time::Instant::now();
+    // In the window of scripts\preload-window.ps1 (built in), where one can be shown;
+    // `SIXMOON_PRELOAD_CONSOLE=1`: in this window, as before.
+    if std::env::var_os("SIXMOON_PRELOAD_CONSOLE").is_none_or(|v| v != "1")
+        && let Some(code) = preload_in_window(&folder)
+    {
+        let minutes = began.elapsed().as_secs_f64() / 60.0;
+        match code {
+            0 => println!("Shaders preloaded in {minutes:.1} min. Starting the game."),
+            -1 => println!("The preload was stopped after {minutes:.1} min; what it did is kept. Starting the game."),
+            c => println!("The preload ended with code {c} after {minutes:.1} min; what it did is kept. Starting the game."),
+        }
+        return;
+    }
     let done = std::env::current_exe().and_then(|program| {
         std::process::Command::new(program)
             .arg("preload")
@@ -198,6 +211,94 @@ pub(crate) fn preload(exe: &Path) {
         Ok(s) if s.success() => println!("Shaders preloaded in {minutes:.1} min. Starting the game."),
         Ok(s) => println!("The preload stopped ({s}) after {minutes:.1} min; what it did is kept. Starting the game."),
         Err(e) => println!("The preload did not start ({e}). Starting the game."),
+    }
+}
+
+/// Where the title was found the last time it was asked for ([`ask_for_game`]).
+fn game_path_file() -> Option<PathBuf> {
+    home().ok().map(|h| h.join("game-path.txt"))
+}
+
+fn remembered_game() -> Option<PathBuf> {
+    let text = std::fs::read_to_string(game_path_file()?).ok()?;
+    let path = PathBuf::from(text.trim());
+    (!text.trim().is_empty()).then_some(path)
+}
+
+/// Asks where the title's executable is, in a Windows file dialog in
+/// Windows' own language, when it is neither beside this program nor where
+/// it was found before; the answer is remembered (`game-path.txt` in the
+/// settings' folder). `None`: no answer.
+fn ask_for_game() -> Option<PathBuf> {
+    const DIALOG: &str = r#"
+Add-Type -AssemblyName System.Windows.Forms
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$l = (Get-UICulture).Name
+$t = if ($l -like 'pt*') { @('sixmoon: onde está o jogo?', 'Escolha o game_scarlett_master.exe do seu dump.', 'Jogo') }
+     elseif ($l -like 'es*') { @('sixmoon: ¿dónde está el juego?', 'Elige el game_scarlett_master.exe de tu dump.', 'Juego') }
+     else { @('sixmoon: where is the game?', 'Pick the game_scarlett_master.exe of your dump.', 'Game') }
+[System.Windows.Forms.MessageBox]::Show($t[1], $t[0]) | Out-Null
+$d = New-Object System.Windows.Forms.OpenFileDialog
+$d.Title = $t[1]
+$d.Filter = $t[2] + ' (game_scarlett_master.exe)|game_scarlett_master.exe'
+$d.CheckFileExists = $true
+if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.FileName) }
+"#;
+    let out = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-Command", DIALOG])
+        .output()
+        .ok()?;
+    let chosen = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    if chosen.is_empty() {
+        return None;
+    }
+    let path = PathBuf::from(&chosen);
+    if !path.is_file() {
+        return None;
+    }
+    if let Some(file) = game_path_file() {
+        if let Some(dir) = file.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&file, &chosen);
+    }
+    Some(path)
+}
+
+/// `scripts\preload-window.ps1`, run by Windows PowerShell for the preload's window.
+const PRELOAD_WINDOW: &str = include_str!("../../../scripts/preload-window.ps1");
+
+/// The preload of `folder` in a window of its own (the F1 menu's style, its
+/// language): the preload's exit code (-1: stopped from the window), or
+/// `None` when no window could be shown.
+fn preload_in_window(folder: &Path) -> Option<i32> {
+    const NO_WINDOW: i32 = 9999;
+    let program = std::env::current_exe().ok()?;
+    let script = std::env::temp_dir().join(format!("sixmoon-preload-window-{}.ps1", std::process::id()));
+    // (With its byte order mark: Windows PowerShell reads a file without one in the system's code page.)
+    let text = if PRELOAD_WINDOW.starts_with('\u{feff}') { PRELOAD_WINDOW.to_owned() } else { format!("\u{feff}{PRELOAD_WINDOW}") };
+    std::fs::write(&script, text).ok()?;
+    let quote = |p: &Path| p.to_string_lossy().replace('\'', "''");
+    let lang = ["SIXMOON_MENU_UI_LANG", "SIXMOON_MENU_LANG"]
+        .iter()
+        .find_map(|k| std::env::var(k).ok().filter(|v| !v.trim().is_empty()))
+        .map(|l| format!(" -Lang '{}'", l.replace('\'', "")))
+        .unwrap_or_default();
+    let command = format!(
+        ". '{}'; $c = Invoke-PreloadWindow -FilePath '{}' -Arguments @('preload', '{}'){lang}; if ($null -eq $c) {{ exit {NO_WINDOW} }} else {{ exit $c }}",
+        quote(&script),
+        quote(&program),
+        quote(folder),
+    );
+    let status = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &command])
+        // The preload's own lines go to its window's log; the start's log is the title's.
+        .env_remove("SIXMOON_LOG_FILE")
+        .status();
+    let _ = std::fs::remove_file(&script);
+    match status.ok()?.code()? {
+        NO_WINDOW => None,
+        code => Some(code),
     }
 }
 
@@ -330,11 +431,22 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
     }
     let mut set = |k: &str, v: &str| drop(s.insert(k.to_owned(), v.to_owned()));
     set("SIXMOON_FRAME_INTERVAL_US", &(1_000_000.0 / f64::from(fps)).round().to_string());
-    for (k, v) in menu.iter().filter(|(k, _)| !k.starts_with("SIXMOON_MENU_")) {
+    // (The languages are both the menu's choices and switches: the layer tells the title the
+    // console's locale, and the menu shows in its own.)
+    let passed = |k: &str| !k.starts_with("SIXMOON_MENU_") || k == "SIXMOON_MENU_LANG" || k == "SIXMOON_MENU_UI_LANG";
+    for (k, v) in menu.iter().filter(|(k, _)| passed(k)) {
         if v.is_empty() {
             s.remove(k);
         } else {
             s.insert(k.clone(), v.clone());
+        }
+    }
+    // The menu's "save memory" (SIXMOON_LEAN=1), as scripts\play-foxhound.ps1 has it: fewer and
+    // smaller host copies, spares trimmed, and the copies of windows of title memory in the card's
+    // memory where the card maps it for the CPU (measured: 21 GB of RAM in use down to 16-17 GB).
+    if menu.iter().any(|(k, v)| k == "SIXMOON_LEAN" && v == "1") {
+        for (k, v) in [("SIXMOON_ALLOCATOR_TRIM", "1"), ("SIXMOON_WINDOW_KB", "1024"), ("SIXMOON_KEEP_FREED", "0"), ("SIXMOON_WINDOWS_BAR_MB", "6144")] {
+            s.entry(k.to_owned()).or_insert_with(|| v.to_owned());
         }
     }
     for (k, v) in o.more.iter().filter_map(|m| m.split_once('=')) {
@@ -777,13 +889,18 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
     let here = program.parent().map(Path::to_path_buf).unwrap_or_default();
     let exe = match &o.exe {
         Some(exe) => exe.clone(),
-        None => [here.join(GAME), PathBuf::from(GAME)].into_iter().find(|p| p.is_file()).with_context(|| {
-            format!(
-                "no {GAME} beside this program ({}): put the program into your own dump's folder, \
-                 or name the title's executable (`sixmoon play <path to {GAME}>`)",
-                here.display()
-            )
-        })?,
+        None => [here.join(GAME), PathBuf::from(GAME)]
+            .into_iter()
+            .find(|p| p.is_file())
+            .or_else(|| remembered_game().filter(|p| p.is_file()))
+            .or_else(ask_for_game)
+            .with_context(|| {
+                format!(
+                    "no {GAME} beside this program ({}): put the program into your own dump's folder, \
+                     or name the title's executable (`sixmoon play <path to {GAME}>`)",
+                    here.display()
+                )
+            })?,
     };
     anyhow::ensure!(exe.is_file(), "no {}", exe.display());
     let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
