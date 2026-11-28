@@ -17,11 +17,11 @@
     "args": ["play"]
   },
   "saves": [
-    "{local}/sixmoon/data",
-    "{local}/sixmoon/sixmoon-settings.txt"
+    "{local}/sixmoon/data/7952987A/saves",
+    "{local}/sixmoon/data/7952987A/storage/settings"
   ],
   "folders": {
-    "saves": [{ "path": "{local}/sixmoon/data" }],
+    "saves": [{ "path": "{local}/sixmoon/data/7952987A/saves" }],
     "logs": [{ "path": "{local}/sixmoon/logs" }]
   },
   "actions": [

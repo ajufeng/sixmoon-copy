@@ -171,10 +171,12 @@ trait Source: Send {
 }
 
 /// The stand-in pad's actions a key can be bound to, with the default key of
-/// each (as PC action games have them: Shift sprints (A), Space jumps (X), R reloads (B), F
-/// enters a vehicle (Y), Q takes cover (RB), Tab the weapon wheel (LB), Ctrl
-/// crouches (L3), C looks behind (R3), V changes the camera (View), the
-/// mouse's buttons fire and aim): `SIXMOON_KEY_<name>=<virtual key>` rebinds one (the
+/// each, after the title's own controller layout as PC action games put it on
+/// keys: Space jumps and climbs (A; in a car, the handbrake), Shift runs (L3,
+/// the title's run; in a car, the horn), Ctrl crouches (B), R punches (X), F
+/// interacts and enters or leaves a vehicle (Y), Q takes cover (RB), Tab the
+/// loadout and holster (LB), C looks behind (R3), M the map (View), the
+/// mouse's buttons fire and aim: `SIXMOON_KEY_<name>=<virtual key>` rebinds one (the
 /// F1 menu's CONTROLS tab sets them; `host/menu.rs` keeps the same list). The
 /// first 14 are the buttons, in `BUTTON_BITS`' order; then the triggers and
 /// the sticks. Enter, Backspace and Esc are always A, B and Menu as well
@@ -183,9 +185,9 @@ trait Source: Send {
 /// and X, the options the title lists beside someone aimed at, instead of
 /// what they do otherwise.
 pub const ACTIONS: [(&str, u8); 27] = [
-    ("MENU", 0x1B), ("VIEW", b'V'), ("A", 0xA0), ("B", b'R'), ("X", 0x20), ("Y", b'F'),
+    ("MENU", 0x1B), ("VIEW", b'M'), ("A", 0x20), ("B", 0xA2), ("X", b'R'), ("Y", b'F'),
     ("UP", 0x26), ("DOWN", 0x28), ("LEFT", 0x25), ("RIGHT", 0x27),
-    ("LB", 0x09), ("RB", b'Q'), ("L3", 0xA2), ("R3", b'C'),
+    ("LB", 0x09), ("RB", b'Q'), ("L3", 0xA0), ("R3", b'C'),
     ("LT", 0x02), ("RT", 0x01),
     ("LX_MINUS", b'A'), ("LX_PLUS", b'D'), ("LY_PLUS", b'W'), ("LY_MINUS", b'S'),
     ("RX_MINUS", b'J'), ("RX_PLUS", b'L'), ("RY_PLUS", b'I'), ("RY_MINUS", b'K'),
@@ -1773,19 +1775,22 @@ mod tests {
 
     #[test]
     fn a_binding_from_the_environment_moves_a_button() {
-        // Default: left Shift is A, and Enter always; N is nothing.
+        // Default: Space is A (the title's jump), and Enter always; left Shift is the
+        // title's run (L3), left Ctrl its crouch (B); N is nothing.
         let key = |vk: u8| KeyState { virtual_key: vk, ..Default::default() };
-        assert_eq!(fallback(&[key(0xA0)], &KeyMap::default()).buttons, A);
+        assert_eq!(fallback(&[key(0x20)], &KeyMap::default()).buttons, A);
+        assert_eq!(fallback(&[key(0xA0)], &KeyMap::default()).buttons, LEFT_STICK);
+        assert_eq!(fallback(&[key(0xA2)], &KeyMap::default()).buttons, B);
         assert_eq!(fallback(&[key(0x0D)], &KeyMap::default()).buttons, A);
         assert_eq!(fallback(&[key(b'N')], &KeyMap::default()).buttons, 0);
         let mut map = KeyMap::default();
         map.0[2] = b'N';
         assert_eq!(fallback(&[key(b'N')], &map).buttons, A);
-        assert_eq!(fallback(&[key(0xA0)], &map).buttons, 0);
-        // Aiming (right mouse button: LT), E is A and R is Y (not B); let go, R is B again.
+        assert_eq!(fallback(&[key(0x20)], &map).buttons, 0);
+        // Aiming (right mouse button: LT), E is A and R is Y (not X); let go, R is X again.
         let pad = fallback(&[key(0x02), key(b'E'), key(b'R')], &KeyMap::default());
         assert_eq!((pad.buttons, pad.left_trigger), (A | Y, 1.0));
-        assert_eq!(fallback(&[key(b'R')], &KeyMap::default()).buttons, B);
+        assert_eq!(fallback(&[key(b'R')], &KeyMap::default()).buttons, X);
         assert_eq!(fallback(&[key(0x02), key(b'F')], &KeyMap::default()).buttons, X);
         // The sticks and triggers follow the map too.
         map.0[15] = 0x01;

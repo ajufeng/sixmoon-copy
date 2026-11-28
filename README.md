@@ -55,27 +55,27 @@ F1 opens and closes it. **View + Menu** together on a pad open it too.
 
 ## Controls
 
-The game only understands a pad. sixmoon turns the keyboard and mouse into an Xbox pad, with the keys PC action games use:
+The game only understands a pad. sixmoon turns the keyboard and mouse into an Xbox pad, with the game's own controller layout put on the keys PC action games use:
 
-| Key | Action | Button |
-|---|---|---|
-| W A S D | walk | left stick |
-| Mouse | turn the camera (with "Mouse look") | right stick |
-| Left button | fire | RT |
-| Right button | aim / interact | LT |
-| Shift | sprint | A |
-| Space | jump | X |
-| R | reload, melee | B |
-| F | enter or leave a vehicle | Y |
-| Q | cover | RB |
-| Tab | weapon wheel | LB |
-| Ctrl | crouch | L3 |
-| C | look behind | R3 |
-| V | change the camera | View |
-| Esc | pause | Menu |
-| Arrows | d-pad (↑ phone) | d-pad |
+| Key | On foot | In a car | Button |
+|---|---|---|---|
+| W A S D | walk | steer, speed up, brake | left stick |
+| Mouse | turn the camera (with "Mouse look") | | right stick |
+| Left button | fire | speed up | RT |
+| Right button | aim / interact with people | brake / reverse | LT |
+| Shift | run | horn | L3 |
+| Space | jump / climb | handbrake | A |
+| Ctrl | crouch | duck | B |
+| R | punch / melee | hit with the door | X |
+| F | interact, enter a vehicle | leave the vehicle | Y |
+| Q | cover | shoot | RB |
+| Tab | loadout / holster | sidearm | LB |
+| C | look behind | | R3 |
+| M | map | map | View |
+| Esc | pause | pause | Menu |
+| Arrows | ↑ phone, ↓ objective, ← radio, → partner | ← car menu | d-pad |
 
-While aiming (right button held), **E, R and F** press **A, Y and X**: the options the game lists beside someone you aim at (talk and others). Let go, and R and F are reload and the vehicle again.
+While aiming (right button held), **E, R and F** press **A, Y and X**: the options the game lists beside someone you aim at (talk and others). Let go, and R and F punch and interact again.
 
 Enter and Backspace also work as A and B, for the game's menus. In F1, CONTROLS, every line can take another key: press Enter (or click), then the new key or mouse button. It applies at once and is saved.
 
