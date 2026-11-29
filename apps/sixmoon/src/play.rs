@@ -403,7 +403,8 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
     // 0: off; 2 to 6: that many frames shown for each one rendered (1, from an older file: 2).
     let (mut framegen, mut times) = (o.framegen.is_some(), o.framegen.unwrap_or(2));
     if let Some(saved) = saved("SIXMOON_MENU_FRAMEGEN") {
-        let n = saved.parse::<u32>().ok().filter(|n| (1..=6).contains(n));
+        // (7: DLSS's dynamic mode, as many as the display's rate asks.)
+        let n = saved.parse::<u32>().ok().filter(|n| (1..=7).contains(n));
         framegen = n.is_some();
         if let Some(n) = n.filter(|n| *n >= 2) {
             times = n;

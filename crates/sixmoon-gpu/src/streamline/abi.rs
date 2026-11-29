@@ -124,6 +124,9 @@ pub const DLSS_DLAA: u32 = 6;
 // `sl::DLSSGMode`, `sl::DLSSGFlags`.
 pub const DLSSG_OFF: u32 = 0;
 pub const DLSSG_ON: u32 = 1;
+/// `DLSSGMode::eDynamic`: Dynamic Multi Frame Generation (RTX 50), 0 to `numFramesToGenerate`
+/// generated as the display's rate asks.
+pub const DLSSG_DYNAMIC: u32 = 3;
 pub const DLSSG_RETAIN_RESOURCES_WHEN_OFF: u32 = 1 << 3;
 
 // `sl::ReflexMode`.

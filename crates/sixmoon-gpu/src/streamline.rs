@@ -1753,7 +1753,10 @@ pub(crate) fn present_begins(frame: u64, planes: Planes<'_>) -> Option<Presentin
         let mut options = abi::DlssgOptions::new(if on { abi::DLSSG_ON } else { abi::DLSSG_OFF });
         // `SIXMOON_FRAMEGEN_X=2..6`: frames shown for each one rendered (2 unless set), no more
         // than this card and driver generate (the state says how many: 5 on an RTX 50).
-        let mut generated = wanted.max(2) - 1;
+        // [`DYNAMIC`]: DLSS's dynamic mode, where the card can (an RTX 50): as many as the
+        // display's rate asks, up to all it generates; elsewhere 2x.
+        let dynamic = wanted == DYNAMIC;
+        let mut generated = if dynamic { 5 } else { wanted.max(2) - 1 };
         if on
             && generated > 1
             && let Some(get_state) = functions.dlssg_get_state
@@ -1762,10 +1765,22 @@ pub(crate) fn present_begins(frame: u64, planes: Planes<'_>) -> Option<Presentin
             // SAFETY: a structure to fill, no options.
             let code = unsafe { get_state(&viewport, &mut state, std::ptr::null()) };
             let most = if code == 0 { state.num_frames_to_generate_max.max(1) } else { 1 };
-            if generated > most {
+            if dynamic {
+                if code == 0 && state.is_dynamic_mfg_supported != 0 {
+                    options.mode = abi::DLSSG_DYNAMIC;
+                    // 0: the display's refresh rate, as Streamline finds it.
+                    options.dynamic_target_frame_rate = 0.0;
+                    generated = most;
+                } else {
+                    tracing::warn!("DLSS Frame Generation: the dynamic mode is not on this card (an RTX 50 has it): 2x instead");
+                    generated = 1;
+                }
+            } else if generated > most {
                 tracing::warn!(asked = generated + 1, given = most + 1, "DLSS Frame Generation: more frames asked than this card generates");
                 generated = most;
             }
+        } else if dynamic {
+            generated = 1;
         }
         options.num_frames_to_generate = generated;
         FG_TIMES.store(generated + 1, Relaxed);
@@ -1776,7 +1791,7 @@ pub(crate) fn present_begins(frame: u64, planes: Planes<'_>) -> Option<Presentin
         options.on_error_callback = Some(present_error);
         // SAFETY: filled options for viewport 0, on the presenting thread.
         let code = unsafe { set_options(&viewport, &options) };
-        tracing::info!(frame, on, times = generated + 1, code, result = abi::result_name(code), "DLSS Frame Generation switched");
+        tracing::info!(frame, on, times = generated + 1, dynamic = options.mode == abi::DLSSG_DYNAMIC, code, result = abi::result_name(code), "DLSS Frame Generation switched");
         // 39, "warning: out of VRAM": the options are set all the same, with the card's memory
         // past its budget. Taken as set: asked again at every present (1,828 times in one
         // run, after the menu's 3X on a full 12 GB card) it showed no generated frame at all.
@@ -1858,12 +1873,23 @@ unsafe extern "C" fn present_error(error: *const i32) {
 }
 
 /// Frames shown for each one rendered with frame generation on, as asked at the start:
-/// `SIXMOON_FRAMEGEN_X=2..6` (2 unless set); 0: ready but off until the settings menu asks.
+/// `SIXMOON_FRAMEGEN_X=2..6` (2 unless set), [`DYNAMIC`] (7) for DLSS's dynamic mode; 0: ready
+/// but off until the settings menu asks.
 fn framegen_times() -> u32 {
     static TIMES: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
-    *TIMES.get_or_init(|| {
-        std::env::var("SIXMOON_FRAMEGEN_X").ok().and_then(|v| v.trim().parse::<u32>().ok()).map_or(2, |n| if n == 0 { 0 } else { n.clamp(2, 6) })
-    })
+    *TIMES.get_or_init(|| std::env::var("SIXMOON_FRAMEGEN_X").ok().and_then(|v| v.trim().parse::<u32>().ok()).map_or(2, asked_times))
+}
+
+/// What `SIXMOON_FRAMEGEN_X` and the settings menu ask for: 7 is the dynamic mode ([`DYNAMIC`]).
+pub(crate) const DYNAMIC: u32 = 7;
+
+/// An amount asked, as kept: 0 off, [`DYNAMIC`], else 2 to 6.
+fn asked_times(n: u32) -> u32 {
+    match n {
+        0 => 0,
+        DYNAMIC => DYNAMIC,
+        n => n.clamp(2, 6),
+    }
 }
 
 /// Frames shown for each one rendered, as last given to frame generation.
@@ -1902,7 +1928,7 @@ pub(crate) fn framegen_kind() -> Option<&'static str> {
 /// Asks frame generation off (0) or for `times` frames shown for each one rendered (2..6;
 /// FSR 3 frame generation shows 2 for any of them), from the next present on.
 pub(crate) fn set_framegen(times: u32) {
-    FG_WANTED.store(if times == 0 { 0 } else { times.clamp(2, 6) }, Relaxed);
+    FG_WANTED.store(asked_times(times), Relaxed);
     tracing::info!(times, kind = framegen_kind().unwrap_or("none"), "frame generation: asked from the settings menu");
 }
 
