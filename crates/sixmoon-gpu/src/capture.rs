@@ -47,7 +47,18 @@ pub(crate) fn listed(n: u64) -> bool {
     });
     let first = WORLD.load(std::sync::atomic::Ordering::Relaxed);
     let after = n.wrapping_sub(first);
-    named || first != u64::MAX && ([2, 6, 30, 80].contains(&after) || also.contains(&after))
+    named
+        || MARKED.load(std::sync::atomic::Ordering::Relaxed) == n
+        || first != u64::MAX && ([2, 6, 30, 80].contains(&after) || also.contains(&after))
+}
+
+/// A frame a playtest mark asked to be listed (`SIXMOON_PLAYTEST=1`, F8): the next one.
+static MARKED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(u64::MAX);
+
+/// Lists the frame after the one being built ([`listed`]): its operations, its picture and,
+/// with `SIXMOON_DUMP_TARGETS`, every texture it writes are saved.
+pub(crate) fn list_next() {
+    MARKED.store(crate::queue::presented() + 2, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// With a capture folder, for the frames [`listed`]: `what` is added to

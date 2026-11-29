@@ -943,6 +943,8 @@ fn create() -> windows::core::Result<Host> {
                 tracing::warn!("crash tracing asked for and not there: no device-removed data settings");
             }
         }
+        // `SIXMOON_PIX=1`: PIX's GPU capturer, before the device (F8 then captures a frame).
+        playtest::load_pix();
         let mut device: Option<ID3D12Device> = None;
         // Diagnostics: the software adapter, on which a shader's wild access
         // is an access violation in this process (a crash report with the

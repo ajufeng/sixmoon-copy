@@ -4,6 +4,7 @@
 //! bitmap beside the logs (`logs\marks\mark-<n>-<unix time>.bmp`), so that the
 //! place can be found again in the log and seen. Off unless asked for.
 
+use std::os::windows::ffi::OsStrExt;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use windows_sys::Win32::Foundation::{HWND, POINT, RECT};
@@ -50,6 +51,9 @@ pub(super) fn frame() {
     let n = MARKS.fetch_add(1, Ordering::Relaxed) + 1;
     let fps = super::METER_FPS_TENTHS.load(Ordering::Relaxed) as f32 / 10.0;
     tracing::warn!(mark = n, fps, "PLAYTEST MARK {n}: the player marked something wrong here");
+    capture_pix(n);
+    #[cfg(feature = "diagnostics")]
+    crate::capture::list_next();
     let window = window as usize;
     let _ = std::thread::Builder::new().name("playtest mark".into()).spawn(move || {
         match save(window as HWND, n) {
@@ -57,6 +61,58 @@ pub(super) fn frame() {
             None => tracing::warn!(mark = n, "playtest mark: the window's picture could not be saved"),
         }
     });
+}
+
+/// `SIXMOON_PIX=1`: loads PIX's GPU capturer (`WinPixGpuCapturer.dll` of the newest PIX
+/// installed) before the device is made, so that a mark also takes a GPU capture of the next
+/// frame (`logs\marks\mark-<n>.wpix`, opened in PIX). Diagnostic: a capture costs seconds.
+pub(super) fn load_pix() {
+    if std::env::var_os("SIXMOON_PIX").is_none_or(|v| v != "1") {
+        return;
+    }
+    let root = std::path::Path::new(r"C:\Program Files\Microsoft PIX");
+    let newest = std::fs::read_dir(root)
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path().join("WinPixGpuCapturer.dll"))
+        .filter(|p| p.is_file())
+        .max();
+    let Some(dll) = newest else {
+        tracing::warn!("SIXMOON_PIX=1: no PIX installed (WinPixGpuCapturer.dll not found)");
+        return;
+    };
+    let wide: Vec<u16> = dll.as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: a plain load of Microsoft's capturer, by its full path.
+    let module = unsafe { windows_sys::Win32::System::LibraryLoader::LoadLibraryW(wide.as_ptr()) };
+    if module.is_null() {
+        tracing::warn!(dll = %dll.display(), "SIXMOON_PIX=1: PIX's capturer did not load");
+        return;
+    }
+    // SAFETY: the export's documented signature: (file name, frame count) -> HRESULT.
+    let f = unsafe { windows_sys::Win32::System::LibraryLoader::GetProcAddress(module, c"CaptureNextFrame".as_ptr().cast()) };
+    PIX_CAPTURE.store(f.map_or(0, |f| f as usize), Ordering::Relaxed);
+    tracing::info!(dll = %dll.display(), "SIXMOON_PIX=1: PIX's GPU capturer loaded; F8 takes a capture of the next frame");
+}
+
+static PIX_CAPTURE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn capture_pix(n: u32) {
+    let f = PIX_CAPTURE.load(Ordering::Relaxed);
+    if f == 0 {
+        return;
+    }
+    let Some(dir) = folder() else { return };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let path = dir.join(format!("mark-{n:03}-{now}.wpix"));
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: the capturer's export, called with a path that lives through the call.
+    let hr = unsafe {
+        let capture: extern "system" fn(*const u16, u32) -> i32 = std::mem::transmute(f);
+        capture(wide.as_ptr(), 1)
+    };
+    tracing::warn!(mark = n, hr, file = %path.display(), "playtest mark: PIX capture of the next frame asked for");
 }
 
 /// The folder of the marks' pictures: beside the log (`SIXMOON_LOG_FILE`).

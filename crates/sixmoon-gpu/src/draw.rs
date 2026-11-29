@@ -5397,6 +5397,12 @@ impl State {
                 if kind == MESH {
                     self.mesh_scissor(list, false);
                 }
+                #[cfg(feature = "diagnostics")]
+                if let Some(probe) = probe_args()
+                    && p.stages.iter().any(|s| s.shader.hash == probe)
+                {
+                    probe_record(&list.list, &bounded, at, arguments);
+                }
                 let mut run = list.indirect_run();
                 match run.as_mut() {
                     Some((r, _)) if verdict == merge::Verdict::Joins => r.join(&call, epoch),
@@ -6078,5 +6084,64 @@ mod record_hash_tests {
         // (One record of zeros is among the above.)
         let zeros: Vec<u64> = (2..100).map(|n| of(&vec![[0; 3]; n])).collect();
         assert!(zeros.iter().all(|h| seen.insert(*h)));
+    }
+}
+
+/// `SIXMOON_PROBE_ARGS=<shader hash>` (diagnostic): the record each indirect
+/// execution of a pipeline with that shader ran (after the clamp) is copied
+/// back, and logged a few frames later ("PROBE ARGS"), to see what the card
+/// itself counted: a water pass drawn by tiles whose count is computed on
+/// the card left tiles unpainted from frame to frame.
+#[cfg(feature = "diagnostics")]
+fn probe_args() -> Option<&'static str> {
+    static PROBE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    PROBE.get_or_init(|| std::env::var("SIXMOON_PROBE_ARGS").ok().map(|v| v.trim().to_owned())).as_deref()
+}
+
+#[cfg(feature = "diagnostics")]
+const PROBE_SLOTS: u64 = 64;
+
+/// The read-back ring of [`probe_args`]: the buffer, its mapping, the next
+/// slot, and each slot's frame.
+#[cfg(feature = "diagnostics")]
+static PROBE_RING: std::sync::Mutex<Option<(ID3D12Resource, usize, u64, Vec<u64>)>> = std::sync::Mutex::new(None);
+
+#[cfg(feature = "diagnostics")]
+fn probe_record(list: &ID3D12GraphicsCommandList, bounded: &ID3D12Resource, at: u64, title: u64) {
+    // What title memory holds there now (the console's copy of the record).
+    let mut words = [0u8; 16];
+    if crate::host::read_into(title as *const u8, &mut words) {
+        let w: Vec<u32> = words.as_chunks::<4>().0.iter().map(|c| u32::from_le_bytes(*c)).collect();
+        tracing::warn!(?w, at = format_args!("{title:#x}"), "PROBE TITLE");
+    }
+    let Some(host) = crate::host::host() else { return };
+    let mut ring = PROBE_RING.lock().unwrap_or_else(|e| e.into_inner());
+    if ring.is_none() {
+        let Some(buffer) = host.read_back_buffer(PROBE_SLOTS * 16) else { return };
+        let mut data = std::ptr::null_mut();
+        // SAFETY: a read-back buffer, mapped for the run.
+        if unsafe { buffer.Map(0, None, Some(&mut data)) }.is_err() {
+            return;
+        }
+        *ring = Some((buffer, data as usize, 0, vec![u64::MAX; PROBE_SLOTS as usize]));
+    }
+    let Some((buffer, data, next, frames)) = ring.as_mut() else { return };
+    let frame = crate::queue::presented();
+    // What the slots about to be reused held (the card ran them frames ago).
+    let slot = *next % PROBE_SLOTS;
+    if frames[slot as usize] != u64::MAX {
+        // SAFETY: inside the mapped buffer; the card wrote it long ago.
+        let words = unsafe { std::ptr::read_volatile((*data as *const [u32; 4]).add(slot as usize)) };
+        tracing::warn!(frame = frames[slot as usize], ?words, "PROBE ARGS");
+    }
+    frames[slot as usize] = frame;
+    *next += 1;
+    use crate::host::transition;
+    // SAFETY: an open list; the scratch buffer is in the indirect argument state after the
+    // execution, and goes back to it.
+    unsafe {
+        list.ResourceBarrier(&[transition(bounded, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT, D3D12_RESOURCE_STATE_COPY_SOURCE)]);
+        list.CopyBufferRegion(&*buffer, slot * 16, bounded, at, 16);
+        list.ResourceBarrier(&[transition(bounded, D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT)]);
     }
 }
