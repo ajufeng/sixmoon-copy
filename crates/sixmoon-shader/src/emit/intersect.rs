@@ -123,6 +123,21 @@ impl<'a> Lower<'a> {
             x.push(self.i32_of(v)?);
         }
         let pointer = x[0];
+        if no_hits() {
+            // Every node is missed: a box node has no child the ray enters, a triangle is not
+            // hit. A walk ends at the root, as in an empty structure.
+            let c = self.cur;
+            let (k4, k6) = (self.s.m.i32(4), self.s.m.i32(6));
+            let pair = self.s.m.bin(c, Bin::And, pointer, k6);
+            let is_box = self.s.m.cmp(c, pred::EQ, pair, k4);
+            let none = self.s.m.i32(bvh::NONE);
+            for (k, miss) in bvh::MISS.iter().enumerate() {
+                let miss = self.s.m.i32(miss.to_bits());
+                let r = self.s.m.select(c, is_box, none, miss);
+                self.write(inst, Reg::V(dst + k as u8), r, guard);
+            }
+            return Ok(());
+        }
         let pointer_high = wide.then(|| x[1]);
         let f: Vec<V> = x[1 + usize::from(wide)..]
             .iter()
@@ -596,4 +611,25 @@ impl<'a> Lower<'a> {
             self.as_int(f)
         })
     }
+}
+
+/// Whether every ray-tracing node test misses: while the title's structure
+/// builder does not run on the host (`SIXMOON_BVH_BUILDER` unset), the
+/// structures in title memory were never built, and a walk through what lies
+/// there "hit" things that are not there; the programs that shade those hits
+/// are left out, so the reflections of the water and the shadow rays left
+/// blocks of what their buffers held before (a whole play, 2026-11-29). Missed,
+/// the rays take the title's own way for a ray that hits nothing (the sky
+/// probe, no shadow). `SIXMOON_RT_NO_HITS=0`: the walk as before.
+pub fn no_hits() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        #[cfg(test)]
+        return false;
+        #[allow(unreachable_code)]
+        {
+            std::env::var_os("SIXMOON_BVH_BUILDER").is_none_or(|v| v != "1")
+                && std::env::var_os("SIXMOON_RT_NO_HITS").is_none_or(|v| v != "0")
+        }
+    })
 }
