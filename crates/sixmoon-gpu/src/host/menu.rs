@@ -120,6 +120,10 @@ struct Texts {
     live: L3,
     changed: L3,
     not_set: L3,
+    /// What the DLSS settings show on a card that is not NVIDIA's.
+    dlss_unavailable: L3,
+    /// Said when one of them is changed there.
+    dlss_nvidia_only: L3,
     actions: [L3; 5],
     about_actions: [L3; 5],
     rec_title: L3,
@@ -173,6 +177,8 @@ const T: Texts = Texts {
     live: L3("AO VIVO", "LIVE", "EN VIVO"),
     changed: L3("* = mudou: vale na próxima vez que o jogo abrir, salvo se AO VIVO", "* = changed: applies at the next start unless LIVE", "* = cambió: vale al próximo inicio, salvo si EN VIVO"),
     not_set: L3("não definido", "not set", "no definido"),
+    dlss_unavailable: L3("Indisponível (só NVIDIA RTX)", "Unavailable (NVIDIA RTX only)", "No disponible (solo NVIDIA RTX)"),
+    dlss_nvidia_only: L3("O DLSS só funciona em placas NVIDIA RTX. Nesta placa o jogo usa o upscaler dele (FidelityFX).", "DLSS only runs on NVIDIA RTX cards. On this card the game uses its own upscaler (FidelityFX).", "El DLSS solo funciona en tarjetas NVIDIA RTX. En esta tarjeta el juego usa su propio upscaler (FidelityFX)."),
     actions: [
         L3("SALVAR", "SAVE", "GUARDAR"),
         L3("PRÉ-TRADUZIR SHADERS (REINICIA O JOGO)", "PRELOAD SHADERS (RESTARTS THE GAME)", "PRETRADUCIR SHADERS (REINICIA EL JUEGO)"),
@@ -248,8 +254,8 @@ const fn same(s: &'static str) -> L3 {
 #[rustfmt::skip]
 const ITEMS: &[Item] = &[
     // ---- Imagem ----
-    Item { var: "SIXMOON_MENU_DLSS", tab: 0, label: L3("DLSS", "DLSS", "DLSS"), values: &[("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("dlaa", L3("DLAA (nativo)", "DLAA (native)", "DLAA (nativo)")), ("off", OFF)], live: false,
-        about: L3("O upscaler da NVIDIA no lugar do do jogo. Qualidade = melhor imagem; Desempenho = mais fps; DLAA = sem upscale, mais pesado; Desligado = o upscaler do próprio jogo.", "NVIDIA's upscaler in place of the game's. Quality = best picture; Performance = more fps; DLAA = no upscale, heavier; Off = the game's own upscaler.", "El upscaler de NVIDIA en lugar del del juego. Calidad = mejor imagen; Rendimiento = más fps; DLAA = sin upscale, más pesado; Desactivado = el del propio juego.") },
+    Item { var: "SIXMOON_MENU_DLSS", tab: 0, label: L3("DLSS", "DLSS", "DLSS"), values: &[("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("ultraperformance", L3("Ultra desempenho", "Ultra performance", "Ultra rendimiento")), ("dlaa", L3("DLAA (nativo)", "DLAA (native)", "DLAA (nativo)")), ("off", OFF)], live: false,
+        about: L3("O upscaler da NVIDIA (só placas RTX) no lugar do do jogo. Qualidade = melhor imagem; Desempenho = mais fps; Ultra desempenho = o mais leve, para placa fraca (imagem mais mole; use com o modelo L); DLAA = sem upscale, mais pesado; Desligado = o upscaler do próprio jogo.", "NVIDIA's upscaler (RTX cards only) in place of the game's. Quality = best picture; Performance = more fps; Ultra performance = the lightest, for a weak card (softer picture; use it with model L); DLAA = no upscale, heavier; Off = the game's own upscaler.", "El upscaler de NVIDIA en lugar del del juego. Calidad = mejor imagen; Rendimiento = más fps; DLAA = sin upscale, más pesado; Desactivado = el del propio juego.") },
     Item { var: "SIXMOON_MENU_FRAMEGEN", tab: 0, label: L3("Geração de quadros", "Frame generation", "Generación de cuadros"), values: &[("0", OFF), ("2", same("2x")), ("3", same("3x")), ("4", same("4x")), ("5", same("5x")), ("6", L3("6x (máximo)", "6x (most)", "6x (máximo)"))], live: false,
         about: L3("Quadros que a placa gera entre os renderizados: 2x mostra o dobro, 4x o quádruplo. Mais de 2x só em RTX 50. Aumenta a fluidez, não a resposta dos controles.", "Frames the card makes between the rendered ones: 2x shows twice as many, 4x four times. More than 2x needs an RTX 50. Smoother, not more responsive.", "Cuadros que la tarjeta genera entre los renderizados: 2x muestra el doble, 4x el cuádruple. Más de 2x solo en RTX 50. Más fluidez, no más respuesta.") },
     Item { var: "SIXMOON_MENU_FG_TYPE", tab: 0, label: L3("Tipo de geração", "Frame gen type", "Tipo de generación"), values: &[("auto", same("Auto")), ("dlss", same("DLSS")), ("fsr", L3("FSR 3 (placas antigas)", "FSR 3 (older cards)", "FSR 3 (tarjetas antiguas)"))], live: false,
@@ -263,7 +269,7 @@ const ITEMS: &[Item] = &[
     Item { var: "SIXMOON_MENU_RES", tab: 0, label: L3("Imagem no Series X", "Series X picture", "Imagen en Series X"), values: &[("1440", same("2560x1440")), ("1080to1440", L3("1080p para 1440p", "1080p to 1440p", "1080p a 1440p")), ("4k", same("3840x2160"))], live: false,
         about: L3("Tamanho da cena. 1080p para 1440p: renderiza em 1080p e o jogo amplia. 3840x2160: a saída 4K original, pesada.", "The scene's size. 1080p to 1440p: rendered at 1080p and upscaled by the game. 3840x2160: the stock 4K output, heavy.", "Tamaño de la escena. 1080p a 1440p: se renderiza en 1080p y el juego amplía. 3840x2160: la salida 4K original, pesada.") },
     Item { var: "SIXMOON_DLSS_PRESET", tab: 0, label: L3("Modelo do DLSS", "DLSS model", "Modelo del DLSS"), values: &[("", L3("Padrão", "Default", "Predeterminado")), ("k", same("K")), ("j", same("J")), ("m", same("M")), ("l", same("L"))], live: false,
-        about: L3("Qual rede neural o DLSS usa. K é a mais nova (transformer). Se a imagem ficar estranha, volte ao padrão.", "Which neural network DLSS uses. K is the newest (transformer). If the picture looks odd, go back to the default.", "Qué red neuronal usa el DLSS. K es la más nueva (transformer). Si la imagen se ve rara, vuelve al predeterminado.") },
+        about: L3("O 'cérebro' que o DLSS usa para montar a imagem. Padrão: a NVIDIA escolhe. K: equilibrado, bom em qualquer RTX. M: mais nítido, feito para o DLSS em Desempenho, melhor em RTX 40 e 50. L: o mais forte, feito para o Ultra desempenho, melhor em RTX 50 (pesa um pouco mais). J: parecido com o K, mais macio. Imagem estranha? Volte ao Padrão.", "The 'brain' DLSS builds the picture with. Default: NVIDIA picks. K: balanced, fine on any RTX. M: sharper, made for DLSS on Performance, best on RTX 40 and 50. L: the strongest, made for Ultra performance, best on RTX 50 (a little heavier). J: like K, softer. Odd picture? Go back to Default.", "El 'cerebro' que usa el DLSS para armar la imagen. Predeterminado: NVIDIA elige. K: equilibrado, bueno en cualquier RTX. M: más nítido, hecho para el DLSS en Rendimiento, mejor en RTX 40 y 50. L: el más fuerte, hecho para Ultra rendimiento, mejor en RTX 50 (pesa un poco más). J: parecido al K, más suave. ¿Imagen rara? Vuelve al Predeterminado.") },
     // ---- Luz ----
     Item { var: "SIXMOON_AMBIENT", tab: 1, label: L3("Luz indireta estimada", "Light estimate", "Luz indirecta estimada"), values: &[("0.8", same("0.8")), ("1", same("1")), ("0.5", same("0.5")), ("", OFF)], live: false,
         about: L3("O jogo calcula a luz indireta por ray tracing, que aqui não roda. Isto estima essa luz: maior = ambientes mais claros; desligado = sombras pretas.", "The game traces rays for its indirect light, which does not run here. This estimates that light: higher = brighter rooms; off = black shadows.", "El juego calcula la luz indirecta por ray tracing, que aquí no funciona. Esto la estima: más alto = ambientes más claros; desactivado = sombras negras.") },
@@ -469,6 +475,9 @@ fn start_notice() -> Vec<String> {
             "Primera vez de esta versión: {s} segundos después de entrar al juego, se reinicia solo una vez (un calentamiento que quita los tirones).",
         ).get(lang).replace("{s}", &seconds.to_string()));
     }
+    if !nvidia_card() {
+        lines.push(T.dlss_nvidia_only.get(lang).to_owned());
+    }
     let rtx50 = crate::streamline::adapter_name().is_some_and(|n| n.to_ascii_uppercase().contains("RTX 50"));
     for line in crate::streamline::notice() {
         if rtx50 && line == "MORE THAN 2X NEEDS AN RTX 50 CARD" {
@@ -620,10 +629,26 @@ fn index_of(item: &Item, value: &str) -> Option<usize> {
     item.values.iter().position(|(v, _)| *v == value)
 }
 
+/// The settings that only NVIDIA's cards can use: DLSS and its model.
+fn needs_nvidia(item: &Item) -> bool {
+    matches!(item.var, "SIXMOON_MENU_DLSS" | "SIXMOON_DLSS_PRESET")
+}
+
+/// Whether the graphics card is NVIDIA's (DLSS needs an RTX one, which
+/// Streamline checks at the start). A card whose name is not known counts as
+/// one: nothing is held back for want of a name.
+fn nvidia_card() -> bool {
+    static NVIDIA: OnceLock<bool> = OnceLock::new();
+    *NVIDIA.get_or_init(|| crate::streamline::adapter_name().is_none_or(|n| n.to_ascii_uppercase().contains("NVIDIA")))
+}
+
 /// What the menu shows for `value`: its label, an unknown value as itself,
 /// and a value the launcher did not set (a start without the launcher) as
 /// "not set" rather than a blank.
 fn shown_value(item: &Item, value: &str, lang: Lang) -> String {
+    if needs_nvidia(item) && !nvidia_card() {
+        return T.dlss_unavailable.get(lang).to_owned();
+    }
     match index_of(item, value) {
         Some(i) => item.values[i].1.get(lang).to_owned(),
         None if value.is_empty() => T.not_set.get(lang).to_owned(),
@@ -987,6 +1012,10 @@ impl Menu {
     /// Changes item `i` by `step` (+1 / -1) through its values.
     fn change(&mut self, i: usize, step: isize) {
         let item = &ITEMS[i];
+        if needs_nvidia(item) && !nvidia_card() {
+            self.note = T.dlss_nvidia_only.get(lang()).to_owned();
+            return;
+        }
         let n = item.values.len() as isize;
         let now = index_of(item, &self.values[i]).map_or(-1, |x| x as isize);
         let next = if now < 0 { if step > 0 { 0 } else { n - 1 } } else { (now + step).rem_euclid(n) };
