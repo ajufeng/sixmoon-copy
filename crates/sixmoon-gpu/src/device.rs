@@ -388,6 +388,19 @@ extern "system" fn unknown_pipeline<const SLOT: usize>(
         let first = description
             .as_ref()
             .and_then(|w| words(w[0] as usize));
+        // What the description's other pointers lead to (diagnostic): as text, and as words.
+        if std::env::var_os("SIXMOON_PIPELINE_WHY").is_some() {
+            if let Some(w) = &description {
+                for (i, &at) in w.iter().enumerate() {
+                    if let Some(there) = words(at as usize) {
+                        let bytes: Vec<u8> = there.iter().flat_map(|v| v.to_le_bytes()).collect();
+                        let text: String =
+                            bytes.iter().map(|&b| if (0x20..0x7f).contains(&b) { b as char } else { '.' }).collect();
+                        tracing::warn!(slot = format_args!("{:#x}", SLOT), calls, word = i, "PIPELINE-WHY {text} {there:x?}");
+                    }
+                }
+            }
+        }
         tracing::warn!(
             slot = format_args!("{:#x}", SLOT),
             calls,
