@@ -1817,6 +1817,9 @@ impl<'a> Lower<'a> {
                             && !(i.name().starts_with("ds_swizzle") || i.name().contains("permute"))
                             && !lds_order.unordered.contains(&(b, k))
                     };
+                    if std::env::var_os("SIXMOON_WAVE_WHY").is_some() {
+                        eprintln!("WAVE64-LANES all-lane blocks known: {}, crosses: {crosses}", all_lane_blocks(x.st).is_some());
+                    }
                     if let Some(all) = all_lane_blocks(x.st) {
                         let ok = p.blocks.iter().enumerate().all(|(b, blk)| {
                             blk.insts.iter().enumerate().all(|(k, inst)| {
@@ -1824,6 +1827,9 @@ impl<'a> Lower<'a> {
                             })
                         });
                         let mut lds_ok = !(s.lds_dwords > 0 && group > 32) || ok;
+                        if std::env::var_os("SIXMOON_WAVE_WHY").is_some() {
+                            eprintln!("WAVE64-LANES lds in all-lane blocks only: {ok}, lds_ok before meetings: {lds_ok}");
+                        }
                         if !lds_ok && let Some(meet) = lds_meetings(p, x.st, &all, &lds_order.unordered) {
                             lds_meet = Some((all.clone(), meet));
                             lds_ok = true;

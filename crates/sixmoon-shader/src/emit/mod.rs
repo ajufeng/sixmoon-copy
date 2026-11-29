@@ -649,6 +649,13 @@ pub fn emit(
                     // play, 2026-11-29); widened, both translate.
                     | [0xc4, 0x0b, 0xd9, 0x53, 0x09, 0x6e, 0x88, 0x25, 0xce, 0x64, 0x50, 0xb5, 0x53, 0xf1, 0x23, 0x5c]
                     | [0x4f, 0xa5, 0x83, 0x20, 0xd7, 0x61, 0xbf, 0x55, 0x81, 0x20, 0xf9, 0x2c, 0x19, 0xd3, 0x84, 0xaa]
+                    // The sun's shadow masks with hair on screen (`shadowmask:
+                    // CS_GenerateShadowMasks_SampleHairScreenSpace` and `_HairOnly_`): dropped on
+                    // 32-lane hosts, the mask kept what its tiles held before, the sunlight through
+                    // windows and planks in blocks and ghosts (a whole play, 2026-11-29); widened,
+                    // both translate (8 branches taken wave-wide).
+                    | [0xc0, 0x3e, 0xff, 0x89, 0x06, 0xe3, 0xe5, 0x45, 0xfb, 0x89, 0x4f, 0x4b, 0xe4, 0x54, 0x91, 0xc2]
+                    | [0xea, 0xd5, 0x3d, 0x2b, 0x9c, 0x04, 0xa9, 0x1a, 0x11, 0xbe, 0xd4, 0xb8, 0x1d, 0x8a, 0xa4, 0x47]
             )
             || matches!(native.io, crate::native::StageIo::Cs(cs) if cs.threads.iter().product::<u32>() == 128)
                 && c.digest == [0x50, 0xcf, 0x28, 0x32, 0x8b, 0x58, 0x05, 0x3d, 0xa8, 0x9a, 0x8d, 0xa0, 0x1a, 0xa1, 0x23, 0xc6];
@@ -846,6 +853,10 @@ fn widen(
             || matches!(&r, Ok((_, Some(64)))) && !needs.is_empty();
         if !stuck {
             if why {
+                match &r {
+                    Ok((_, wave)) => eprintln!("WAVE64-WIDE result: wave {wave:?}, {} blocks named", needs.len()),
+                    Err(e) => eprintln!("WAVE64-WIDE result: {e}, {} blocks named", needs.len()),
+                }
                 let order = ir::reverse_postorder(&p.blocks);
                 let mut rpo = vec![0usize; p.blocks.len()];
                 for (i, &b) in order.iter().enumerate() {
@@ -961,7 +972,11 @@ fn emit_program(
     });
     let why = std::env::var_os("SIXMOON_WAVE_WHY").is_some();
     match again {
-        Ok((shader, Some(w))) if w <= *wave => {
+        // Taken where it needs narrower waves only: one that still needs 64 lanes (no better
+        // than the first) left the first's named blocks forgotten, and the wide form after it
+        // ([`widen`]) then had none to widen (the underwater light,
+        // `CS_TransmissionVolumetricsSubmerged`, was dropped on 32-lane hosts so).
+        Ok((shader, Some(w))) if w < *wave => {
             if why {
                 eprintln!("WAVE-LOOPS {} loop branches taken by each host wave together", loops.len());
             }
