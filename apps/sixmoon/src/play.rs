@@ -532,7 +532,10 @@ fn same_dir(a: &Path, b: &Path) -> bool {
     plain(a) == plain(b)
 }
 
-fn log_file(logs: &Path) -> Result<PathBuf> {
+/// A new log's path in `logs`, the older ones but the newest nine let go: deleted, or with
+/// `keep` (`SIXMOON_PLAYTEST=1`, a whole game played to find what is wrong) moved into
+/// `logs\old`, all of them kept. (RecompLauncher sends the newest `.log` of `logs`.)
+fn log_file(logs: &Path, keep: bool) -> Result<PathBuf> {
     std::fs::create_dir_all(logs).with_context(|| format!("creating {}", logs.display()))?;
     let mut old: Vec<PathBuf> = std::fs::read_dir(logs)
         .into_iter()
@@ -544,7 +547,15 @@ fn log_file(logs: &Path) -> Result<PathBuf> {
         .collect();
     old.sort();
     for gone in old.iter().rev().skip(9) {
-        let _ = std::fs::remove_file(gone);
+        if keep {
+            let dir = logs.join("old");
+            let _ = std::fs::create_dir_all(&dir);
+            if let Some(name) = gone.file_name() {
+                let _ = std::fs::rename(gone, dir.join(name));
+            }
+        } else {
+            let _ = std::fs::remove_file(gone);
+        }
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     Ok(logs.join(format!("{LOG_PREFIX}{}-{}.log", stamp(now), std::process::id())))
@@ -1036,7 +1047,7 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
     let carried = carried_log(&logs);
     let log = match &carried {
         Some(log) => log.clone(),
-        None => log_file(&logs)?,
+        None => log_file(&logs, s.get("SIXMOON_PLAYTEST").is_some_and(|v| v == "1"))?,
     };
     let console = if series_s { "series-s" } else { "series-x" };
     let line: Vec<String> = s.iter().map(|(k, v)| format!("{k}={v}")).collect();

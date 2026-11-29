@@ -4178,6 +4178,7 @@ pub(crate) fn settings_menu_key(vk: u16) {
     menu::press(vk);
 }
 mod panel;
+mod playtest;
 mod place;
 mod send;
 pub(crate) use send::{goes_as_words, words_under};
