@@ -124,8 +124,10 @@ struct Texts {
     dlss_unavailable: L3,
     /// Said when one of them is changed there.
     dlss_nvidia_only: L3,
-    actions: [L3; 5],
-    about_actions: [L3; 5],
+    actions: [L3; 6],
+    about_actions: [L3; 6],
+    /// Said after the first Enter on "close the game".
+    confirm_quit: L3,
     rec_title: L3,
     rec_found: L3,
     rec_cpu: L3,
@@ -184,6 +186,7 @@ const T: Texts = Texts {
         L3("PRÉ-TRADUZIR SHADERS (REINICIA O JOGO)", "PRELOAD SHADERS (RESTARTS THE GAME)", "PRETRADUCIR SHADERS (REINICIA EL JUEGO)"),
         L3("CONFIGURAÇÃO RECOMENDADA PARA ESTE PC", "RECOMMENDED SETTINGS FOR THIS PC", "AJUSTES RECOMENDADOS PARA ESTE PC"),
         L3("VOLTAR AOS PADRÕES", "RESET ALL TO PLAY DEFAULTS", "VOLVER A LOS VALORES PREDETERMINADOS"),
+        L3("FECHAR O JOGO", "QUIT THE GAME", "CERRAR EL JUEGO"),
         L3("FECHAR", "CLOSE", "CERRAR"),
     ],
     about_actions: [
@@ -191,8 +194,10 @@ const T: Texts = Texts {
         L3("Traduz todos os shaders antes e depois abre o jogo de novo. Demora (até uns 20 minutos) e tira os engasgos da primeira vez. Uma versão nova pode pedir de novo.", "Makes every shader ahead, then starts the game again. Takes a while (up to about 20 minutes) and removes the first run's stutter. A new build may need it again.", "Traduce todos los shaders antes y luego abre el juego de nuevo. Tarda (hasta unos 20 minutos) y quita los tirones de la primera vez. Una versión nueva puede pedirlo otra vez."),
         L3("Lê o processador, a memória e a placa de vídeo e mostra a configuração de melhor desempenho para eles (console, DLSS, geração de quadros, memória).", "Reads the processor, the memory and the graphics card and shows the best-performing settings for them (console, DLSS, frame generation, memory).", "Lee el procesador, la memoria y la tarjeta gráfica y muestra los ajustes de mejor rendimiento para ellos (consola, DLSS, generación de cuadros, memoria)."),
         L3("Apaga o arquivo de configuração: os padrões do launcher na próxima vez.", "Removes the settings file: the launcher's defaults at the next start.", "Borra el archivo de ajustes: los valores del launcher la próxima vez."),
+        L3("Salva o que mudou aqui no F1 e fecha o jogo, como o X da janela: o jogo é avisado antes de fechar. O progresso é o que o jogo já salvou sozinho.", "Saves what changed here in F1 and quits the game, as the window's close button does: the game is told before it closes. Your progress is what the game saved by itself.", "Guarda lo que cambió aquí en F1 y cierra el juego, como la X de la ventana: el juego recibe el aviso antes de cerrarse. El progreso es lo que el juego ya guardó solo."),
         L3("Fecha este menu. F1 ou Esc também fecham.", "Closes this menu. F1 or Esc close it too.", "Cierra este menú. F1 o Esc también lo cierran."),
     ],
+    confirm_quit: L3("Enter de novo: salva e fecha o jogo", "Enter again: save and quit the game", "Enter de nuevo: guarda y cierra el juego"),
     rec_title: L3("CONFIGURAÇÃO RECOMENDADA", "RECOMMENDED SETTINGS", "AJUSTES RECOMENDADOS"),
     rec_found: L3("O QUE TEM NESTE PC", "WHAT THIS PC HAS", "LO QUE TIENE ESTE PC"),
     rec_cpu: L3("Processador", "Processor", "Procesador"),
@@ -224,6 +229,8 @@ const CONTROLS_TAB: usize = 3;
 const ACTIONS_TAB: usize = 5;
 /// The action that preloads shaders.
 const PRELOAD: usize = 1;
+/// The action that quits the game.
+const QUIT: usize = 4;
 /// The setting that turns MFG Unlocker on.
 const MFG: &str = "SIXMOON_MFG_UNLOCKER";
 /// The last line of the box: where this build comes from.
@@ -1102,6 +1109,18 @@ impl Menu {
         }
     }
 
+    /// Saves what changed, then closes the title's window as its close button does.
+    fn quit(&mut self) {
+        if self.values != self.started || !self.bindings.is_empty() {
+            self.save();
+        }
+        tracing::info!("settings menu: quit the game");
+        crate::SETTINGS_MENU_OPEN.store(false, Ordering::Relaxed);
+        if !super::close_title_window() {
+            tracing::warn!("settings menu: no window of the game to close");
+        }
+    }
+
     /// Starts the launcher again in a new console, a few seconds on, and ends this run.
     /// `preload`: the launcher makes every shader first (`SIXMOON_PRELOAD=1`, for that start alone).
     fn restart(&mut self, preload: bool) {
@@ -1516,7 +1535,8 @@ impl Menu {
     fn act(&mut self, row: Row, step: isize) {
         // Only an Enter right after the first one starts a preload.
         let confirmed = self.note == T.confirm_preload.get(lang());
-        if confirmed {
+        let quit_confirmed = self.note == T.confirm_quit.get(lang());
+        if confirmed || quit_confirmed {
             self.note.clear();
         }
         match row {
@@ -1538,6 +1558,8 @@ impl Menu {
                 }
                 2 => self.show_recommend(),
                 3 => self.reset(),
+                QUIT if !quit_confirmed => self.note = T.confirm_quit.get(lang()).to_owned(),
+                QUIT => self.quit(),
                 _ => crate::SETTINGS_MENU_OPEN.store(false, Ordering::Relaxed),
             },
             _ => {}

@@ -10521,6 +10521,15 @@ impl Host {
     }
 }
 
+/// Closes the title's window as its close button does (the runtime suspends
+/// the title first, then ends it): whether there was a window to close.
+pub(crate) fn close_title_window() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, SC_CLOSE, WM_SYSCOMMAND};
+    let Some(hwnd) = title_window() else { return false };
+    // SAFETY: a message to a window of ours, handled by its own procedure.
+    unsafe { PostMessageW(Some(hwnd), WM_SYSCOMMAND, windows::Win32::Foundation::WPARAM(SC_CLOSE as usize), LPARAM(0)) }.is_ok()
+}
+
 /// A visible top-level window of this process: the one the title made, if
 /// it made one.
 fn title_window() -> Option<HWND> {
