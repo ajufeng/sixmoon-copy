@@ -4180,7 +4180,7 @@ pub(crate) fn settings_menu_key(vk: u16) {
     menu::press(vk);
 }
 mod panel;
-mod playtest;
+pub(crate) mod playtest;
 pub(crate) mod saves;
 mod place;
 mod send;

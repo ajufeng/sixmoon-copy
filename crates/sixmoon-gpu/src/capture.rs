@@ -473,6 +473,14 @@ fn dump_one(
             };
             tracing::info!(?resource, depths = ?most(depths), top_bytes = ?most(tops), "24-bit depth plane values (value, texels)");
         }
+        // `SIXMOON_DUMP_RAW=1`: the rows as they are too (`.raw`, the row pitch in the name), for
+        // packed formats a picture cannot show (R32_UINT holding R9G9B9E5 light).
+        if std::env::var_os("SIXMOON_DUMP_RAW").is_some_and(|v| v == "1")
+            && let Some(dir) = folder()
+        {
+            let name = format!("frame-{frame}-{i:02}-{resource:?}-{}x{}-f{}-pitch{pitch}.raw", d.Width, d.Height, d.Format.0);
+            let _ = std::fs::write(dir.join(name), rows);
+        }
         if let Some(rgba) = to_rgba(f.Format.0 as u32, f.Width as usize, f.Height as usize, pitch, rows) {
             let name = format!(
                 "frame-{frame}-{i:02}-{resource:?}-{}x{}-f{}",

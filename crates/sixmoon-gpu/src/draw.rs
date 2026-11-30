@@ -1946,6 +1946,12 @@ impl State {
         if self.host_pipeline != p.pso.as_raw() as usize {
             // SAFETY: an open list and a live pipeline.
             unsafe { l.SetPipelineState(&p.pso) };
+            if crate::host::playtest::pix_loaded() {
+                // (A marker of the pipeline's shaders, for a PIX capture: `SIXMOON_PIX=1`.)
+                let text: Vec<u16> = p.name.encode_utf16().chain([0]).collect();
+                // SAFETY: an open list; the marker is copied when recorded.
+                unsafe { l.SetMarker(0, Some(text.as_ptr().cast()), (text.len() * 2) as u32) };
+            }
             self.host_pipeline = p.pso.as_raw() as usize;
             // The title may release the pipeline before it submits the list.
             list.bind_pipeline(&p.name, &p.pso, &p.root);

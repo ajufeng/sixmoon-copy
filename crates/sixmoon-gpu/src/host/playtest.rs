@@ -98,6 +98,12 @@ pub(super) fn load_pix() {
 
 static PIX_CAPTURE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
+/// Whether PIX's capturer is loaded (`SIXMOON_PIX=1`): pipelines are then named in the lists
+/// with a marker each time one is bound, for a capture to say which pass is which.
+pub(crate) fn pix_loaded() -> bool {
+    PIX_CAPTURE.load(Ordering::Relaxed) != 0
+}
+
 fn capture_pix(n: u32) {
     let f = PIX_CAPTURE.load(Ordering::Relaxed);
     if f == 0 {
