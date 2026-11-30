@@ -56,6 +56,14 @@ function Write-Setting([string]$Var, [string]$Value) {
     [IO.File]::WriteAllLines($file, $lines, [Text.UTF8Encoding]::new($false))
 }
 
+# A file of sixmoon's folder (%LOCALAPPDATA%\sixmoon), made first on a PC that has none yet, in
+# UTF-8 without a byte order mark (Set-Content's UTF8 writes one, and sixmoon read a path that
+# began with it: the game picked here was not found).
+function Write-HomeFile([string]$Name, [string]$Text) {
+    if (-not (Test-Path -LiteralPath $Data.home)) { New-Item -ItemType Directory -Force -Path $Data.home | Out-Null }
+    [IO.File]::WriteAllText((Join-Path $Data.home $Name), $Text, [Text.UTF8Encoding]::new($false))
+}
+
 function Get-Setting([string]$Var) {
     $s = Read-Settings
     if ($s.Contains($Var)) { return [string]$s[$Var] }
@@ -446,7 +454,7 @@ function Invoke-Preload { if (-not $script:Running) { Start-Sixmoon @('play', '-
 
 function Set-Recommended {
     foreach ($pair in $Data.menu.recommended) { Write-Setting $pair[0] $pair[1] }
-    Set-Content -LiteralPath (Join-Path $Data.home 'recommended') -Value 'offered by the launcher' -Encoding UTF8
+    Write-HomeFile 'recommended' 'offered by the launcher'
     $script:Data = Get-LauncherData
     Show-Toast (Tx 'Applied')
     Show-Page $script:Current
@@ -565,7 +573,7 @@ function Show-Home {
         $c.Child.Children.Add($list) | Out-Null
         $r = New-Row
         $r.Children.Add((New-Button (Tx 'Apply') { Set-Recommended })) | Out-Null
-        $r.Children.Add((New-Button (Tx 'NotNow') { Set-Content -LiteralPath (Join-Path $Data.home 'recommended') -Value 'declined in the launcher' -Encoding UTF8; $script:Data = Get-LauncherData; Show-Page 'home' })) | Out-Null
+        $r.Children.Add((New-Button (Tx 'NotNow') { Write-HomeFile 'recommended' 'declined in the launcher'; $script:Data = Get-LauncherData; Show-Page 'home' })) | Out-Null
         $c.Child.Children.Add($r) | Out-Null
         $Page.Children.Add($c) | Out-Null
     }
@@ -615,7 +623,7 @@ function Select-Game {
     $dlg.Title = Tx 'PickGame'
     $dlg.Filter = 'game_scarlett_master.exe|game_scarlett_master.exe'
     if ($dlg.ShowDialog($Win)) {
-        Set-Content -LiteralPath (Join-Path $Data.home 'game-path.txt') -Value $dlg.FileName -NoNewline -Encoding UTF8
+        Write-HomeFile 'game-path.txt' $dlg.FileName
         $script:Data = Get-LauncherData
         Show-Page 'home'
     }

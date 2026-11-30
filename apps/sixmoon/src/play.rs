@@ -361,8 +361,10 @@ fn game_path_file() -> Option<PathBuf> {
 
 fn remembered_game() -> Option<PathBuf> {
     let text = std::fs::read_to_string(game_path_file()?).ok()?;
-    let path = PathBuf::from(text.trim());
-    (!text.trim().is_empty()).then_some(path)
+    // (A byte order mark first, as Windows PowerShell's UTF-8 writes one, is not part of the path:
+    // the game picked in the launcher was never found again.)
+    let text = text.trim_start_matches('\u{feff}').trim();
+    (!text.is_empty()).then(|| PathBuf::from(text))
 }
 
 /// The title's executable as a start would find it, without asking (the launcher's view).
