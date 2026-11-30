@@ -10,8 +10,10 @@ use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 
-// (The translator's one file is 570 KiB of source.)
-const MAX_FILE_SIZE: usize = 640 * 1024;
+// (The two largest files of source are the translator's lowering, `crates/sixmoon-shader/src/emit/lower.rs`,
+// 688 KiB, and `crates/sixmoon-gpu/src/host.rs`, 593 KiB, on 2026-11-29; the first grew from 570 to
+// 688 KiB in four days.)
+const MAX_FILE_SIZE: usize = 1024 * 1024;
 const MAX_ENCODED_RUN: usize = 512;
 
 const ALLOWED_EXTENSIONS: &[&str] = &[
@@ -29,7 +31,14 @@ const ALLOWED_NAMES: &[&str] = &[
 ];
 
 /// Paths explicitly exempted, with a reason. Keep this empty if at all possible.
-const EXCEPTIONS: &[(&str, &str)] = &[(
+const EXCEPTIONS: &[(&str, &str)] = &[
+    ("assets/sixmoon.ico", "sixmoon's own art, drawn for the project and owned by it, nothing of any game: the program's icon and the launcher's pictures (owner's decision, 2026-11-30)"),
+    ("assets/launcher/icon.png", "sixmoon's own art, drawn for the project and owned by it, nothing of any game: the program's icon and the launcher's pictures (owner's decision, 2026-11-30)"),
+    ("assets/launcher/logo.png", "sixmoon's own art, drawn for the project and owned by it, nothing of any game: the program's icon and the launcher's pictures (owner's decision, 2026-11-30)"),
+    ("assets/launcher/backdrop.jpg", "sixmoon's own art, drawn for the project and owned by it, nothing of any game: the program's icon and the launcher's pictures (owner's decision, 2026-11-30)"),
+    ("apps/sixmoon/sixmoon.rc", "the resource script that puts that icon and the version into sixmoon.exe (text; Windows SDK rc.exe)"),
+    ("crates/sixmoon-loader/src/heap_sites/frame_users.rs", "per-build offsets, lengths and BLAKE3-64 tags of the frame allocator's store sites (allowed: offsets of what we hook and build identities, no bytes of the title); its table is one long run of 0x literals (from VIctory-NVIDIA)"),
+    (
     "crates/sixmoon-formats/src/bcpack-tables.bin",
     "the BCPack format's constant tables: nothing decodes without them and they cannot be derived (owner's decision, 2026-11-23; docs/asset-policy.md)",
 )];
@@ -148,7 +157,9 @@ pub fn check(path: &str, content: &[u8]) -> Vec<String> {
     let mut problems = Vec::new();
     let name = path.rsplit('/').next().unwrap_or(path);
     let ext = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
-    let allowed = ALLOWED_NAMES.contains(&name)
+    // The launcher ships the root bindings.ini as its default key bindings.
+    let allowed = path == "bindings.ini"
+        || ALLOWED_NAMES.contains(&name)
         || ext
             .as_deref()
             .is_some_and(|e| ALLOWED_EXTENSIONS.contains(&e));
@@ -236,10 +247,20 @@ mod tests {
         assert!(check("crates/x/src/lib.rs", b"fn main() {}\n").is_empty());
         assert!(check(".gitignore", b"/target/\n").is_empty());
         assert!(check(".githooks/pre-commit", b"#!/bin/sh\n").is_empty());
+        assert!(check("bindings.ini", b"MoveUp = W\n").is_empty());
+    }
+
+    #[test]
+    fn accepts_only_the_root_bindings_template_with_content_checks() {
+        assert!(check("bindings.ini", b"MoveUp = W\n").is_empty());
+        assert!(!check("other/bindings.ini", b"MoveUp = W\n").is_empty());
+        assert!(!check("bindings.ini", b"MZ\x90\0").is_empty());
     }
 
     #[test]
     fn rejects_game_like_files() {
+        assert!(!check("bindings.ini", b"MZ\x90\0").is_empty());
+        assert!(!check("assets/bindings.ini", b"MoveUp = W\n").is_empty());
         assert!(!check("assets/tex.dds", b"DDS \x7c\0\0\0").is_empty());
         assert!(
             !check("notes.txt", b"MZ\x90\0").is_empty(),

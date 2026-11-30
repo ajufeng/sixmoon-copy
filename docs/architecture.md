@@ -31,8 +31,8 @@ Converting them ahead of time from files is only a warm-up.
 |-------|------|
 | `sixmoon-core` | config, asset-policy guard, logging |
 | `sixmoon-pe` | read-only PE32+ and import-library analysis |
-| `sixmoon-loader` | prepare, map, bind and start the title image |
-| `sixmoon-hle` | console API implementations, host pass-through policy |
+| `sixmoon-loader` | prepare, map, bind, inline call/entry hooks (`callhook`), and start the title image |
+| `sixmoon-hle` | console API implementations, host pass-through policy, and native mouse/input hooks (`mousehook`, `gameinput`) |
 | `sixmoon-gpu` | D3D12.X objects, command lists and GPU memory → host D3D12 |
 | `sixmoon-shader` | Xbox shader containers → host shaders |
 | `sixmoon-formats` | the GPU's texture layouts (sizes, tiling, detiling), BCPack, audio codecs |
@@ -74,6 +74,10 @@ a folder under `SIXMOON_DATA_DIR`. Other paths reach the host unchanged.
 
 An exe's code reaches its static TLS as slot 0; mapped as a DLL it gets
 another slot, so the loader redirects those loads (`sixmoon-loader::tls`).
+`sixmoon-loader::callhook` uses the same `rel32`-reachable trampoline pool for
+verified call-site redirects and entry/return hooks (`sixmoon-hle::mousehook`
+for 1:1 mouse camera injection and vehicle auto-center bypass, coordinated with
+`sixmoon-hle::modules::gameinput` and `lifecycle`).
 `sixmoon run --execute` installs a crash reporter that names faults as
 `module+rva` and unwinds the faulting thread's stack
 (`sixmoon-loader::crash`).

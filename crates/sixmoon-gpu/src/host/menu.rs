@@ -111,6 +111,8 @@ struct Texts {
     about_head: L3,
     press_key: L3,
     key_changed: L3,
+    no_bindings: L3,
+    keys_need_mnk: L3,
     more: L3,
     mouse_buttons: [L3; 5],
     help_pick: L3,
@@ -175,6 +177,8 @@ const T: Texts = Texts {
     about_head: L3("Escolha uma linha para ver o que ela faz.", "Pick a line to see what it does.", "Elige una línea para ver qué hace."),
     press_key: L3("APERTE UMA TECLA...", "PRESS A KEY...", "PULSA UNA TECLA..."),
     key_changed: L3("Tecla trocada e salva", "Key changed and saved", "Tecla cambiada y guardada"),
+    keys_need_mnk: L3("Teclas e sensibilidade do mouse: só com Teclado e mouse ligado", "Keys and mouse sensitivity: only with Mouse and keyboard on", "Teclas y sensibilidad del ratón: solo con Teclado y ratón activado"),
+    no_bindings: L3("Ligue Teclado e mouse (acima) e reinicie: o arquivo de teclas é criado então", "Turn Mouse and keyboard on (above) and restart: the key file is made then", "Activa Teclado y ratón (arriba) y reinicia: el archivo de teclas se crea entonces"),
     more: L3("MAIS", "MORE", "MÁS"),
     mouse_buttons: [L3("BOTÃO ESQ.", "LEFT BUTTON", "BOTÓN IZQ."), L3("BOTÃO DIR.", "RIGHT BUTTON", "BOTÓN DER."), L3("BOTÃO MEIO", "MIDDLE BUTTON", "BOTÓN CENTRAL"), L3("LATERAL 1", "SIDE 1", "LATERAL 1"), L3("LATERAL 2", "SIDE 2", "LATERAL 2")],
     help_pick: L3("ESCOLHER", "PICK", "ELEGIR"),
@@ -301,8 +305,8 @@ const ITEMS: &[Item] = &[
         about: L3("Estimativa dos reflexos no lugar dos do ray tracing.", "An estimate of the reflections in place of the ray-traced ones.", "Estimación de los reflejos en lugar de los del ray tracing.") },
     Item { var: "SIXMOON_AMBIENT_AIR", tab: 1, label: L3("Limite da neblina", "Fog cap", "Límite de la niebla"), values: &[("1.5", same("1.5")), ("1", same("1")), ("2", same("2")), ("", L3("Nenhum", "None", "Ninguno"))], live: false,
         about: L3("Sem ray tracing a neblina dos ambientes fica clara demais. Isto limita quanto o ar espalha de luz.", "Without ray tracing the air of a room is lit too much. This bounds what the air scatters.", "Sin ray tracing la niebla de los ambientes queda demasiado clara. Esto limita cuánta luz dispersa el aire.") },
-    Item { var: "SIXMOON_BVH_BUILDER", tab: 1, label: L3("Ray tracing (lento, bugado)", "Ray tracing (slow, broken)", "Ray tracing (lento, roto)"), values: UNSET_ON, live: false,
-        about: L3("O ray tracing do próprio jogo. Hoje: muito lento e com a imagem quebrada. Deixe desligado.", "The game's own ray tracing. Today: very slow, with a broken picture. Leave it off.", "El ray tracing del propio juego. Hoy: muy lento y con la imagen rota. Déjalo desactivado.") },
+    Item { var: "SIXMOON_BVH_BUILDER", tab: 1, label: L3("Ray tracing (experimental, lento)", "Ray tracing (experimental, slow)", "Ray tracing (experimental, lento)"), values: UNSET_ON, live: false,
+        about: L3("Experimental: o ray tracing do próprio jogo. Funciona, mas custa muitos fps e a luz demora a acompanhar giros rápidos da câmera. Desligado = luz estimada (abaixo).", "Experimental: the game's own ray tracing. It works, but costs a lot of fps and the light lags behind fast camera turns. Off = the light estimate (below).", "Experimental: el ray tracing del propio juego. Funciona, pero cuesta muchos fps y la luz tarda en seguir los giros rápidos de la cámara. Desactivado = luz estimada (abajo).") },
     Item { var: "SIXMOON_WATER_LIGHT", tab: 1, label: L3("Luz da água", "Water light", "Luz del agua"), values: &[("", ON), ("0", OFF)], live: false,
         about: L3("Dois programas de luz da água. Desligado: água mais escura e azul, sem blocos pretos, e uns 15 ms a menos na placa.", "Two of the game's water light programs. Off: darker, bluer water without black blocks, and about 15 ms less on the card.", "Dos programas de luz del agua. Desactivado: agua más oscura y azul, sin bloques negros, y unos 15 ms menos en la tarjeta.") },
     Item { var: "SIXMOON_LEAVE_OUT", tab: 1, label: L3("Calor e decal defrag", "Heat haze and decal defrag", "Calor y decal defrag"), values: &[("02384a60fda6f2d0,731a39171b568298", L3("Deixados de fora", "Left out", "Omitidos")), ("", L3("Rodam (lento, borra)", "Run (slower, smears)", "Se ejecutan (lento, borra)"))], live: false,
@@ -341,10 +345,36 @@ const ITEMS: &[Item] = &[
         about: L3("Números da camada (fps, cópias, memória) no canto da tela. F3 também liga e desliga. Custa um pouco de fps.", "The layer's numbers (fps, copies, memory) in the corner. F3 shows and hides it too. Costs a little fps.", "Números de la capa (fps, copias, memoria) en la esquina. F3 también lo muestra y oculta. Cuesta un poco de fps.") },
     Item { var: "SIXMOON_FULLSCREEN", tab: 4, label: L3("Tela cheia (sem borda)", "Fullscreen (no border)", "Pantalla completa (sin borde)"), values: UNSET_ON, live: false,
         about: L3("Janela sem borda do tamanho do monitor.", "A borderless window the size of the monitor.", "Ventana sin borde del tamaño del monitor.") },
-    Item { var: "SIXMOON_MOUSE_LOOK", tab: CONTROLS_TAB, label: L3("Mouse na câmera", "Mouse look", "Ratón en la cámara"), values: &[("", OFF), ("1", L3("Normal", "Normal", "Normal")), ("0.5", L3("Lento", "Slow", "Lento")), ("2", L3("Rápido", "Fast", "Rápido"))], live: false,
-        about: L3("O mouse gira a câmera como o stick direito; botão esquerdo atira (RT) e o direito mira (LT). O mouse fica preso e escondido na janela; uma setinha aparece enquanto o mouse for o último usado. Vale quando o jogo abrir de novo.", "The mouse turns the camera as the right stick; the left button fires (RT), the right one aims (LT). The mouse stays hidden inside the window; a pointer shows while the mouse was used last. Applies at the next start.", "El ratón gira la cámara como el stick derecho; el botón izquierdo dispara (RT) y el derecho apunta (LT). El ratón queda oculto dentro de la ventana; se dibuja un puntero mientras el ratón sea el último usado. Vale al próximo inicio.") },
+    Item { var: "SIXMOON_MNK", tab: CONTROLS_TAB, label: L3("Teclado e mouse", "Mouse and keyboard", "Teclado y ratón"), values: UNSET_ON, live: false,
+        about: L3("Ligado: joga com teclado e mouse, e o jogo mostra as teclas na tela. As teclas e a sensibilidade ficam em bindings.ini, na pasta %LOCALAPPDATA%\\sixmoon. Desligado: só controle.", "On: play with a keyboard and mouse, and the game shows key prompts. The keys and sensitivity are in bindings.ini, in %LOCALAPPDATA%\\sixmoon. Off: controllers only.", "Activado: juega con teclado y ratón, y el juego muestra las teclas. Las teclas y la sensibilidad están en bindings.ini, en %LOCALAPPDATA%\\sixmoon. Desactivado: solo mando.") },
+    Item { var: "SIXMOON_MOUSE_SENS", tab: CONTROLS_TAB, label: L3("Sensibilidade do mouse", "Mouse sensitivity", "Sensibilidad del ratón"), values: &[("0.0005", same("1")), ("0.00075", same("2")), ("0.001", same("3")), ("0.00125", same("4")), ("", L3("5 (padrão)", "5 (default)", "5 (predeterminado)")), ("0.00175", same("6")), ("0.002", same("7")), ("0.0025", same("8")), ("0.003", same("9")), ("0.004", same("10"))], live: true,
+        about: L3("Quanto a câmera gira com o mouse (mouse 1 para 1). Ao vivo: muda na hora. As teclas [ e ] também ajustam jogando.", "How far the camera turns with the mouse (1:1 mouse). Live: changes at once. The [ and ] keys adjust it while playing too.", "Cuánto gira la cámara con el ratón (ratón 1:1). En vivo: cambia al instante. Las teclas [ y ] también lo ajustan jugando.") },
+    Item { var: "SIXMOON_CONTROLS", tab: CONTROLS_TAB, label: L3("Ícones de controle", "Control prompts", "Iconos de control"), values: &[("", same("Auto")), ("keyboard", L3("Teclado", "Keyboard", "Teclado")), ("gamepad", L3("Controle", "Gamepad", "Mando")), ("dualsense", L3("DualSense (nativo)", "DualSense (native)", "DualSense (nativo)"))], live: false,
+        about: L3("Auto: ícones de controle, ou de teclado com Teclado e mouse ligado. Controle ou DualSense: só controle. Teclado: o jogo sempre vê teclado e mouse.", "Auto: controller prompts, keyboard ones with mouse and keyboard on. Gamepad, DualSense: controllers only. Keyboard: the game always sees the keyboard and mouse.", "Auto: iconos de mando, o de teclado con teclado y ratón activado. Mando o DualSense: solo mando. Teclado: el juego siempre ve teclado y ratón.") },
+    Item { var: "SIXMOON_VEHICLE_AUTO_CENTER", tab: CONTROLS_TAB, label: L3("Câmera volta atrás do veículo", "Vehicle auto-center", "Cámara vuelve tras el vehículo"), values: UNSET_ON, live: true,
+        about: L3("Ligado: o jogo traz a câmera de volta para trás do veículo que você dirige. Desligado: a câmera fica onde você virou. Ao vivo.", "On: the game swings the camera back behind a vehicle you drive. Off: the camera stays where you turned it. Live.", "Activado: el juego vuelve la cámara detrás del vehículo que conduces. Desactivado: la cámara queda donde la giraste. En vivo.") },
     Item { var: "SIXMOON_MOUSE_CAPTURE", tab: CONTROLS_TAB, label: L3("Prender o mouse", "Mouse capture", "Capturar el ratón"), values: UNSET_ON, live: false,
         about: L3("O mouse fica preso e escondido na janela do jogo (Mouse na câmera já faz isso).", "The mouse stays hidden inside the game's window (mouse look does this by itself).", "El ratón queda oculto dentro de la ventana del juego (el ratón en la cámara ya lo hace).") },
+    Item { var: "SIXMOON_ADVISOR", tab: 4, label: L3("O que limita o fps (F2)", "What limits fps (F2)", "Qué limita los fps (F2)"), values: &[("0", OFF), ("1", ON)], live: true,
+        about: L3("Uma linha no alto diz o que segura o fps (a placa, o processador, shaders ainda sendo feitos) e o que pode ajudar. F2 liga e desliga jogando.", "A line at the top says what holds the frame rate back (the card, the CPU, shaders still being made) and what may help. F2 turns it on or off while you play.", "Una línea arriba dice qué frena los fps (la tarjeta, el procesador, shaders aún en preparación) y qué puede ayudar. F2 lo activa o desactiva jugando.") },
+    Item { var: "SIXMOON_MOVIE_GATE", tab: 0, label: L3("Geração pausa nos vídeos", "Frame gen paused in movies", "Generación pausada en vídeos"), values: UNSET_ON, live: false,
+        about: L3("Ligado: a geração de quadros pausa enquanto o jogo passa um vídeo. No mundo o jogo mexe com vídeo quase todo quadro, então ligado pode deixar a geração desligada o tempo todo.", "On: frame generation pauses while the game plays a movie. In the world the game works on a movie nearly every frame, so on may leave frame generation off the whole time.", "Activado: la generación de cuadros se pausa mientras el juego reproduce un vídeo. En el mundo el juego usa vídeo casi cada cuadro, así que activado puede dejarla apagada todo el tiempo.") },
+    Item { var: "SIXMOON_SHADOW_LIFT", tab: 1, label: L3("Clarear sombras cinzas", "Gray shadow lift", "Aclarar sombras grises"), values: &[("0", L3("0% (desligado)", "0% (off)", "0% (desactivado)")), ("0.03", same("10%")), ("0.06", same("20%")), ("0.09", same("30%")), ("0.12", same("40%")), ("0.15", same("50%")), ("0.18", same("60%")), ("0.21", same("70%")), ("0.24", same("80%")), ("0.27", same("90%")), ("0.3", L3("100% (máximo)", "100% (most)", "100% (máximo)"))], live: true,
+        about: L3("Clareia as sombras que ficam cinzas e escuras demais. Ao vivo: muda na hora.", "Lifts shadows that come out too gray and dark. Live: changes at once.", "Aclara las sombras que quedan demasiado grises y oscuras. En vivo: cambia al instante.") },
+    Item { var: "SIXMOON_PROBE_NEUTRAL", tab: 1, label: L3("Luz estimada neutra", "Neutral probe light", "Luz estimada neutra"), values: &[("0.3", ON), ("0", OFF)], live: false,
+        about: L3("Ligado: luz cinza simples onde a estimativa de luz não tem nada, no lugar de uma cor estranha. Sem efeito com ray tracing ligado ou estimativa de luz desligada.", "On: plain gray light where the light estimate has none, in place of a coloured cast. No effect with ray tracing on or the light estimate off.", "Activado: luz gris simple donde la estimación de luz no tiene nada, en lugar de un tono extraño. Sin efecto con ray tracing activado o estimación de luz desactivada.") },
+    Item { var: "SIXMOON_PAINTED_EVERY", tab: 2, label: L3("Texturas repintadas", "Repainted textures", "Texturas repintadas"), values: &[("", OFF), ("1", L3("Todo quadro", "Every frame", "Cada cuadro")), ("4", L3("A cada 4 quadros", "Every 4 frames", "Cada 4 cuadros"))], live: false,
+        about: L3("Texturas que o jogo pinta de novo sem avisar são olhadas com essa frequência. Mais vezes mostra mudanças antes, mas custa tempo. Desligado: as checagens normais.", "Textures the game paints again without saying so are looked at this often. Oftener shows changes sooner, but costs time. Off: the usual checks.", "Las texturas que el juego repinta sin avisar se miran con esta frecuencia. Más veces muestra cambios antes, pero cuesta tiempo. Desactivado: las comprobaciones normales.") },
+    Item { var: "SIXMOON_THIN", tab: 2, label: L3("Listas finas", "Thin lists", "Listas finas"), values: ON_UNSET, live: false,
+        about: L3("Ligado: os comandos de desenho do jogo são gravados em threads nossas. Normalmente mais rápido. A geração de quadros precisa disto, ou do envio separado.", "On: the game's drawing calls are recorded on our threads. Usually faster. Frame generation needs it, or async submit.", "Activado: las llamadas de dibujo del juego se graban en hilos nuestros. Normalmente más rápido. La generación de cuadros lo necesita, o el envío aparte.") },
+    Item { var: "SIXMOON_JOIN_PARTS", tab: 2, label: L3("Juntar partes", "Join parts", "Unir partes"), values: &[("8", same("8")), ("", L3("1 (desligado)", "1 (off)", "1 (desactivado)"))], live: false,
+        about: L3("Quantas partes do trabalho do jogo vão para a placa de uma vez. 8 manda menos pedaços, maiores: menos tempo de processador.", "How many parts of the game's work are sent to the card as one. 8 sends fewer, bigger pieces: less CPU time.", "Cuántas partes del trabajo del juego van a la tarjeta de una vez. 8 manda menos piezas, más grandes: menos tiempo de procesador.") },
+    Item { var: "SIXMOON_ASYNC_SUBMIT", tab: 2, label: L3("Envio separado", "Async submit", "Envío aparte"), values: UNSET_ON, live: false,
+        about: L3("Ligado: o trabalho para a placa sai de uma thread nossa, em ordem. Deixa a geração de quadros funcionar com Listas finas desligado.", "On: work for the card is sent from a thread of ours, in order. Lets frame generation run with thin lists off.", "Activado: el trabajo para la tarjeta sale de un hilo nuestro, en orden. Deja funcionar la generación de cuadros con listas finas desactivado.") },
+    Item { var: "SIXMOON_NARROW_BARRIERS", tab: 2, label: L3("Esperas estreitas na placa", "Narrow GPU barriers", "Esperas estrechas en la tarjeta"), values: UNSET_ON, live: false,
+        about: L3("Ligado: as esperas entre trabalhos da placa cobrem só o que é usado, não tudo. Pode ser mais rápido. É um teste: desligue se a imagem quebrar.", "On: the waits between GPU work cover only what is used, not everything. Can be faster. A test: off if the picture breaks.", "Activado: las esperas entre trabajos de la tarjeta cubren solo lo usado, no todo. Puede ser más rápido. Es una prueba: desactívalo si la imagen se rompe.") },
+    Item { var: "SIXMOON_PLACED_FILLS", tab: 2, label: L3("Constantes depois das cópias", "Constants after placed copies", "Constantes tras las copias"), values: UNSET_ON, live: false,
+        about: L3("Ligado: um preenchimento que lê o que uma cópia acabou de escrever pega direto da placa, sem esperar. Mais rápido em alguns PCs.", "On: a fill that reads what a copy just wrote takes it from the card, not after a wait. Faster on some PCs.", "Activado: un relleno que lee lo que una copia acaba de escribir lo toma de la tarjeta, sin esperar. Más rápido en algunos PC.") },
     Item { var: "SIXMOON_IME_ENGLISH", tab: 4, label: L3("Teclado em inglês", "English keyboard", "Teclado en inglés"), values: UNSET_ON, live: false,
         about: L3("Força o layout de teclado em inglês dentro do jogo.", "Forces the English keyboard layout inside the game.", "Fuerza la disposición de teclado en inglés dentro del juego.") },
 ];
@@ -433,7 +463,7 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
         // title screen and menus running at hundreds a second for nothing.
         ("SIXMOON_MENU_FPS", "60"),
         ("SIXMOON_LEAN", if pc.ram_mb < 48 * 1024 { "1" } else { "" }),
-        ("SIXMOON_MOUSE_LOOK", "1"),
+        ("SIXMOON_MNK", "1"),
         ("SIXMOON_FULLSCREEN", "1"),
     ]
 }
@@ -686,6 +716,19 @@ pub(crate) fn press(vk: u16) {
     keys().lock().unwrap_or_else(|e| e.into_inner()).push(vk);
 }
 
+/// Whether F1 is open, and whether a controller toggle is still to be taken (none here: a
+/// pad's F1 goes into the same queue as the keyboard's).
+pub fn settings_pad_capture() -> (bool, bool) {
+    (crate::SETTINGS_MENU_OPEN.load(Ordering::Relaxed), false)
+}
+
+/// A key from GameInput's pad sampler (`None`: the pad went away, nothing to take back).
+pub fn settings_pad_key(key: Option<u16>) {
+    if let Some(vk) = key {
+        press(vk);
+    }
+}
+
 /// Keys pressed, gathered on a thread of their own every 10 ms: a frame
 /// lasts 50 ms and more, and a short press would fall between two frames.
 /// While set, the key thread reports the next key or mouse button pressed as
@@ -758,22 +801,95 @@ const fn bind(action: usize, pt: &'static str, en: &'static str, es: &'static st
     Key { key: "", action: Some(action), what: L3(pt, en, es) }
 }
 
-/// The stand-in pad's actions and their default keys: the same list, in the
-/// same order, as `sixmoon-hle`'s `gameinput::ACTIONS` (`SIXMOON_KEY_<name>`).
-const ACTIONS: [(&str, u8); 27] = [
-    ("MENU", 0x1B), ("VIEW", b'M'), ("A", 0x20), ("B", 0xA2), ("X", b'R'), ("Y", b'F'),
-    ("UP", 0x26), ("DOWN", 0x28), ("LEFT", 0x25), ("RIGHT", 0x27),
-    ("LB", 0x09), ("RB", b'Q'), ("L3", 0xA0), ("R3", b'C'),
+/// The pad's buttons as `bindings.ini` names them (the mouse and keyboard of
+/// `sixmoon-hle`'s `gameinput::mnk`), and the key each has first by default.
+const ACTIONS: [(&str, u8); 20] = [
+    ("Menu", 0x1B), ("View", b'M'), ("A", 0x20), ("B", b'C'), ("X", b'R'), ("Y", b'F'),
+    ("DpadUp", 0x26), ("DpadDown", 0x28), ("DpadLeft", 0x25), ("DpadRight", 0x27),
+    ("LB", 0x09), ("RB", b'Q'), ("LS", 0x10), ("RS", 0x04),
     ("LT", 0x02), ("RT", 0x01),
-    ("LX_MINUS", b'A'), ("LX_PLUS", b'D'), ("LY_PLUS", b'W'), ("LY_MINUS", b'S'),
-    ("RX_MINUS", b'J'), ("RX_PLUS", b'L'), ("RY_PLUS", b'I'), ("RY_MINUS", b'K'),
-    ("AIM_A", b'E'), ("AIM_Y", b'R'), ("AIM_X", b'F'),
+    ("MoveLeft", b'A'), ("MoveRight", b'D'), ("MoveUp", b'W'), ("MoveDown", b'S'),
 ];
 
-/// The key bound to `action` now: the environment's (`SIXMOON_KEY_*`), else the default.
+/// `bindings.ini`: the file `SIXMOON_MNK_BINDINGS` names (`sixmoon play` and the launcher
+/// set it with mouse and keyboard on).
+fn bindings_file() -> Option<std::path::PathBuf> {
+    std::env::var_os("SIXMOON_MNK_BINDINGS").filter(|v| !v.is_empty()).map(Into::into)
+}
+
+/// A key as `bindings.ini` writes it ([`key_written`]) read back, as `gameinput::mnk` reads it.
+fn key_read(name: &str) -> Option<u8> {
+    let name = name.trim().to_ascii_uppercase();
+    if name.len() == 1 && name.as_bytes()[0].is_ascii_alphanumeric() {
+        return Some(name.as_bytes()[0]);
+    }
+    if let Some(hex) = name.strip_prefix("0X") {
+        return u8::from_str_radix(hex, 16).ok().filter(|v| *v > 0 && *v < 255);
+    }
+    Some(match name.as_str() {
+        "MOUSE1" => 1,
+        "MOUSE2" => 2,
+        "MOUSE3" => 4,
+        "MOUSE4" => 5,
+        "MOUSE5" => 6,
+        "WHEELUP" => 0x0E,
+        "WHEELDOWN" => 0x0F,
+        "BACKSPACE" => 8,
+        "TAB" => 9,
+        "ENTER" => 13,
+        "SHIFT" => 16,
+        "CTRL" => 17,
+        "ALT" => 18,
+        "ESC" => 27,
+        "SPACE" => 32,
+        "LEFT" => 37,
+        "UP" => 38,
+        "RIGHT" => 39,
+        "DOWN" => 40,
+        _ => return None,
+    })
+}
+
+/// The name `bindings.ini` takes for the key `vk`.
+fn key_written(vk: u8) -> String {
+    match vk {
+        1 => "Mouse1".into(),
+        2 => "Mouse2".into(),
+        4 => "Mouse3".into(),
+        5 => "Mouse4".into(),
+        6 => "Mouse5".into(),
+        8 => "Backspace".into(),
+        9 => "Tab".into(),
+        13 => "Enter".into(),
+        16 | 0xA0 | 0xA1 => "Shift".into(),
+        17 | 0xA2 | 0xA3 => "Ctrl".into(),
+        18 | 0xA4 | 0xA5 => "Alt".into(),
+        27 => "Esc".into(),
+        32 => "Space".into(),
+        37 => "Left".into(),
+        38 => "Up".into(),
+        39 => "Right".into(),
+        40 => "Down".into(),
+        b'A'..=b'Z' | b'0'..=b'9' => (vk as char).to_string(),
+        _ => format!("0x{vk:02X}"),
+    }
+}
+
+/// The keys of `bindings.ini`'s line for `action`, as written (none: the line is not there).
+fn bound_keys(action: usize) -> Vec<String> {
+    let name = ACTIONS[action].0;
+    let text = bindings_file().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default();
+    text.lines()
+        .map(|l| l.split('#').next().unwrap_or("").trim())
+        .filter_map(|l| l.split_once('='))
+        .find(|(k, _)| k.trim().eq_ignore_ascii_case(name))
+        .map(|(_, v)| v.split(',').map(|k| k.trim().to_owned()).filter(|k| !k.is_empty()).collect())
+        .unwrap_or_default()
+}
+
+/// The key bound to `action` first: `bindings.ini`'s, else the default.
 fn bound(action: usize) -> u8 {
-    let (name, default) = ACTIONS[action];
-    std::env::var(format!("SIXMOON_KEY_{name}")).ok().and_then(|v| v.trim().parse::<u8>().ok()).filter(|v| *v != 0).unwrap_or(default)
+    bound_keys(action).first().and_then(|k| key_read(k)).unwrap_or(ACTIONS[action].1)
 }
 
 /// What the key `vk` is called (Windows' own name in the system's language,
@@ -794,58 +910,65 @@ fn key_name(vk: u8, lang: Lang) -> String {
     if name.trim().is_empty() { format!("VK {vk:02X}") } else { name.to_uppercase() }
 }
 
-/// The controls, by section: the stand-in pad's bindings ([`ACTIONS`]) and
-/// the fixed parts (`sixmoon-hle`'s `gameinput`: `fallback`, mouse look).
+/// The controls, by section: the pad's buttons as `bindings.ini` binds them ([`ACTIONS`]),
+/// with what each does in the game (its own controller screens), and the fixed parts.
 #[rustfmt::skip]
 const CONTROLS: &[(L3, &[Key])] = &[
-    (L3("MOVIMENTO", "MOVEMENT", "MOVIMIENTO"), &[
-        bind(18, "Andar para frente (stick esquerdo)", "Walk forward (left stick)", "Andar adelante (stick izquierdo)"),
-        bind(19, "Andar para trás", "Walk back", "Andar atrás"),
-        bind(16, "Andar para a esquerda", "Walk left", "Andar a la izquierda"),
-        bind(17, "Andar para a direita", "Walk right", "Andar a la derecha"),
-        bind(12, "Correr (L3; no carro, buzina)", "Run (L3; in a car, the horn)", "Correr (L3; en el coche, bocina)"),
-        bind(2, "Pular / escalar (botão A; no carro, freio de mão)", "Jump / climb (A button; in a car, the handbrake)", "Saltar / escalar (botón A; en el coche, freno de mano)"),
-        bind(3, "Agachar (botão B)", "Crouch (B button)", "Agacharse (botón B)"),
+    (L3("ANDAR", "MOVING", "MOVERSE"), &[
+        bind(18, "Para frente (no carro: acelerar)", "Forward (in a car: throttle)", "Adelante (en el coche: acelerar)"),
+        bind(19, "Para trás (no carro: frear / ré)", "Back (in a car: brake / reverse)", "Atrás (en el coche: frenar / marcha atrás)"),
+        bind(16, "Para a esquerda", "Left", "Izquierda"),
+        bind(17, "Para a direita", "Right", "Derecha"),
+        bind(12, "Correr · buzina/nitro · trem de pouso · nadar mais rápido (L3)", "Sprint · horn/nitro · landing gear · swim faster (L3)", "Correr · bocina/nitro · tren de aterrizaje · nadar más rápido (L3)"),
+        bind(2, "Pular/escalar · freio de mão · emergir · abrir paraquedas · esquivar (A)", "Jump/climb · handbrake · surface · open parachute · dodge (A)", "Saltar/escalar · freno de mano · emerger · abrir paracaídas · esquivar (A)"),
+        bind(3, "Agachar · farol · virar à direita no avião · pulo na bicicleta (B)", "Crouch · headlights · yaw right in a plane · bunny hop (B)", "Agacharse · faros · girar a la derecha en avión · salto en bici (B)"),
     ]),
-    (L3("CÂMERA E MIRA", "CAMERA AND AIM", "CÁMARA Y PUNTERÍA"), &[
-        key("MOUSE", "Girar a câmera (stick direito), com Mouse na câmera ligado", "Turn the camera (right stick), with mouse look on", "Girar la cámara (stick derecho), con ratón en la cámara"),
-        bind(22, "Câmera para cima", "Camera up", "Cámara arriba"),
-        bind(23, "Câmera para baixo", "Camera down", "Cámara abajo"),
-        bind(20, "Câmera para a esquerda", "Camera left", "Cámara a la izquierda"),
-        bind(21, "Câmera para a direita", "Camera right", "Cámara a la derecha"),
-        bind(15, "Atirar (gatilho direito, RT)", "Fire (right trigger, RT)", "Disparar (gatillo derecho, RT)"),
-        bind(14, "Mirar / interagir (gatilho esquerdo, LT)", "Aim / interact (left trigger, LT)", "Apuntar / interactuar (gatillo izquierdo, LT)"),
+    (L3("CÂMERA E ARMA", "CAMERA AND WEAPON", "CÁMARA Y ARMA"), &[
+        key("MOUSE", "Girar a câmera (mouse 1 para 1; sensibilidade acima)", "Turn the camera (1:1 mouse; sensitivity above)", "Girar la cámara (ratón 1:1; sensibilidad arriba)"),
+        bind(15, "Atirar · acelerar (RT)", "Fire · throttle (RT)", "Disparar · acelerar (RT)"),
+        bind(14, "Mirar/interagir · frear (LT)", "Aim/interact · brake (LT)", "Apuntar/interactuar · frenar (LT)"),
+        bind(10, "Sacar/guardar arma · inventário (LB)", "Draw/holster · inventory (LB)", "Sacar/guardar arma · inventario (LB)"),
+        bind(11, "Proteger-se · arremessar rápido · atirar no veículo · mergulhar (RB)", "Take cover · quick throw · fire from a vehicle · dive (RB)", "Cubrirse · lanzar rápido · disparar desde el vehículo · bucear (RB)"),
         bind(13, "Olhar para trás (R3)", "Look behind (R3)", "Mirar atrás (R3)"),
-        bind(1, "Mapa (botão View)", "Map (View button)", "Mapa (botón View)"),
-    ]),
-    (L3("MIRANDO EM ALGUÉM (BOTÃO DIREITO)", "AIMING AT SOMEONE (RIGHT BUTTON)", "APUNTANDO A ALGUIEN (BOTÓN DERECHO)"), &[
-        bind(24, "Opção do botão A (falar e outras)", "The A button's option (talk and others)", "Opción del botón A (hablar y otras)"),
-        bind(25, "Opção do botão Y", "The Y button's option", "Opción del botón Y"),
-        bind(26, "Opção do botão X", "The X button's option", "Opción del botón X"),
     ]),
     (L3("AÇÕES", "ACTIONS", "ACCIONES"), &[
-        bind(5, "Interagir / entrar e sair do veículo (botão Y)", "Interact / enter and leave a vehicle (Y button)", "Interactuar / entrar y salir del vehículo (botón Y)"),
-        bind(4, "Soco / golpe (botão X)", "Punch / melee (X button)", "Puñetazo / golpe (botón X)"),
-        bind(11, "Cobertura (RB; no carro, atirar)", "Cover (RB; in a car, shoot)", "Cobertura (RB; en el coche, disparar)"),
-        bind(10, "Armas e itens / guardar a arma (LB)", "Loadout / holster (LB)", "Armas y objetos / guardar el arma (LB)"),
+        bind(5, "Interagir · sair do veículo · troca rápida de arma (Y)", "Interact · leave the vehicle · quick weapon swap (Y)", "Interactuar · salir del vehículo · cambio rápido de arma (Y)"),
+        bind(4, "Corpo a corpo · socar/chutar · virar à esquerda no avião (X)", "Melee · punch/kick · yaw left in a plane (X)", "Cuerpo a cuerpo · golpear/patear · girar a la izquierda en avión (X)"),
     ]),
-    (L3("MENUS", "MENUS", "MENÚS"), &[
-        bind(0, "Pausa (botão Menu)", "Pause (Menu button)", "Pausa (botón Menú)"),
+    (L3("MENUS E DIRECIONAL", "MENUS AND D-PAD", "MENÚS Y CRUCETA"), &[
+        bind(0, "Pausar (Menu)", "Pause (Menu)", "Pausa (Menú)"),
+        bind(1, "Mapa (View)", "Map (View)", "Mapa (View)"),
         bind(6, "Celular (direcional para cima)", "Phone (d-pad up)", "Teléfono (cruceta arriba)"),
-        bind(7, "Objetivo e HUD (direcional para baixo)", "Objective and HUD (d-pad down)", "Objetivo y HUD (cruceta abajo)"),
-        bind(8, "Rádio / menu do carro (direcional para a esquerda)", "Radio / car menu (d-pad left)", "Radio / menú del coche (cruceta izquierda)"),
-        bind(9, "Parceiro (direcional para a direita)", "Partner (d-pad right)", "Compañero (cruceta derecha)"),
-        key("ENTER / BACKSPACE", "Sempre A e B também, para os menus do jogo", "Always A and B too, for the game's menus", "Siempre A y B también, para los menús del juego"),
+        bind(7, "Objetivo/minimapa (para baixo)", "Objective/minimap (down)", "Objetivo/minimapa (abajo)"),
+        bind(8, "Rádio · seta esquerda do carro (para a esquerda)", "Radio · left turn signal (left)", "Radio · intermitente izquierdo (izquierda)"),
+        bind(9, "Seta direita do carro · parceiro (para a direita)", "Right turn signal · partner (right)", "Intermitente derecho · compañero (derecha)"),
         key("F1", "Este menu", "This menu", "Este menú"),
         key("F3", "Painel de números da camada", "The layer's stats panel", "Panel de números de la capa"),
     ]),
 ];
 
+/// Whether the menu's "Mouse and keyboard" (`SIXMOON_MNK`) is on: the keys of `bindings.ini`
+/// and the mouse sensitivity are only shown (and changed) then, as in the launcher.
+static MNK_SHOWN: AtomicBool = AtomicBool::new(false);
+
+/// Notes `values`' `SIXMOON_MNK` for [`rows_of`].
+fn note_mnk(values: &[String]) {
+    let on = ITEMS.iter().zip(values).any(|(item, v)| item.var == "SIXMOON_MNK" && v == "1");
+    MNK_SHOWN.store(on, Ordering::Relaxed);
+}
+
 /// The rows of a tab: the items in it, then the controls (in that tab) or
-/// the actions (in the last tab).
+/// the actions (in the last tab). Without "Mouse and keyboard" the controls tab holds neither
+/// the keys nor the mouse sensitivity.
 fn rows_of(tab: usize) -> Vec<Row> {
-    let mut rows: Vec<Row> = ITEMS.iter().enumerate().filter(|(_, i)| i.tab == tab).map(|(i, _)| Row::Item(i)).collect();
-    if tab == CONTROLS_TAB {
+    let mnk = MNK_SHOWN.load(Ordering::Relaxed);
+    let mut rows: Vec<Row> = ITEMS
+        .iter()
+        .enumerate()
+        .filter(|(_, i)| i.tab == tab && (mnk || i.var != "SIXMOON_MOUSE_SENS"))
+        .map(|(i, _)| Row::Item(i))
+        .collect();
+    if tab == CONTROLS_TAB && mnk {
         for (section, (_, keys)) in CONTROLS.iter().enumerate() {
             rows.push(Row::Head(section));
             rows.extend((0..keys.len()).map(|k| Row::Key(section, k)));
@@ -1020,6 +1143,7 @@ impl Menu {
             crate::SETTINGS_MENU_OPEN.store(true, Ordering::Relaxed);
         }
         let values: Vec<String> = ITEMS.iter().map(|i| get(i.var)).collect();
+        note_mnk(&values);
         let notice = start_notice();
         Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
     }
@@ -1048,6 +1172,13 @@ impl Menu {
             self.apply_live(i);
         }
         self.note.clear();
+        if item.var == "SIXMOON_MNK" {
+            note_mnk(&self.values);
+            if !MNK_SHOWN.load(Ordering::Relaxed) {
+                self.note = T.keys_need_mnk.get(lang()).to_owned();
+            }
+            self.at = self.at.min(rows_of(self.tab).len().saturating_sub(1));
+        }
     }
 
     /// A setting the build reads at each use: changed in this run's environment at once.
@@ -1068,6 +1199,12 @@ impl Menu {
             "SIXMOON_MENU_FRAMEGEN" => crate::streamline::set_framegen(value.parse().unwrap_or(0)),
             "SIXMOON_FPS_LINE" => fps_line_on().store(value != "0", Ordering::Relaxed),
             "SIXMOON_PANEL" => super::panel::shown().store(value == "1", Ordering::Relaxed),
+            "SIXMOON_ADVISOR" => super::panel::advisor_shown().store(value == "1", Ordering::Relaxed),
+            // the input module takes it at its next poll
+            "SIXMOON_MOUSE_SENS" => {
+                let v = value.parse::<f32>().ok().filter(|v| v.is_finite() && *v > 0.0).unwrap_or(0.0015);
+                crate::MOUSE_SENS_MENU.store(v.to_bits(), Ordering::Relaxed);
+            }
             // The languages: the menu paints itself again in its own.
             LANG_VAR | UI_LANG_VAR => {}
             _ => {}
@@ -1298,10 +1435,10 @@ impl Menu {
                     VK_LBUTTON => {
                         if let Some(p) = pointer(self.size()) {
                             self.pointer = Some(p);
-                            if let Some(click) = self.hits.iter().find(|h| h.holds(p)).map(|h| h.click) {
-                                if matches!(click, Click::Yes | Click::No) {
-                                    self.click(click);
-                                }
+                            if let Some(click) = self.hits.iter().find(|h| h.holds(p)).map(|h| h.click)
+                                && matches!(click, Click::Yes | Click::No)
+                            {
+                                self.click(click);
                             }
                         }
                     }
@@ -1346,12 +1483,11 @@ impl Menu {
             let p = pointer(self.size());
             if p != self.pointer {
                 self.pointer = p;
-                if let Some(p) = p {
-                    if let Some(Click::Row(n)) = self.hits.iter().find(|h| h.holds(p)).map(|h| h.click) {
-                        if rows_of(self.tab).get(n).is_some_and(|r| r.pickable()) {
-                            self.at = n;
-                        }
-                    }
+                if let Some(p) = p
+                    && let Some(Click::Row(n)) = self.hits.iter().find(|h| h.holds(p)).map(|h| h.click)
+                    && rows_of(self.tab).get(n).is_some_and(|r| r.pickable())
+                {
+                    self.at = n;
                 }
                 self.changed = true;
             }
@@ -1447,6 +1583,7 @@ impl Menu {
                 self.values[i] = value.to_owned();
             }
         }
+        note_mnk(&self.values);
         let needs_restart = ITEMS.iter().enumerate().any(|(i, item)| self.values[i] != self.at_start[i] && !live(item));
         if self.save() && needs_restart {
             self.restart(false);
@@ -1526,17 +1663,42 @@ impl Menu {
         }
     }
 
-    /// Binds `key` to `action`: at once (the environment, which the input
-    /// module reads again) and in the settings file.
+    /// Binds `key` to `action` first in `bindings.ini` (its other keys stay after it), and has
+    /// the input module read the file again: at once.
     fn bind(&mut self, action: usize, key: u8) {
-        let var = format!("SIXMOON_KEY_{}", ACTIONS[action].0);
-        // SAFETY: as `apply_live`: read by this process with std::env::var.
-        unsafe { std::env::set_var(&var, key.to_string()) };
-        crate::KEYMAP_CHANGES.fetch_add(1, Ordering::Relaxed);
-        self.bindings.retain(|(k, _)| *k != var);
-        self.bindings.push((var, key.to_string()));
-        if self.save() {
-            self.note = T.key_changed.get(lang()).to_owned();
+        let Some(path) = bindings_file() else {
+            self.note = T.no_bindings.get(lang()).to_owned();
+            return;
+        };
+        let name = ACTIONS[action].0;
+        let written = key_written(key);
+        let mut keys = vec![written.clone()];
+        keys.extend(bound_keys(action).into_iter().skip(1).filter(|k| !k.eq_ignore_ascii_case(&written)));
+        let line = format!("{name} = {}", keys.join(", "));
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let mut found = false;
+        let mut out: Vec<String> = text
+            .lines()
+            .map(|l| {
+                let body = l.split('#').next().unwrap_or("");
+                match body.split_once('=') {
+                    Some((k, _)) if k.trim().eq_ignore_ascii_case(name) && !found => {
+                        found = true;
+                        line.clone()
+                    }
+                    _ => l.to_owned(),
+                }
+            })
+            .collect();
+        if !found {
+            out.push(line);
+        }
+        match std::fs::write(&path, out.join("\r\n") + "\r\n") {
+            Ok(()) => {
+                crate::MNK_BINDINGS_CHANGED.fetch_add(1, Ordering::Relaxed);
+                self.note = T.key_changed.get(lang()).to_owned();
+            }
+            Err(_) => self.note = T.no_bindings.get(lang()).to_owned(),
         }
     }
 
@@ -1741,7 +1903,8 @@ impl Menu {
         }
         // The buttons, from the right.
         let mut bx = w - s(60.0);
-        for (text, click) in [(T.save_button.get(lang), Click::Save)] {
+        {
+            let (text, click) = (T.save_button.get(lang), Click::Save);
             let style = heading(26.0, INK, Align::Center);
             let bw = Canvas::measure(text, style).0 + s(48.0);
             bx -= bw;
@@ -1749,7 +1912,6 @@ impl Menu {
             canvas.rect(bx, py - s(4.0), bw, s(50.0), if over(&hit) { PINK } else { KEYCAP });
             canvas.text(text, bx + bw / 2, py + s(7.0), Style { colour: if over(&hit) { WHITE } else { INK }, ..style });
             hits.push(hit);
-            bx -= s(16.0);
         }
         canvas.text(REPO, w - s(40.0), h - s(40.0), Style { face: Face::Light, size: s(17.0) as u32, colour: DIM, align: Align::Right, upper: false });
         // The recommended settings.
@@ -1880,10 +2042,10 @@ impl Menu {
             canvas.text(&format!("ENTER = {}   ESC = {}", T.yes.get(lang), T.no.get(lang)), bx + s(40.0), by + box_h - s(66.0), light(20.0, DIM));
         }
         // The pointer, when the system's is hidden.
-        if let Some((px, py)) = self.pointer {
-            if pointer_hidden() {
-                canvas.cursor(px, py, (h / 720).max(1));
-            }
+        if let Some((px, py)) = self.pointer
+            && pointer_hidden()
+        {
+            canvas.cursor(px, py, (h / 720).max(1));
         }
         self.hits = hits;
     }
@@ -1996,6 +2158,90 @@ fn paint_notice(canvas: &mut Canvas, lines: &[String]) {
     }
 }
 
+/// A string as JSON writes it.
+fn json_str(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('"');
+    for c in text.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+/// A text in the three languages as a JSON array `[pt, en, es]`.
+fn json_l3(t: &L3) -> String {
+    format!("[{},{},{}]", json_str(t.0), json_str(t.1), json_str(t.2))
+}
+
+/// Everything the launcher (`sixmoon launcher`) shows of the settings, in one JSON object: the
+/// tabs, every setting of this menu with its values and what it does in the three languages,
+/// the controls and the bindings' names, and what this PC has with the settings recommended
+/// for it. The launcher builds its pages from it, so the menu and the launcher say the same.
+pub(crate) fn launcher_json() -> String {
+    let mut out = String::from("{");
+    out.push_str("\"tabs\":[");
+    out.push_str(&T.tabs.iter().map(json_l3).collect::<Vec<_>>().join(","));
+    out.push_str("],\"items\":[");
+    let items: Vec<String> = ITEMS
+        .iter()
+        .map(|i| {
+            let values: Vec<String> =
+                i.values.iter().map(|(v, l)| format!("[{},{}]", json_str(v), json_l3(l))).collect();
+            format!(
+                "{{\"var\":{},\"tab\":{},\"label\":{},\"about\":{},\"live\":{},\"values\":[{}]}}",
+                json_str(i.var),
+                i.tab,
+                json_l3(&i.label),
+                json_l3(&i.about),
+                i.live,
+                values.join(",")
+            )
+        })
+        .collect();
+    out.push_str(&items.join(","));
+    out.push_str("],\"controls\":[");
+    let sections: Vec<String> = CONTROLS
+        .iter()
+        .map(|(head, keys)| {
+            let rows: Vec<String> = keys
+                .iter()
+                .map(|k| match k.action {
+                    Some(a) => format!(
+                        "{{\"action\":{},\"default\":{},\"what\":{}}}",
+                        json_str(ACTIONS[a].0),
+                        json_str(&key_written(ACTIONS[a].1)),
+                        json_l3(&k.what)
+                    ),
+                    None => format!("{{\"key\":{},\"what\":{}}}", json_str(k.key), json_l3(&k.what)),
+                })
+                .collect();
+            format!("{{\"head\":{},\"rows\":[{}]}}", json_l3(head), rows.join(","))
+        })
+        .collect();
+    out.push_str(&sections.join(","));
+    let pc = Pc::read();
+    let rec: Vec<String> = recommend(&pc).iter().map(|(k, v)| format!("[{},{}]", json_str(k), json_str(v))).collect();
+    out.push_str(&format!(
+        "],\"pc\":{{\"cpu\":{},\"threads\":{},\"ram_mb\":{},\"gpu\":{},\"vram_mb\":{}}},\"recommended\":[{}]}}",
+        json_str(&pc.cpu),
+        pc.threads,
+        pc.ram_mb,
+        json_str(&pc.gpu),
+        pc.vram_mb,
+        rec.join(",")
+    ));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -2021,6 +2267,18 @@ mod tests {
         assert!(text.contains("SIXMOON_MENU_DLSS=quality"), "{text}");
         assert_eq!(menu.note, T.saved_when_exe.get(lang()));
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    /// The launcher's data reads as JSON: balanced, every setting in it.
+    #[test]
+    fn the_launchers_data_holds_every_setting() {
+        let text = launcher_json();
+        assert!(text.starts_with('{') && text.ends_with('}'));
+        for item in ITEMS {
+            assert!(text.contains(&format!("\"var\":\"{}\"", item.var)), "{}", item.var);
+        }
+        assert_eq!(text.matches('{').count(), text.matches('}').count());
+        assert_eq!(json_str("a\"b\\c\n"), "\"a\\\"b\\\\c\\n\"");
     }
 
     #[test]
@@ -2090,6 +2348,21 @@ mod tests {
     }
 
     #[test]
+    fn keys_and_sensitivity_need_mouse_and_keyboard() {
+        let sens = ITEMS.iter().position(|i| i.var == "SIXMOON_MOUSE_SENS").expect("listed");
+        let with = |mnk: &str| {
+            let values: Vec<String> = ITEMS.iter().map(|i| if i.var == "SIXMOON_MNK" { mnk.to_owned() } else { String::new() }).collect();
+            note_mnk(&values);
+            rows_of(CONTROLS_TAB)
+        };
+        let off = with("");
+        assert!(!off.iter().any(|r| matches!(r, Row::Key(..)) || *r == Row::Item(sens)));
+        let on = with("1");
+        assert!(on.iter().any(|r| matches!(r, Row::Key(..))) && on.contains(&Row::Item(sens)));
+        note_mnk(&[]);
+    }
+
+    #[test]
     fn clicks_land_on_tabs_rows_arrows_and_buttons() {
         let mut canvas = Canvas::new(1920, 1080);
         let mut menu = menu();
@@ -2109,21 +2382,7 @@ mod tests {
         assert_eq!(menu.tab, CONTROLS_TAB);
         assert!(rows_of(CONTROLS_TAB)[menu.at].pickable());
         menu.paint(&mut canvas);
-        // Enter on a bindable key row starts a capture; a captured key binds and is saved.
-        let rows = rows_of(CONTROLS_TAB);
-        let first_bind = rows.iter().position(|r| matches!(r, Row::Key(sec, k) if CONTROLS[*sec].1[*k].action.is_some())).expect("a bindable row");
-        menu.at = first_bind;
-        menu.act(rows[first_bind], 1);
-        assert!(menu.capturing.is_some() && CAPTURE.load(Ordering::Relaxed));
-        CAPTURE.store(false, Ordering::Relaxed);
-        let action = menu.capturing.take().expect("capturing");
-        menu.bind(action, b'M');
-        assert_eq!(bound(action), b'M');
-        assert!(menu.bindings.iter().any(|(k, v)| k == &format!("SIXMOON_KEY_{}", ACTIONS[action].0) && v == "77"));
-        assert_eq!(key_name(1, Lang::En), "LEFT BUTTON");
-        assert!(!key_name(b'M', Lang::En).is_empty());
-        // SAFETY: test only; undone for the other tests.
-        unsafe { std::env::remove_var(format!("SIXMOON_KEY_{}", ACTIONS[action].0)) };
+        // (The key rows of our own input module are not shown: the keys are in bindings.ini.)
         // The arrows of the first row change its value both ways.
         let before = menu.values.clone();
         let i = match rows_of(CONTROLS_TAB)[0] {
@@ -2134,10 +2393,6 @@ mod tests {
         assert_eq!(menu.values[i], ITEMS[i].values[1].0);
         menu.click(Click::Less(0));
         assert_eq!(menu.values, before);
-        // Heads are skipped by the keys.
-        let rows = rows_of(CONTROLS_TAB);
-        let head = rows.iter().position(|r| matches!(r, Row::Head(_))).expect("a head");
-        assert!(rows[step_rows(&rows, head - 1, 1)].pickable());
         assert!(menu.hits.iter().any(|h| h.click == Click::Save));
         // A save after a change that needs a restart asks; No keeps the menu, Yes would restart.
         let home = std::env::temp_dir().join(format!("sixmoon-menu-ask-{}", std::process::id()));

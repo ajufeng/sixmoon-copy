@@ -16,6 +16,7 @@ if not exist "%runner%" (
   exit /b 2
 )
 if not defined SIXMOON_AMBIENT_AIR set "SIXMOON_AMBIENT_AIR=1.5"
+if not defined SIXMOON_CACHE_DIR if defined SIXMOON_HOME set "SIXMOON_CACHE_DIR=%SIXMOON_HOME%\cache-pareto"
 if not defined SIXMOON_CACHE_DIR set "SIXMOON_CACHE_DIR=%LOCALAPPDATA%\sixmoon\cache-pareto"
 if not defined SIXMOON_TEXTURE_NO_WAIT set "SIXMOON_TEXTURE_NO_WAIT=1"
 if not defined SIXMOON_RELAY set "SIXMOON_RELAY=2"
@@ -27,7 +28,7 @@ if not defined SIXMOON_RELAY_COPY set "SIXMOON_RELAY_COPY=1"
 if not defined SIXMOON_CARD_STEPS set "SIXMOON_CARD_STEPS=2"
 if not defined SIXMOON_INDIRECT_BATCH set "SIXMOON_INDIRECT_BATCH=2"
 if not defined SIXMOON_MAP_THREADS set "SIXMOON_MAP_THREADS=1"
-if not defined SIXMOON_CARD_AWAKE set "SIXMOON_CARD_AWAKE=1"
+if not defined SIXMOON_CARD_AWAKE set "SIXMOON_CARD_AWAKE=0"
 if not defined SIXMOON_SHOW_AFTER set "SIXMOON_SHOW_AFTER=1"
 if not defined SIXMOON_AMBIENT set "SIXMOON_AMBIENT=0.8"
 if not defined SIXMOON_THIN set "SIXMOON_THIN=1"

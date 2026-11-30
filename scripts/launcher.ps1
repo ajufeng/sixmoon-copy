@@ -1,0 +1,1047 @@
+# sixmoon's launcher: the window a double click on sixmoon.exe opens (`sixmoon launcher`, which
+# writes this script out and runs it with Windows PowerShell's WPF). Play, every setting of the F1
+# menu (taken from the program itself: `sixmoon launcher-data`), the controls, the settings
+# recommended for this PC, preloading the shaders, the saves, the downloads the game can use,
+# the logs, installing sixmoon as an app of this PC, and the project's page. Portuguese (Brazil),
+# English and Spanish. Nothing here is from any game: the pictures are sixmoon's own art.
+param(
+    [Parameter(Mandatory = $true)][string]$Exe,
+    [string]$Pictures = '',
+    # For checking the launcher's look: every page drawn into PNGs in this folder, then out.
+    [string]$Snapshot = ''
+)
+
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+
+# ---------------------------------------------------------------- data ---------------------------
+
+function Get-LauncherData {
+    $text = (& $Exe launcher-data 2>$null | Out-String)
+    return ($text | ConvertFrom-Json)
+}
+
+$script:Data = Get-LauncherData
+$script:Running = $null       # the game (or a preload, a download) started from here
+$script:RunningKind = ''
+
+function Read-Settings {
+    $map = [ordered]@{}
+    if ($Data.settings -and (Test-Path -LiteralPath $Data.settings)) {
+        foreach ($line in [IO.File]::ReadAllLines($Data.settings)) {
+            $i = $line.IndexOf('=')
+            if ($line.Trim().StartsWith('#') -or $i -lt 1) { continue }
+            $map[$line.Substring(0, $i).Trim()] = $line.Substring($i + 1).Trim()
+        }
+    }
+    return $map
+}
+
+function Write-Setting([string]$Var, [string]$Value) {
+    $file = $Data.settings
+    $dir = Split-Path -Parent $file
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    $lines = New-Object System.Collections.Generic.List[string]
+    $found = $false
+    if (Test-Path -LiteralPath $file) {
+        foreach ($line in [IO.File]::ReadAllLines($file)) {
+            $i = $line.IndexOf('=')
+            if ($i -gt 0 -and $line.Substring(0, $i).Trim() -eq $Var) {
+                if (-not $found) { $lines.Add("$Var=$Value"); $found = $true }
+            } else { $lines.Add($line) }
+        }
+    }
+    if (-not $found) { $lines.Add("$Var=$Value") }
+    [IO.File]::WriteAllLines($file, $lines, [Text.UTF8Encoding]::new($false))
+}
+
+function Get-Setting([string]$Var) {
+    $s = Read-Settings
+    if ($s.Contains($Var)) { return [string]$s[$Var] }
+    return $null
+}
+
+# ---------------------------------------------------------------- language -----------------------
+
+function Get-LangIndex {
+    $s = Read-Settings
+    $l = ''
+    if ($s.Contains('SIXMOON_MENU_UI_LANG') -and $s['SIXMOON_MENU_UI_LANG']) { $l = $s['SIXMOON_MENU_UI_LANG'] }
+    elseif ($s.Contains('SIXMOON_MENU_LANG') -and $s['SIXMOON_MENU_LANG']) { $l = $s['SIXMOON_MENU_LANG'] }
+    else { $l = (Get-UICulture).Name }
+    if ($l -like 'pt*') { return 0 }
+    if ($l -like 'es*') { return 2 }
+    return 1
+}
+$script:Lang = Get-LangIndex
+
+# Every text of the launcher: Portuguese (Brazil), English, Spanish.
+$script:Words = @{
+    Play          = @('JOGAR', 'PLAY', 'JUGAR')
+    Playing       = @('JOGO ABERTO', 'GAME RUNNING', 'JUEGO ABIERTO')
+    Tagline       = @('O seu dump de Xbox Series rodando nativo no PC', 'Your own Xbox Series dump running natively on PC', 'Tu propio dump de Xbox Series corriendo nativo en PC')
+    NavHome       = @('Início', 'Home', 'Inicio')
+    NavSettings   = @('Configurações', 'Settings', 'Ajustes')
+    NavControls   = @('Controles', 'Controls', 'Controles')
+    NavSaves      = @('Saves', 'Saves', 'Partidas')
+    NavRequire    = @('Requisitos', 'Requirements', 'Requisitos')
+    NavTools      = @('Ferramentas', 'Tools', 'Herramientas')
+    NavAbout      = @('Sobre', 'About', 'Acerca de')
+    GitHub        = @('Página no GitHub', 'GitHub page', 'Página en GitHub')
+    Game          = @('Sua cópia do jogo', 'Your copy of the game', 'Tu copia del juego')
+    NoGame        = @('Nenhuma cópia escolhida ainda.', 'No copy picked yet.', 'Ninguna copia elegida aún.')
+    Change        = @('Escolher...', 'Pick...', 'Elegir...')
+    Verified      = @('Cópia verificada: build {0}', 'Verified copy: build {0}', 'Copia verificada: build {0}')
+    Unknown       = @('Cópia que o sixmoon não conhece: pode não funcionar.', 'A copy sixmoon does not know: it may not work.', 'Una copia que sixmoon no conoce: puede no funcionar.')
+    PickGame      = @('Escolha o game_scarlett_master.exe do seu dump', 'Pick the game_scarlett_master.exe of your dump', 'Elige el game_scarlett_master.exe de tu dump')
+    Shaders       = @('Shaders pré-traduzidos', 'Preloaded shaders', 'Shaders pretraducidos')
+    ShadersDone   = @('Feito em {0}. Uma versão nova ou outro driver pode pedir de novo.', 'Done on {0}. A new version or another driver may ask again.', 'Hecho el {0}. Una versión nueva u otro driver puede pedirlo otra vez.')
+    ShadersNever  = @('Ainda não: sem isso o jogo engasga quando algo aparece pela primeira vez.', 'Not yet: without it the game stutters when something shows for the first time.', 'Aún no: sin esto el juego da tirones cuando algo aparece por primera vez.')
+    Preload       = @('Pré-traduzir shaders', 'Preload shaders', 'Pretraducir shaders')
+    PreloadBusy   = @('Pré-traduzindo... (a janela de progresso mostra quanto falta)', 'Preloading... (the progress window shows the time left)', 'Pretraduciendo... (la ventana de progreso muestra cuánto falta)')
+    RecTitle      = @('Configuração recomendada para este PC', 'Recommended settings for this PC', 'Ajustes recomendados para este PC')
+    RecText       = @('O sixmoon leu o seu PC e sugere as configurações de melhor desempenho para ele.', 'sixmoon read your PC and suggests the best-performing settings for it.', 'sixmoon leyó tu PC y sugiere los ajustes de mejor rendimiento para él.')
+    Apply         = @('Aplicar', 'Apply', 'Aplicar')
+    NotNow        = @('Agora não', 'Not now', 'Ahora no')
+    Applied       = @('Configuração recomendada aplicada.', 'Recommended settings applied.', 'Ajustes recomendados aplicados.')
+    InstallTitle  = @('Instalar o sixmoon neste PC', 'Install sixmoon on this PC', 'Instalar sixmoon en este PC')
+    InstallText   = @('Atalho no menu Iniciar (e na área de trabalho) e o sixmoon na lista de aplicativos do Windows, de onde dá para desinstalar. Saves e configurações ficam onde estão.', 'A shortcut in the Start menu (and on the desktop) and sixmoon in Windows'' list of apps, where it can be uninstalled. Saves and settings stay where they are.', 'Acceso directo en el menú Inicio (y en el escritorio) y sixmoon en la lista de aplicaciones de Windows, desde donde se puede desinstalar. Las partidas y los ajustes quedan donde están.')
+    Install       = @('Instalar', 'Install', 'Instalar')
+    Uninstall     = @('Desinstalar', 'Uninstall', 'Desinstalar')
+    Installed     = @('Instalado em {0}', 'Installed in {0}', 'Instalado en {0}')
+    DesktopToo    = @('Atalho na área de trabalho também', 'Desktop shortcut too', 'Acceso directo en el escritorio también')
+    InstallDone   = @('Pronto! O sixmoon está no menu Iniciar e na lista de aplicativos. Abra por lá daqui pra frente.', 'Done! sixmoon is in the Start menu and the list of apps. Open it from there from now on.', '¡Listo! sixmoon está en el menú Inicio y en la lista de aplicaciones. Ábrelo desde ahí de ahora en adelante.')
+    Wine          = @('Você está no Linux (Wine/Proton). O sixmoon é feito para Windows e pode não funcionar aqui.', 'You are on Linux (Wine/Proton). sixmoon is made for Windows and may not work here.', 'Estás en Linux (Wine/Proton). sixmoon está hecho para Windows y puede no funcionar aquí.')
+    Update        = @('Versão nova disponível: {0}', 'New version available: {0}', 'Nueva versión disponible: {0}')
+    Download      = @('Baixar', 'Download', 'Descargar')
+    Restore       = @('Voltar aos padrões', 'Reset to defaults', 'Volver a los predeterminados')
+    RestoreAsk    = @('Apagar todas as configurações e voltar aos padrões?', 'Erase every setting and go back to the defaults?', '¿Borrar todos los ajustes y volver a los predeterminados?')
+    ApplyRec      = @('Aplicar recomendado', 'Apply recommended', 'Aplicar recomendado')
+    SavedNext     = @('Salvo. Vale na próxima vez que o jogo abrir.', 'Saved. Applies the next time the game starts.', 'Guardado. Vale la próxima vez que abra el juego.')
+    KeysOff       = @('Ligue "Teclado e mouse" acima para trocar as teclas e a sensibilidade do mouse.', 'Turn "Mouse and keyboard" on above to change the keys and the mouse sensitivity.', 'Activa "Teclado y ratón" arriba para cambiar las teclas y la sensibilidad del ratón.')
+    KeysTitle     = @('Teclas', 'Keys', 'Teclas')
+    PressKey      = @('Aperte uma tecla...', 'Press a key...', 'Pulsa una tecla...')
+    KeysHelp      = @('Clique numa tecla e aperte a nova (ou um botão do mouse). Esc cancela.', 'Click a key and press the new one (or a mouse button). Esc cancels.', 'Haz clic en una tecla y pulsa la nueva (o un botón del ratón). Esc cancela.')
+    KeysReset     = @('Teclas padrão', 'Default keys', 'Teclas predeterminadas')
+    Sens          = @('Sensibilidade do mouse', 'Mouse sensitivity', 'Sensibilidad del ratón')
+    SavesTitle    = @('Seus saves', 'Your saves', 'Tus partidas')
+    Export        = @('Fazer cópia do save agora', 'Back up the save now', 'Copiar la partida ahora')
+    Exported      = @('Cópia feita em {0}', 'Backed up to {0}', 'Copia hecha en {0}')
+    NoSave        = @('Ainda não há save para copiar.', 'No save to back up yet.', 'Aún no hay partida para copiar.')
+    OpenSaves     = @('Abrir pasta do save', 'Open the save folder', 'Abrir la carpeta de la partida')
+    OpenExports   = @('Abrir pasta das cópias', 'Open the backups folder', 'Abrir la carpeta de las copias')
+    AutoBackup    = @('Fazer uma cópia do save toda vez antes de jogar (guarda as 10 últimas)', 'Back up the save every time before playing (keeps the last 10)', 'Copiar la partida cada vez antes de jugar (guarda las 10 últimas)')
+    Backups       = @('Cópias guardadas', 'Kept backups', 'Copias guardadas')
+    Import        = @('Usar esta', 'Use this one', 'Usar esta')
+    ImportAsk     = @('Trocar o save atual por esta cópia? O save atual é guardado antes numa cópia "antes-de-importar".', 'Replace the current save with this backup? The current one is kept first in an "antes-de-importar" backup.', '¿Cambiar la partida actual por esta copia? La actual se guarda antes en una copia "antes-de-importar".')
+    ImportDone    = @('Save trocado. Vale quando o jogo abrir.', 'Save replaced. It is used when the game starts.', 'Partida cambiada. Vale cuando abra el juego.')
+    CloseGame     = @('Feche o jogo antes.', 'Close the game first.', 'Cierra el juego antes.')
+    ReqTitle      = @('O que o seu PC precisa', 'What your PC needs', 'Lo que tu PC necesita')
+    ReqWindows    = @('Windows 10 ou 11 de 64 bits', 'Windows 10 or 11, 64-bit', 'Windows 10 u 11 de 64 bits')
+    ReqGpu        = @('Placa de vídeo com DirectX 12 (shader model 6.6): NVIDIA RTX recomendada', 'A DirectX 12 graphics card (shader model 6.6): NVIDIA RTX recommended', 'Tarjeta gráfica con DirectX 12 (shader model 6.6): NVIDIA RTX recomendada')
+    ReqRam        = @('16 GB de RAM no mínimo, 32 GB recomendados', '16 GB of RAM at least, 32 GB recommended', '16 GB de RAM como mínimo, 32 GB recomendados')
+    ReqDump       = @('O seu próprio dump do jogo (não vem com o sixmoon)', 'Your own dump of the game (not included with sixmoon)', 'Tu propio dump del juego (no viene con sixmoon)')
+    ThisPc        = @('Este PC: {0} · {1} GB de RAM · {2} ({3} GB)', 'This PC: {0} · {1} GB of RAM · {2} ({3} GB)', 'Este PC: {0} · {1} GB de RAM · {2} ({3} GB)')
+    DlTitle       = @('Downloads opcionais', 'Optional downloads', 'Descargas opcionales')
+    DlDlss        = @('NVIDIA DLSS e geração de quadros (Streamline)', 'NVIDIA DLSS and frame generation (Streamline)', 'NVIDIA DLSS y generación de fotogramas (Streamline)')
+    DlDlssAbout   = @('Arquivos da NVIDIA, da licença dela, do GitHub da NVIDIA (~70 MB). Placas RTX.', 'NVIDIA''s files, under its licence, from NVIDIA''s GitHub (~70 MB). RTX cards.', 'Archivos de NVIDIA, bajo su licencia, del GitHub de NVIDIA (~70 MB). Tarjetas RTX.')
+    DlFsr         = @('AMD FSR 3 (geração de quadros)', 'AMD FSR 3 (frame generation)', 'AMD FSR 3 (generación de fotogramas)')
+    DlFsrAbout    = @('Arquivos da AMD, do GitHub da AMD (~30 MB). Para placas sem geração de quadros DLSS.', 'AMD''s files, from AMD''s GitHub (~30 MB). For cards without DLSS frame generation.', 'Archivos de AMD, del GitHub de AMD (~30 MB). Para tarjetas sin generación de fotogramas DLSS.')
+    DlD3d         = @('Direct3D 12 novo da Microsoft (Agility SDK)', 'Microsoft''s newer Direct3D 12 (Agility SDK)', 'Direct3D 12 nuevo de Microsoft (Agility SDK)')
+    DlD3dAbout    = @('Da Microsoft, do nuget.org (~22 MB). O Windows 10 precisa dele.', 'Microsoft''s, from nuget.org (~22 MB). Windows 10 needs it.', 'De Microsoft, de nuget.org (~22 MB). Windows 10 lo necesita.')
+    DlMfg         = @('MFG Unlocker (mod de outra pessoa)', 'MFG Unlocker (someone else''s mod)', 'MFG Unlocker (mod de otra persona)')
+    DlMfgAbout    = @('Geração de quadros DLSS nas RTX 20 e 30. A NVIDIA não dá suporte (~5 MB).', 'DLSS frame generation on RTX 20 and 30 cards. NVIDIA does not support it (~5 MB).', 'Generación de fotogramas DLSS en RTX 20 y 30. NVIDIA no lo soporta (~5 MB).')
+    Have          = @('Instalado', 'Installed', 'Instalado')
+    Missing       = @('Não baixado', 'Not downloaded', 'No descargado')
+    Wanted        = @('Recomendado para este PC', 'Recommended for this PC', 'Recomendado para este PC')
+    Downloading   = @('Baixando...', 'Downloading...', 'Descargando...')
+    ToolsTitle    = @('Ferramentas', 'Tools', 'Herramientas')
+    ClearCache    = @('Limpar shaders traduzidos', 'Clear translated shaders', 'Borrar shaders traducidos')
+    ClearAsk      = @('Apagar os shaders e pipelines guardados? Saves e configurações ficam. Depois é bom pré-traduzir de novo.', 'Delete the stored shaders and pipelines? Saves and settings stay. A new preload is a good idea afterwards.', '¿Borrar los shaders y pipelines guardados? Partidas y ajustes quedan. Después conviene pretraducir de nuevo.')
+    Cleared       = @('Shaders apagados.', 'Shaders cleared.', 'Shaders borrados.')
+    OpenLogs      = @('Abrir logs (para relatar um bug)', 'Open the logs (for a bug report)', 'Abrir los logs (para informar un error)')
+    Report        = @('Relatar um bug', 'Report a bug', 'Informar un error')
+    ShowConsole   = @('Mostrar as janelas de comandos (para quem quer ver o que acontece por dentro)', 'Show the command windows (to see what happens inside)', 'Mostrar las ventanas de comandos (para ver qué pasa por dentro)')
+    Language      = @('Idioma do launcher e do menu F1', 'Language of the launcher and the F1 menu', 'Idioma del launcher y del menú F1')
+    Auto          = @('Automático (o do Windows)', 'Automatic (Windows'')', 'Automático (el de Windows)')
+    Shortcut      = @('Criar atalho na área de trabalho', 'Make a desktop shortcut', 'Crear acceso directo en el escritorio')
+    ShortcutDone  = @('Atalho criado.', 'Shortcut made.', 'Acceso directo creado.')
+    AboutText     = @('O sixmoon roda o executável do próprio jogo do seu dump de Xbox Series direto no Windows, sem emular processador: os pedidos do console viram os do Windows e os shaders da placa do console são traduzidos para a do PC. Código aberto (GPL-3.0). Nada do jogo vem junto: você usa a sua cópia.', 'sixmoon runs the game''s own executable from your Xbox Series dump straight on Windows, with no CPU emulation: the console''s calls become Windows'' and the console GPU''s shaders are translated for the PC''s. Open source (GPL-3.0). Nothing of the game comes with it: you use your own copy.', 'sixmoon ejecuta el ejecutable del propio juego de tu dump de Xbox Series directamente en Windows, sin emular el procesador: las llamadas de la consola se vuelven las de Windows y los shaders de la GPU de la consola se traducen a la del PC. Código abierto (GPL-3.0). Nada del juego viene incluido: usas tu propia copia.')
+    Credits       = @('Feito por srmoon. Base: foxhound / VIctory e seus colaboradores (GPL-3.0).', 'Made by srmoon. Based on foxhound / VIctory and their contributors (GPL-3.0).', 'Hecho por srmoon. Basado en foxhound / VIctory y sus colaboradores (GPL-3.0).')
+    Version       = @('Versão {0}', 'Version {0}', 'Versión {0}')
+    Releases      = @('Versões e novidades', 'Releases and news', 'Versiones y novedades')
+    GameClosed    = @('O jogo fechou com um erro (código {0}). Os logs mostram o motivo.', 'The game closed with an error (code {0}). The logs say why.', 'El juego se cerró con un error (código {0}). Los logs dicen por qué.')
+    Yes           = @('Sim', 'Yes', 'Sí')
+    No            = @('Não', 'No', 'No')
+}
+function Tx([string]$Key) { return $Words[$Key][$Lang] }
+
+# ---------------------------------------------------------------- window -------------------------
+
+[xml]$xaml = @'
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="sixmoon" Width="1180" Height="760" MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen" Background="#0E0B1A" Foreground="#EDE7FF"
+        FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Card" Color="#1A1530"/>
+    <SolidColorBrush x:Key="Line" Color="#2E2650"/>
+    <SolidColorBrush x:Key="Dim" Color="#A79CC9"/>
+    <SolidColorBrush x:Key="Pink" Color="#F472B6"/>
+    <LinearGradientBrush x:Key="PinkGrad" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#F9A8D4" Offset="0"/>
+      <GradientStop Color="#EC4899" Offset="1"/>
+    </LinearGradientBrush>
+    <Style x:Key="Nav" TargetType="Button">
+      <Setter Property="Foreground" Value="#CFC5F0"/>
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="Transparent" CornerRadius="10" Padding="16,10" Margin="10,2">
+              <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#251E44"/></Trigger>
+              <Trigger Property="Tag" Value="on"><Setter TargetName="b" Property="Background" Value="#33285C"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Btn" TargetType="Button">
+      <Setter Property="Foreground" Value="#EDE7FF"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,10,0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="#2A2248" BorderBrush="#3D3370" BorderThickness="1" CornerRadius="9" Padding="16,8">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#382D62"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Primary" TargetType="Button">
+      <Setter Property="Foreground" Value="#2A0A1E"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="{StaticResource PinkGrad}" CornerRadius="14" Padding="34,14">
+              <Border.Effect><DropShadowEffect Color="#EC4899" BlurRadius="28" ShadowDepth="0" Opacity="0.55"/></Border.Effect>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.9"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Arrow" TargetType="Button">
+      <Setter Property="Foreground" Value="#F9A8D4"/>
+      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="#241D40" CornerRadius="7" Width="30" Height="30">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#3A2F66"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="CheckBox">
+      <Setter Property="Foreground" Value="#EDE7FF"/>
+      <Setter Property="Margin" Value="0,6"/>
+    </Style>
+  </Window.Resources>
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="240"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
+    <Border Grid.Column="0" Background="#130F24" BorderBrush="#221B3D" BorderThickness="0,0,1,0">
+      <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Top" Margin="0,22,0,10">
+          <Image x:Name="Logo" Height="46" Margin="22,0,22,22" HorizontalAlignment="Left"/>
+          <Button x:Name="NavHome" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavSettings" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavControls" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavSaves" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavRequire" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavTools" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavAbout" Style="{StaticResource Nav}"/>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="22,10,22,20">
+          <TextBlock x:Name="GitHubLink" Foreground="#F9A8D4" Cursor="Hand" TextDecorations="Underline" Margin="0,0,0,6"/>
+          <TextBlock x:Name="VersionText" Foreground="#7E73A6" FontSize="12"/>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid Grid.Column="1">
+      <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Page" Margin="34,28,34,34"/>
+      </ScrollViewer>
+      <Border x:Name="Toast" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,24" Padding="18,10" CornerRadius="10" Background="#EC4899" Visibility="Collapsed">
+        <TextBlock x:Name="ToastText" Foreground="#2A0A1E" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="700"/>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
+'@
+
+$reader = New-Object System.Xml.XmlNodeReader $xaml
+$Win = [Windows.Markup.XamlReader]::Load($reader)
+function Find([string]$Name) { return $Win.FindName($Name) }
+$Page = Find 'Page'
+
+function New-Bitmap([string]$Name) {
+    $path = Join-Path $Pictures $Name
+    if (-not $Pictures -or -not (Test-Path -LiteralPath $path)) { return $null }
+    $b = New-Object Windows.Media.Imaging.BitmapImage
+    $b.BeginInit(); $b.CacheOption = 'OnLoad'; $b.UriSource = [Uri]::new($path); $b.EndInit()
+    return $b
+}
+$icon = New-Bitmap 'icon.png'
+if ($icon) { $Win.Icon = $icon }
+$logo = New-Bitmap 'logo.png'
+if ($logo) { (Find 'Logo').Source = $logo }
+
+# ---------------------------------------------------------------- small builders -----------------
+
+function New-Text([string]$Text, [double]$Size = 14, [string]$Weight = 'Normal', [string]$Color = '#EDE7FF') {
+    $t = New-Object Windows.Controls.TextBlock
+    $t.Text = $Text; $t.FontSize = $Size; $t.FontWeight = $Weight
+    $t.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString($Color)
+    $t.TextWrapping = 'Wrap'
+    return $t
+}
+function New-Title([string]$Text) { $t = New-Text $Text 26 'SemiBold'; $t.Margin = '0,0,0,18'; return $t }
+function New-Sub([string]$Text) { $t = New-Text $Text 17 'SemiBold' '#F9A8D4'; $t.Margin = '0,22,0,10'; return $t }
+function New-Dim([string]$Text) { $t = New-Text $Text 13 'Normal' '#A79CC9'; $t.Margin = '0,4,0,0'; return $t }
+
+function New-Button([string]$Text, [scriptblock]$OnClick, [string]$Style = 'Btn') {
+    $b = New-Object Windows.Controls.Button
+    $b.Content = $Text
+    $b.Style = $Win.Resources[$Style]
+    $b.Add_Click($OnClick)
+    return $b
+}
+function New-Row { $p = New-Object Windows.Controls.WrapPanel; $p.Margin = '0,12,0,0'; return $p }
+
+function New-Card([string]$Accent = '') {
+    $c = New-Object Windows.Controls.Border
+    $c.Background = $Win.Resources['Card']
+    $c.BorderBrush = if ($Accent) { [Windows.Media.BrushConverter]::new().ConvertFromString($Accent) } else { $Win.Resources['Line'] }
+    $c.BorderThickness = 1
+    $c.CornerRadius = 14
+    $c.Padding = '20,16'
+    $c.Margin = '0,0,0,14'
+    $s = New-Object Windows.Controls.StackPanel
+    $c.Child = $s
+    return $c
+}
+
+function Show-Toast([string]$Text) {
+    (Find 'ToastText').Text = $Text
+    $t = Find 'Toast'
+    $t.Visibility = 'Visible'
+    $timer = New-Object Windows.Threading.DispatcherTimer
+    $timer.Interval = [TimeSpan]::FromSeconds(4)
+    $timer.Add_Tick({ (Find 'Toast').Visibility = 'Collapsed'; $this.Stop() })
+    $timer.Start()
+}
+
+function Ask([string]$Text) {
+    $r = [Windows.MessageBox]::Show($Win, $Text, 'sixmoon', 'YesNo', 'Question')
+    return ($r -eq 'Yes')
+}
+
+function Open-Path([string]$Path) {
+    if (-not $Path) { return }
+    if (-not (Test-Path -LiteralPath $Path)) { New-Item -ItemType Directory -Force -Path $Path | Out-Null }
+    Start-Process explorer.exe -ArgumentList "`"$Path`""
+}
+function Open-Url([string]$Url) { Start-Process $Url }
+
+# ---------------------------------------------------------------- running things -----------------
+
+function Test-GameRunning {
+    return [bool](Get-Process -Name 'sixmoon' -ErrorAction SilentlyContinue | Where-Object { $_.Id -ne $PID -and $_.Path -and $_.MainWindowTitle -like '*sixmoon*' })
+}
+
+function Start-Sixmoon([string[]]$Arguments, [string]$Kind) {
+    $style = if ((Get-Setting 'SIXMOON_SHOW_CONSOLE') -eq '1') { 'Normal' } else { 'Hidden' }
+    $script:Running = Start-Process -FilePath $Exe -ArgumentList $Arguments -WindowStyle $style -PassThru
+    $script:RunningKind = $Kind
+    Show-Page $script:Current
+}
+
+$watch = New-Object Windows.Threading.DispatcherTimer
+$watch.Interval = [TimeSpan]::FromMilliseconds(700)
+$watch.Add_Tick({
+    if ($script:Running -and $script:Running.HasExited) {
+        $code = $script:Running.ExitCode
+        $kind = $script:RunningKind
+        $script:Running = $null
+        $script:RunningKind = ''
+        if ($kind -eq 'play') {
+            $Win.WindowState = 'Normal'; $Win.Activate() | Out-Null
+            if ($code -ne 0) {
+                if (Ask ((Tx 'GameClosed') -f $code)) { Open-Path $Data.logs }
+            }
+        }
+        $script:Data = Get-LauncherData
+        Show-Page $script:Current
+    }
+})
+$watch.Start()
+
+function Backup-Save([string]$Prefix = 'save') {
+    $from = $Data.data
+    if (-not $from -or -not (Test-Path -LiteralPath (Join-Path $from 'saves'))) { return $null }
+    $root = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'sixmoon saves'
+    $to = Join-Path $root ("{0}-{1}" -f $Prefix, (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    foreach ($part in 'saves', 'storage') {
+        $src = Join-Path $from $part
+        if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $to $part) -Recurse -Force }
+    }
+    return $to
+}
+
+function Get-Backups {
+    $root = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'sixmoon saves'
+    if (-not (Test-Path -LiteralPath $root)) { return @() }
+    return @(Get-ChildItem -LiteralPath $root -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'saves') } | Sort-Object LastWriteTime -Descending)
+}
+
+function Invoke-Play {
+    if ($script:Running) { return }
+    if ((Get-Setting 'SIXMOON_LAUNCHER_BACKUP') -eq '1') {
+        Backup-Save 'auto' | Out-Null
+        $autos = @(Get-Backups | Where-Object { $_.Name -like 'auto-*' })
+        if ($autos.Count -gt 10) { $autos | Select-Object -Skip 10 | Remove-Item -Recurse -Force }
+    }
+    Start-Sixmoon @('play') 'play'
+    $Win.WindowState = 'Minimized'
+}
+
+function Invoke-Preload { if (-not $script:Running) { Start-Sixmoon @('play', '--preload', '--preload-only') 'preload' } }
+
+function Set-Recommended {
+    foreach ($pair in $Data.menu.recommended) { Write-Setting $pair[0] $pair[1] }
+    Set-Content -LiteralPath (Join-Path $Data.home 'recommended') -Value 'offered by the launcher' -Encoding UTF8
+    $script:Data = Get-LauncherData
+    Show-Toast (Tx 'Applied')
+    Show-Page $script:Current
+}
+
+# ---------------------------------------------------------------- a setting row ------------------
+
+function Get-ItemLabel($Item) { return [string]$Item.label[$Lang] }
+
+function New-SettingRow($Item, [scriptblock]$Changed = $null) {
+    $settings = Read-Settings
+    $values = @($Item.values)
+    $saved = if ($settings.Contains($Item.var)) { [string]$settings[$Item.var] } else { '' }
+    $index = 0
+    for ($i = 0; $i -lt $values.Count; $i++) { if ([string]$values[$i][0] -eq $saved) { $index = $i; break } }
+
+    $grid = New-Object Windows.Controls.Grid
+    $grid.Margin = '0,8,0,8'
+    $c1 = New-Object Windows.Controls.ColumnDefinition; $c1.Width = '*'
+    $c2 = New-Object Windows.Controls.ColumnDefinition; $c2.Width = 'Auto'
+    $grid.ColumnDefinitions.Add($c1); $grid.ColumnDefinitions.Add($c2)
+    $left = New-Object Windows.Controls.StackPanel
+    $left.Children.Add((New-Text (Get-ItemLabel $Item) 15 'SemiBold')) | Out-Null
+    $about = New-Dim ([string]$Item.about[$Lang])
+    $about.Margin = '0,3,24,0'
+    $left.Children.Add($about) | Out-Null
+    [Windows.Controls.Grid]::SetColumn($left, 0)
+    $grid.Children.Add($left) | Out-Null
+
+    $right = New-Object Windows.Controls.StackPanel
+    $right.Orientation = 'Horizontal'
+    $right.VerticalAlignment = 'Center'
+    $label = New-Text '' 14 'SemiBold'
+    $label.Width = 190; $label.TextAlignment = 'Center'; $label.VerticalAlignment = 'Center'; $label.TextWrapping = 'NoWrap'
+    $label.TextTrimming = 'CharacterEllipsis'
+    $state = @{ Index = $index; Values = $values; Var = $Item.var; Label = $label; Changed = $Changed }
+    $label.Text = [string]$values[$index][1][$Lang]
+    $step = {
+        param($delta)
+        $s = $this.Tag
+        $n = $s.Values.Count
+        $s.Index = ($s.Index + $delta + $n) % $n
+        $s.Label.Text = [string]$s.Values[$s.Index][1][$Lang]
+        Write-Setting $s.Var ([string]$s.Values[$s.Index][0])
+        if ($s.Changed) { & $s.Changed }
+    }
+    $less = New-Object Windows.Controls.Button; $less.Content = '‹'; $less.Style = $Win.Resources['Arrow']; $less.Tag = $state
+    $more = New-Object Windows.Controls.Button; $more.Content = '›'; $more.Style = $Win.Resources['Arrow']; $more.Tag = $state
+    $less.Add_Click({ $s = $this.Tag; $n = $s.Values.Count; $s.Index = ($s.Index - 1 + $n) % $n; $s.Label.Text = [string]$s.Values[$s.Index][1][$Lang]; Write-Setting $s.Var ([string]$s.Values[$s.Index][0]); if ($s.Changed) { & $s.Changed } })
+    $more.Add_Click({ $s = $this.Tag; $n = $s.Values.Count; $s.Index = ($s.Index + 1) % $n; $s.Label.Text = [string]$s.Values[$s.Index][1][$Lang]; Write-Setting $s.Var ([string]$s.Values[$s.Index][0]); if ($s.Changed) { & $s.Changed } })
+    $right.Children.Add($less) | Out-Null
+    $right.Children.Add($label) | Out-Null
+    $right.Children.Add($more) | Out-Null
+    [Windows.Controls.Grid]::SetColumn($right, 1)
+    $grid.Children.Add($right) | Out-Null
+    return $grid
+}
+
+function New-Separator {
+    $b = New-Object Windows.Controls.Border
+    $b.Height = 1; $b.Background = $Win.Resources['Line']; $b.Margin = '0,4,0,4'
+    return $b
+}
+
+# ---------------------------------------------------------------- pages --------------------------
+
+function Show-Home {
+    $hero = New-Object Windows.Controls.Border
+    $hero.CornerRadius = 18; $hero.Height = 300; $hero.Margin = '0,0,0,18'; $hero.ClipToBounds = $true
+    $bd = New-Bitmap 'backdrop.jpg'
+    if ($bd) { $brush = New-Object Windows.Media.ImageBrush $bd; $brush.Stretch = 'UniformToFill'; $hero.Background = $brush } else { $hero.Background = $Win.Resources['Card'] }
+    $grid = New-Object Windows.Controls.Grid
+    $shade = New-Object Windows.Controls.Border
+    $shade.Background = New-Object Windows.Media.LinearGradientBrush ([Windows.Media.Color]::FromArgb(230, 14, 11, 26)), ([Windows.Media.Color]::FromArgb(20, 14, 11, 26)), 0.0
+    $grid.Children.Add($shade) | Out-Null
+    $inner = New-Object Windows.Controls.StackPanel
+    $inner.VerticalAlignment = 'Center'; $inner.Margin = '36,0,0,0'
+    if ($logo) { $img = New-Object Windows.Controls.Image; $img.Source = $logo; $img.Height = 70; $img.HorizontalAlignment = 'Left'; $inner.Children.Add($img) | Out-Null }
+    $tag = New-Text (Tx 'Tagline') 17 'Normal' '#E9DDFF'; $tag.Margin = '4,10,0,22'; $tag.MaxWidth = 460; $tag.HorizontalAlignment = 'Left'
+    $inner.Children.Add($tag) | Out-Null
+    $playText = if ($script:RunningKind -eq 'play') { Tx 'Playing' } else { Tx 'Play' }
+    $play = New-Button $playText { Invoke-Play } 'Primary'
+    $play.FontSize = 22; $play.HorizontalAlignment = 'Left'
+    $play.IsEnabled = (-not $script:Running) -and [bool]$Data.game
+    $inner.Children.Add($play) | Out-Null
+    $grid.Children.Add($inner) | Out-Null
+    $hero.Child = $grid
+    $Page.Children.Add($hero) | Out-Null
+
+    if ($Data.wine) {
+        $c = New-Card '#F59E0B'; $c.Child.Children.Add((New-Text (Tx 'Wine') 14 'SemiBold' '#FCD34D')) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+    if ($script:Update) {
+        $c = New-Card '#F472B6'
+        $c.Child.Children.Add((New-Text ((Tx 'Update') -f $script:Update) 15 'SemiBold')) | Out-Null
+        $r = New-Row; $r.Children.Add((New-Button (Tx 'Download') { Open-Url "$($Data.repo)/releases/latest" })) | Out-Null
+        $c.Child.Children.Add($r) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+    if (-not $Data.recommended_offered) {
+        $c = New-Card '#F472B6'
+        $c.Child.Children.Add((New-Text (Tx 'RecTitle') 17 'SemiBold' '#F9A8D4')) | Out-Null
+        $c.Child.Children.Add((New-Dim (Tx 'RecText'))) | Out-Null
+        $pc = $Data.menu.pc
+        $c.Child.Children.Add((New-Dim ((Tx 'ThisPc') -f $pc.cpu, [math]::Round($pc.ram_mb / 1024), $pc.gpu, [math]::Round($pc.vram_mb / 1024)))) | Out-Null
+        $names = @()
+        foreach ($pair in $Data.menu.recommended) {
+            $item = $Data.menu.items | Where-Object { $_.var -eq $pair[0] } | Select-Object -First 1
+            if ($item) {
+                $v = $item.values | Where-Object { [string]$_[0] -eq [string]$pair[1] } | Select-Object -First 1
+                if ($v) { $names += ("{0}: {1}" -f $item.label[$Lang], $v[1][$Lang]) }
+            }
+        }
+        $list = New-Text ($names -join '   ·   ') 13 'Normal' '#EDE7FF'; $list.Margin = '0,10,0,0'
+        $c.Child.Children.Add($list) | Out-Null
+        $r = New-Row
+        $r.Children.Add((New-Button (Tx 'Apply') { Set-Recommended })) | Out-Null
+        $r.Children.Add((New-Button (Tx 'NotNow') { Set-Content -LiteralPath (Join-Path $Data.home 'recommended') -Value 'declined in the launcher' -Encoding UTF8; $script:Data = Get-LauncherData; Show-Page 'home' })) | Out-Null
+        $c.Child.Children.Add($r) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+    if (-not $Data.installed -and -not $Data.registered) {
+        $c = New-Card
+        $c.Child.Children.Add((New-Text (Tx 'InstallTitle') 17 'SemiBold')) | Out-Null
+        $c.Child.Children.Add((New-Dim (Tx 'InstallText'))) | Out-Null
+        $check = New-Object Windows.Controls.CheckBox; $check.Content = Tx 'DesktopToo'; $check.IsChecked = $true; $check.Margin = '0,10,0,0'
+        $c.Child.Children.Add($check) | Out-Null
+        $r = New-Row
+        $btn = New-Button (Tx 'Install') { Invoke-Install ([bool]$this.Tag.IsChecked) }
+        $btn.Tag = $check
+        $r.Children.Add($btn) | Out-Null
+        $c.Child.Children.Add($r) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+
+    # the copy of the game
+    $c = New-Card
+    $c.Child.Children.Add((New-Text (Tx 'Game') 17 'SemiBold')) | Out-Null
+    if ($Data.game) {
+        $c.Child.Children.Add((New-Dim ([string]$Data.game))) | Out-Null
+        if ($Data.build -and $Data.build -ne 'unknown') { $c.Child.Children.Add((New-Text ('✓  ' + ((Tx 'Verified') -f $Data.build)) 14 'SemiBold' '#86EFAC')) | Out-Null }
+        else { $c.Child.Children.Add((New-Text ('!  ' + (Tx 'Unknown')) 14 'SemiBold' '#FCD34D')) | Out-Null }
+    } else { $c.Child.Children.Add((New-Text (Tx 'NoGame') 14 'SemiBold' '#FCD34D')) | Out-Null }
+    $r = New-Row; $r.Children.Add((New-Button (Tx 'Change') { Select-Game })) | Out-Null
+    $c.Child.Children.Add($r) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+
+    # the shaders
+    $c = New-Card
+    $c.Child.Children.Add((New-Text (Tx 'Shaders') 17 'SemiBold')) | Out-Null
+    if ($script:RunningKind -eq 'preload') { $c.Child.Children.Add((New-Text (Tx 'PreloadBusy') 14 'SemiBold' '#F9A8D4')) | Out-Null }
+    elseif ($Data.preloaded) {
+        $when = [DateTimeOffset]::FromUnixTimeSeconds([int64]$Data.preloaded).LocalDateTime.ToString('g')
+        $c.Child.Children.Add((New-Dim ((Tx 'ShadersDone') -f $when))) | Out-Null
+    } else { $c.Child.Children.Add((New-Text (Tx 'ShadersNever') 14 'Normal' '#FCD34D')) | Out-Null }
+    $r = New-Row
+    $b = New-Button (Tx 'Preload') { Invoke-Preload }; $b.IsEnabled = (-not $script:Running) -and [bool]$Data.game
+    $r.Children.Add($b) | Out-Null
+    $c.Child.Children.Add($r) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+}
+
+function Select-Game {
+    $dlg = New-Object Microsoft.Win32.OpenFileDialog
+    $dlg.Title = Tx 'PickGame'
+    $dlg.Filter = 'game_scarlett_master.exe|game_scarlett_master.exe'
+    if ($dlg.ShowDialog($Win)) {
+        Set-Content -LiteralPath (Join-Path $Data.home 'game-path.txt') -Value $dlg.FileName -NoNewline -Encoding UTF8
+        $script:Data = Get-LauncherData
+        Show-Page 'home'
+    }
+}
+
+function Invoke-Install([bool]$Desktop) {
+    $what = @('install'); if ($Desktop) { $what += '--desktop' }
+    $p = Start-Process -FilePath $Exe -ArgumentList $what -WindowStyle Hidden -PassThru -Wait
+    $script:Data = Get-LauncherData
+    if ($p.ExitCode -eq 0) { [Windows.MessageBox]::Show($Win, (Tx 'InstallDone'), 'sixmoon') | Out-Null }
+    Show-Page $script:Current
+}
+
+function Show-Settings {
+    $Page.Children.Add((New-Title (Tx 'NavSettings'))) | Out-Null
+    $r = New-Row; $r.Margin = '0,0,0,6'
+    $r.Children.Add((New-Button (Tx 'ApplyRec') { Set-Recommended })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'Restore') {
+        if (Ask (Tx 'RestoreAsk')) { if (Test-Path -LiteralPath $Data.settings) { Remove-Item -LiteralPath $Data.settings -Force }; Show-Page 'settings' }
+    })) | Out-Null
+    $Page.Children.Add($r) | Out-Null
+    $Page.Children.Add((New-Dim (Tx 'SavedNext'))) | Out-Null
+    foreach ($tab in 0, 1, 2, 4) {
+        $items = @($Data.menu.items | Where-Object { $_.tab -eq $tab })
+        if ($items.Count -eq 0) { continue }
+        $Page.Children.Add((New-Sub ([string]$Data.menu.tabs[$tab][$Lang]))) | Out-Null
+        $c = New-Card
+        $first = $true
+        foreach ($item in $items) {
+            if (-not $first) { $c.Child.Children.Add((New-Separator)) | Out-Null }
+            $first = $false
+            $c.Child.Children.Add((New-SettingRow $item)) | Out-Null
+        }
+        $Page.Children.Add($c) | Out-Null
+    }
+}
+
+# ---- controls: the settings of the controls tab, and the keys of bindings.ini -------------------
+
+function Get-Bindings {
+    $file = $Data.bindings
+    if (-not (Test-Path -LiteralPath $file)) { [IO.File]::WriteAllText($file, [string]$Data.default_bindings, [Text.UTF8Encoding]::new($false)) }
+    return [IO.File]::ReadAllLines($file)
+}
+
+function Get-BoundKey([string]$Name, [string]$Default) {
+    foreach ($line in (Get-Bindings)) {
+        $body = ($line -split '#')[0]
+        $i = $body.IndexOf('=')
+        if ($i -gt 0 -and $body.Substring(0, $i).Trim() -eq $Name) {
+            $keys = @($body.Substring($i + 1).Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+            if ($keys.Count -gt 0) { return ($keys -join ', ') }
+        }
+    }
+    return $Default
+}
+
+function Set-BoundKey([string]$Name, [string]$Key) {
+    $lines = New-Object System.Collections.Generic.List[string]
+    $found = $false
+    foreach ($line in (Get-Bindings)) {
+        $body = ($line -split '#')[0]
+        $i = $body.IndexOf('=')
+        if (-not $found -and $i -gt 0 -and $body.Substring(0, $i).Trim() -eq $Name) {
+            $rest = @($body.Substring($i + 1).Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ } | Select-Object -Skip 1 | Where-Object { $_ -ne $Key })
+            $lines.Add(("{0} = {1}" -f $Name, ((@($Key) + $rest) -join ', ')))
+            $found = $true
+        } else { $lines.Add($line) }
+    }
+    if (-not $found) { $lines.Add(("{0} = {1}" -f $Name, $Key)) }
+    [IO.File]::WriteAllLines($Data.bindings, $lines, [Text.UTF8Encoding]::new($false))
+}
+
+# A key of WPF as bindings.ini names it (the names gameinput::mnk reads).
+function Get-KeyName([int]$Vk) {
+    switch ($Vk) {
+        8 { return 'Backspace' } 9 { return 'Tab' } 13 { return 'Enter' } 27 { return 'Esc' } 32 { return 'Space' }
+        16 { return 'Shift' } 160 { return 'Shift' } 161 { return 'Shift' } 17 { return 'Ctrl' } 162 { return 'Ctrl' } 163 { return 'Ctrl' }
+        18 { return 'Alt' } 164 { return 'Alt' } 165 { return 'Alt' }
+        37 { return 'Left' } 38 { return 'Up' } 39 { return 'Right' } 40 { return 'Down' }
+    }
+    if (($Vk -ge 65 -and $Vk -le 90) -or ($Vk -ge 48 -and $Vk -le 57)) { return [string][char]$Vk }
+    return ('0x{0:X2}' -f $Vk)
+}
+
+$script:Capture = $null
+$Win.Add_PreviewKeyDown({
+    param($s, $e)
+    if (-not $script:Capture) { return }
+    $key = if ($e.Key -eq 'System') { $e.SystemKey } else { $e.Key }
+    $vk = [Windows.Input.KeyInterop]::VirtualKeyFromKey($key)
+    $cap = $script:Capture
+    $script:Capture = $null
+    $e.Handled = $true
+    if ($vk -eq 27 -and $cap.Name -ne 'Menu') { Show-Page 'controls'; return }
+    Set-BoundKey $cap.Name (Get-KeyName $vk)
+    Show-Page 'controls'
+})
+$Win.Add_PreviewMouseDown({
+    param($s, $e)
+    if (-not $script:Capture -or $script:Capture.Armed -lt 1) { if ($script:Capture) { $script:Capture.Armed++ }; return }
+    $name = switch ($e.ChangedButton) { 'Left' { 'Mouse1' } 'Right' { 'Mouse2' } 'Middle' { 'Mouse3' } 'XButton1' { 'Mouse4' } 'XButton2' { 'Mouse5' } default { '' } }
+    if (-not $name) { return }
+    $cap = $script:Capture
+    $script:Capture = $null
+    $e.Handled = $true
+    Set-BoundKey $cap.Name $name
+    Show-Page 'controls'
+})
+
+function Show-Controls {
+    $Page.Children.Add((New-Title (Tx 'NavControls'))) | Out-Null
+    $items = @($Data.menu.items | Where-Object { $_.tab -eq 3 -and $_.var -ne 'SIXMOON_MOUSE_SENS' })
+    $c = New-Card
+    $first = $true
+    foreach ($item in $items) {
+        if (-not $first) { $c.Child.Children.Add((New-Separator)) | Out-Null }
+        $first = $false
+        $refresh = $null
+        if ($item.var -eq 'SIXMOON_MNK') { $refresh = { Show-Page 'controls' } }
+        $c.Child.Children.Add((New-SettingRow $item $refresh)) | Out-Null
+    }
+    $Page.Children.Add($c) | Out-Null
+
+    if ((Get-Setting 'SIXMOON_MNK') -ne '1') {
+        $c = New-Card '#F472B6'
+        $c.Child.Children.Add((New-Text (Tx 'KeysOff') 15 'SemiBold' '#F9A8D4')) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+        return
+    }
+    $sens = $Data.menu.items | Where-Object { $_.var -eq 'SIXMOON_MOUSE_SENS' } | Select-Object -First 1
+    if ($sens) {
+        $Page.Children.Add((New-Sub (Tx 'Sens'))) | Out-Null
+        $c = New-Card
+        $c.Child.Children.Add((New-SettingRow $sens)) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+    $Page.Children.Add((New-Sub (Tx 'KeysTitle'))) | Out-Null
+    $Page.Children.Add((New-Dim (Tx 'KeysHelp'))) | Out-Null
+    $r = New-Row; $r.Margin = '0,8,0,8'
+    $r.Children.Add((New-Button (Tx 'KeysReset') {
+        [IO.File]::WriteAllText($Data.bindings, [string]$Data.default_bindings, [Text.UTF8Encoding]::new($false)); Show-Page 'controls'
+    })) | Out-Null
+    $Page.Children.Add($r) | Out-Null
+    foreach ($section in $Data.menu.controls) {
+        $c = New-Card
+        $c.Child.Children.Add((New-Text ([string]$section.head[$Lang]) 15 'SemiBold' '#F9A8D4')) | Out-Null
+        foreach ($row in $section.rows) {
+            $g = New-Object Windows.Controls.Grid; $g.Margin = '0,6,0,6'
+            $a = New-Object Windows.Controls.ColumnDefinition; $a.Width = '*'
+            $b2 = New-Object Windows.Controls.ColumnDefinition; $b2.Width = 'Auto'
+            $g.ColumnDefinitions.Add($a); $g.ColumnDefinitions.Add($b2)
+            $what = New-Text ([string]$row.what[$Lang]) 14; $what.VerticalAlignment = 'Center'; $what.Margin = '0,0,16,0'
+            $g.Children.Add($what) | Out-Null
+            if ($row.action) {
+                $bound = Get-BoundKey ([string]$row.action) ([string]$row.default)
+                $kb = New-Button $bound {
+                    $script:Capture = @{ Name = [string]$this.Tag; Armed = 0 }
+                    $this.Content = Tx 'PressKey'
+                }
+                $kb.Tag = [string]$row.action; $kb.MinWidth = 170; $kb.Margin = '0'
+            } else {
+                $kb = New-Text ([string]$row.key) 14 'SemiBold' '#A79CC9'; $kb.VerticalAlignment = 'Center'
+            }
+            [Windows.Controls.Grid]::SetColumn($kb, 1)
+            $g.Children.Add($kb) | Out-Null
+            $c.Child.Children.Add($g) | Out-Null
+        }
+        $Page.Children.Add($c) | Out-Null
+    }
+}
+
+function Show-Saves {
+    $Page.Children.Add((New-Title (Tx 'SavesTitle'))) | Out-Null
+    $c = New-Card
+    $r = New-Row; $r.Margin = '0'
+    $r.Children.Add((New-Button (Tx 'Export') {
+        $to = Backup-Save 'save'
+        if ($to) { Show-Toast ((Tx 'Exported') -f $to); Show-Page 'saves' } else { Show-Toast (Tx 'NoSave') }
+    })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'OpenSaves') { Open-Path $Data.data })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'OpenExports') { Open-Path (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'sixmoon saves') })) | Out-Null
+    $c.Child.Children.Add($r) | Out-Null
+    $auto = New-Object Windows.Controls.CheckBox; $auto.Content = Tx 'AutoBackup'; $auto.Margin = '0,14,0,0'
+    $auto.IsChecked = ((Get-Setting 'SIXMOON_LAUNCHER_BACKUP') -eq '1')
+    $auto.Add_Click({ Write-Setting 'SIXMOON_LAUNCHER_BACKUP' ($(if ($this.IsChecked) { '1' } else { '' })) })
+    $c.Child.Children.Add($auto) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+
+    $backups = @(Get-Backups)
+    if ($backups.Count -gt 0) {
+        $Page.Children.Add((New-Sub (Tx 'Backups'))) | Out-Null
+        $c = New-Card
+        foreach ($b in $backups | Select-Object -First 30) {
+            $g = New-Object Windows.Controls.Grid; $g.Margin = '0,5,0,5'
+            $x = New-Object Windows.Controls.ColumnDefinition; $x.Width = '*'
+            $y = New-Object Windows.Controls.ColumnDefinition; $y.Width = 'Auto'
+            $g.ColumnDefinitions.Add($x); $g.ColumnDefinitions.Add($y)
+            $t = New-Text ("{0}    {1}" -f $b.Name, $b.LastWriteTime.ToString('g')) 14; $t.VerticalAlignment = 'Center'
+            $g.Children.Add($t) | Out-Null
+            $use = New-Button (Tx 'Import') {
+                if ($script:RunningKind -eq 'play' -or (Test-GameRunning)) { Show-Toast (Tx 'CloseGame'); return }
+                if (-not (Ask (Tx 'ImportAsk'))) { return }
+                Backup-Save 'antes-de-importar' | Out-Null
+                foreach ($part in 'saves', 'storage') {
+                    $src = Join-Path $this.Tag $part
+                    $dst = Join-Path $Data.data $part
+                    if (Test-Path -LiteralPath $src) {
+                        if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
+                        New-Item -ItemType Directory -Force -Path $Data.data | Out-Null
+                        Copy-Item -LiteralPath $src -Destination $dst -Recurse -Force
+                    }
+                }
+                Show-Toast (Tx 'ImportDone'); Show-Page 'saves'
+            }
+            $use.Tag = $b.FullName; $use.Margin = '0'
+            [Windows.Controls.Grid]::SetColumn($use, 1)
+            $g.Children.Add($use) | Out-Null
+            $c.Child.Children.Add($g) | Out-Null
+        }
+        $Page.Children.Add($c) | Out-Null
+    }
+}
+
+function Show-Require {
+    $Page.Children.Add((New-Title (Tx 'ReqTitle'))) | Out-Null
+    $c = New-Card
+    foreach ($k in 'ReqWindows', 'ReqGpu', 'ReqRam', 'ReqDump') { $t = New-Text ('•  ' + (Tx $k)) 14; $t.Margin = '0,3'; $c.Child.Children.Add($t) | Out-Null }
+    $pc = $Data.menu.pc
+    $here = New-Dim ((Tx 'ThisPc') -f $pc.cpu, [math]::Round($pc.ram_mb / 1024), $pc.gpu, [math]::Round($pc.vram_mb / 1024)); $here.Margin = '0,12,0,0'
+    $c.Child.Children.Add($here) | Out-Null
+    if ($Data.wine) { $c.Child.Children.Add((New-Text (Tx 'Wine') 14 'SemiBold' '#FCD34D')) | Out-Null }
+    $Page.Children.Add($c) | Out-Null
+
+    $Page.Children.Add((New-Sub (Tx 'DlTitle'))) | Out-Null
+    $names = @{ dlss = @('DlDlss', 'DlDlssAbout', 'get-dlss'); fsr = @('DlFsr', 'DlFsrAbout', 'get-fsr'); d3d12 = @('DlD3d', 'DlD3dAbout', 'get-d3d12'); mfg = @('DlMfg', 'DlMfgAbout', 'get-mfg') }
+    foreach ($dl in $Data.downloads) {
+        $n = $names[[string]$dl.id]
+        $accent = if ($dl.wanted -and -not $dl.have) { '#F472B6' } else { '' }
+        $c = New-Card $accent
+        $g = New-Object Windows.Controls.Grid
+        $x = New-Object Windows.Controls.ColumnDefinition; $x.Width = '*'
+        $y = New-Object Windows.Controls.ColumnDefinition; $y.Width = 'Auto'
+        $g.ColumnDefinitions.Add($x); $g.ColumnDefinitions.Add($y)
+        $left = New-Object Windows.Controls.StackPanel
+        $left.Children.Add((New-Text (Tx $n[0]) 15 'SemiBold')) | Out-Null
+        $left.Children.Add((New-Dim (Tx $n[1]))) | Out-Null
+        $status = if ($dl.have) { '✓  ' + (Tx 'Have') } elseif ($script:RunningKind -eq ('dl-' + $dl.id)) { Tx 'Downloading' } else { Tx 'Missing' }
+        $color = if ($dl.have) { '#86EFAC' } else { '#FCD34D' }
+        $st = New-Text $status 13 'SemiBold' $color; $st.Margin = '0,6,0,0'
+        $left.Children.Add($st) | Out-Null
+        if ($dl.wanted -and -not $dl.have) { $left.Children.Add((New-Text (Tx 'Wanted') 13 'SemiBold' '#F9A8D4')) | Out-Null }
+        $g.Children.Add($left) | Out-Null
+        if (-not $dl.have) {
+            $b = New-Button (Tx 'Download') { Start-Sixmoon @([string]$this.Tag[0]) ('dl-' + [string]$this.Tag[1]) }
+            $b.Tag = @($n[2], [string]$dl.id); $b.VerticalAlignment = 'Center'; $b.Margin = '0'
+            $b.IsEnabled = -not $script:Running
+            [Windows.Controls.Grid]::SetColumn($b, 1)
+            $g.Children.Add($b) | Out-Null
+        }
+        $c.Child.Children.Add($g) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+}
+
+function Show-Tools {
+    $Page.Children.Add((New-Title (Tx 'ToolsTitle'))) | Out-Null
+    $c = New-Card
+    $r = New-Row; $r.Margin = '0'
+    $b = New-Button (Tx 'Preload') { Invoke-Preload }; $b.IsEnabled = (-not $script:Running) -and [bool]$Data.game
+    $r.Children.Add($b) | Out-Null
+    $r.Children.Add((New-Button (Tx 'ClearCache') {
+        if (Ask (Tx 'ClearAsk')) { Start-Process -FilePath $Exe -ArgumentList 'clear-shaders' -WindowStyle Hidden -Wait; Show-Toast (Tx 'Cleared') }
+    })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'OpenLogs') { Open-Path $Data.logs })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'Report') { Open-Url "$($Data.repo)/issues/new" })) | Out-Null
+    $c.Child.Children.Add($r) | Out-Null
+    $show = New-Object Windows.Controls.CheckBox; $show.Content = Tx 'ShowConsole'; $show.Margin = '0,14,0,0'
+    $show.IsChecked = ((Get-Setting 'SIXMOON_SHOW_CONSOLE') -eq '1')
+    $show.Add_Click({ Write-Setting 'SIXMOON_SHOW_CONSOLE' ($(if ($this.IsChecked) { '1' } else { '' })) })
+    $c.Child.Children.Add($show) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+
+    $Page.Children.Add((New-Sub (Tx 'Language'))) | Out-Null
+    $c = New-Card
+    $r = New-Row; $r.Margin = '0'
+    foreach ($opt in @(@('', (Tx 'Auto')), @('pt-BR', 'Português (Brasil)'), @('en-US', 'English'), @('es-ES', 'Español'))) {
+        $b = New-Button $opt[1] {
+            Write-Setting 'SIXMOON_MENU_UI_LANG' ([string]$this.Tag)
+            $script:Lang = Get-LangIndex
+            Update-Nav
+            Show-Page 'tools'
+        }
+        $b.Tag = $opt[0]
+        $r.Children.Add($b) | Out-Null
+    }
+    $c.Child.Children.Add($r) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+
+    $Page.Children.Add((New-Sub (Tx 'InstallTitle'))) | Out-Null
+    $c = New-Card
+    if ($Data.registered) { $c.Child.Children.Add((New-Dim ((Tx 'Installed') -f $Data.install_dir))) | Out-Null }
+    else { $c.Child.Children.Add((New-Dim (Tx 'InstallText'))) | Out-Null }
+    $r = New-Row
+    if (-not $Data.registered) { $r.Children.Add((New-Button (Tx 'Install') { Invoke-Install $true })) | Out-Null }
+    else {
+        $r.Children.Add((New-Button (Tx 'Uninstall') {
+            Start-Process -FilePath $Exe -ArgumentList 'uninstall' -Wait
+            $script:Data = Get-LauncherData; Show-Page 'tools'
+        })) | Out-Null
+    }
+    $r.Children.Add((New-Button (Tx 'Shortcut') {
+        $desk = [Environment]::GetFolderPath('Desktop')
+        $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $desk 'sixmoon.lnk'))
+        $s.TargetPath = $Exe; $s.WorkingDirectory = (Split-Path -Parent $Exe); $s.IconLocation = "$Exe,0"; $s.Save()
+        Show-Toast (Tx 'ShortcutDone')
+    })) | Out-Null
+    $c.Child.Children.Add($r) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+}
+
+function Show-About {
+    $Page.Children.Add((New-Title (Tx 'NavAbout'))) | Out-Null
+    $c = New-Card
+    if ($icon) { $img = New-Object Windows.Controls.Image; $img.Source = $icon; $img.Width = 96; $img.HorizontalAlignment = 'Left'; $img.Margin = '0,0,0,14'; $c.Child.Children.Add($img) | Out-Null }
+    $c.Child.Children.Add((New-Text ((Tx 'Version') -f $Data.version) 17 'SemiBold')) | Out-Null
+    $t = New-Text (Tx 'AboutText') 14; $t.Margin = '0,10,0,0'; $c.Child.Children.Add($t) | Out-Null
+    $c.Child.Children.Add((New-Dim (Tx 'Credits'))) | Out-Null
+    $r = New-Row
+    $r.Children.Add((New-Button (Tx 'GitHub') { Open-Url $Data.repo })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'Releases') { Open-Url "$($Data.repo)/releases" })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'Report') { Open-Url "$($Data.repo)/issues/new" })) | Out-Null
+    $c.Child.Children.Add($r) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+}
+
+# ---------------------------------------------------------------- navigation ---------------------
+
+$script:Current = 'home'
+$navs = [ordered]@{ home = 'NavHome'; settings = 'NavSettings'; controls = 'NavControls'; saves = 'NavSaves'; require = 'NavRequire'; tools = 'NavTools'; about = 'NavAbout' }
+$icons = @{ home = '⌂'; settings = '⚙'; controls = '⌨'; saves = '💾'; require = '✓'; tools = '🛠'; about = 'ℹ' }
+
+function Update-Nav {
+    foreach ($k in $navs.Keys) {
+        $b = Find $navs[$k]
+        $b.Content = ('{0}   {1}' -f $icons[$k], (Tx $navs[$k]))
+        $b.Tag = if ($k -eq $script:Current) { 'on' } else { $null }
+    }
+    (Find 'GitHubLink').Text = Tx 'GitHub'
+    (Find 'VersionText').Text = (Tx 'Version') -f $Data.version
+}
+
+function Show-Page([string]$Name) {
+    $script:Current = $Name
+    $script:Capture = $null
+    $Page.Children.Clear()
+    try {
+        switch ($Name) {
+            'home' { Show-Home } 'settings' { Show-Settings } 'controls' { Show-Controls } 'saves' { Show-Saves }
+            'require' { Show-Require } 'tools' { Show-Tools } 'about' { Show-About }
+        }
+    } catch {
+        $Page.Children.Add((New-Text ("{0}`n{1}" -f $_.Exception.Message, $_.ScriptStackTrace) 13 'Normal' '#FCA5A5')) | Out-Null
+    }
+    Update-Nav
+}
+
+foreach ($k in $navs.Keys) {
+    $b = Find $navs[$k]
+    $b.Tag = $null
+    $b.Add_Click({ param($s) foreach ($kk in $navs.Keys) { if ($navs[$kk] -eq $s.Name) { Show-Page $kk } } })
+}
+(Find 'GitHubLink').Add_MouseLeftButtonUp({ Open-Url $Data.repo })
+
+# ---------------------------------------------------------------- update check -------------------
+# The newest release on GitHub, asked once in the background (nothing about this PC is sent).
+
+$script:Update = $null
+$ps = [PowerShell]::Create()
+$null = $ps.AddScript({
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        $r = Invoke-RestMethod -Uri 'https://api.github.com/repos/srmooon/sixmoon/releases/latest' -TimeoutSec 8 -Headers @{ 'User-Agent' = 'sixmoon-launcher' }
+        return [string]$r.tag_name
+    } catch { return '' }
+})
+$async = $ps.BeginInvoke()
+$check = New-Object Windows.Threading.DispatcherTimer
+$check.Interval = [TimeSpan]::FromMilliseconds(500)
+$check.Add_Tick({
+    if (-not $async.IsCompleted) { return }
+    $this.Stop()
+    try {
+        $tag = [string](@($ps.EndInvoke($async)) | Select-Object -First 1)
+        $have = [Version](([string]$Data.version) -replace '[^0-9.].*$', '')
+        $new = [Version](($tag.TrimStart('v')) -replace '[^0-9.].*$', '')
+        if ($tag -and $new -gt $have) { $script:Update = $tag; if ($script:Current -eq 'home') { Show-Page 'home' } }
+    } catch {}
+})
+$check.Start()
+
+Show-Page 'home'
+if ($Snapshot) {
+    New-Item -ItemType Directory -Force -Path $Snapshot | Out-Null
+    $Win.WindowStartupLocation = 'Manual'; $Win.Left = -4000; $Win.Top = 0; $Win.ShowActivated = $false
+    $Win.Show()
+    foreach ($name in $navs.Keys) {
+        Show-Page $name
+        $Win.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        $w = [int]$Win.ActualWidth; $h = [int]([math]::Max($Win.ActualHeight, $Page.ActualHeight + 80))
+        $Win.Height = $h
+        $Win.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        $root = $Win.Content
+        $bmp = New-Object Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32)
+        $dv = New-Object Windows.Media.DrawingVisual
+        $dc = $dv.RenderOpen()
+        $dc.DrawRectangle($Win.Background, $null, [Windows.Rect]::new(0, 0, $w, $h))
+        $dc.DrawRectangle((New-Object Windows.Media.VisualBrush $root), $null, [Windows.Rect]::new(0, 0, $root.ActualWidth, $root.ActualHeight))
+        $dc.Close()
+        $bmp.Render($dv)
+        $enc = New-Object Windows.Media.Imaging.PngBitmapEncoder
+        $enc.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+        $fs = [IO.File]::Create((Join-Path $Snapshot "$name.png")); $enc.Save($fs); $fs.Close()
+        $Win.Height = 760
+    }
+    $Win.Close()
+    return
+}
+$null = $Win.ShowDialog()

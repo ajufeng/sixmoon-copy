@@ -34,6 +34,16 @@ by the project owner's decision (2026-11-23), entered as an exception in
 repository's licence does not cover them. Nothing else of this kind is
 accepted in the repository.
 
+## sixmoon's own art
+
+`assets/sixmoon.ico` and `assets/launcher/{icon,logo}.png` and
+`assets/launcher/backdrop.jpg`: the program's icon and the launcher's
+pictures (a pink crescent moon and the sixmoon wordmark on a starry sky),
+drawn for this project and owned by it. Nothing of any game. Entered as
+exceptions in `xtask/src/policy.rs` by the project owner's decision
+(2026-11-30), with `apps/sixmoon/sixmoon.rc`, the text that links the icon
+into `sixmoon.exe`.
+
 ## A second exception, in releases only
 
 `pipelines\known-pipelines.bin` in the release archive (from 0.1.8, by the
@@ -61,7 +71,7 @@ user's dump), `test_titles`, and `cache_dir` for everything derived
 1. `.gitignore` keeps common data types out of `git status`.
 2. `cargo xtask policy` (run by the pre-commit hook; install with
    `cargo xtask install-hooks`) is an allowlist: files must have an allowed
-   type, be under 640 KiB, contain no binary data or known binary
+   type, be under 1 MiB, contain no binary data or known binary
    signatures, and hold no long hex/base64 runs. Exceptions need an entry
    with a reason in `xtask/src/policy.rs`.
 3. At runtime, everything that writes derived data calls

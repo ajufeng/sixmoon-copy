@@ -13,11 +13,21 @@
 
 # Local configuration (contains paths to YOUR files)
 /sixmoon.toml
+# What scripts\play-foxhound.exe is given when started with no arguments (Steam's "Play")
+/scripts/play-args.txt
 
 # Places people tend to drop data into. Keep data outside the repo instead.
 /game/
 /games/
-/assets/
+# (assets/ is sixmoon's own art only: its icon and the launcher's pictures, listed in
+# xtask/src/policy.rs. Anything else dropped there stays out.)
+/assets/*
+!/assets/sixmoon.ico
+!/assets/launcher/
+/assets/launcher/*
+!/assets/launcher/icon.png
+!/assets/launcher/logo.png
+!/assets/launcher/backdrop.jpg
 /data/
 /dump/
 /dumps/
@@ -84,3 +94,5 @@ Thumbs.db
 # What the F1 menu saved
 /sixmoon-settings.txt
 /sixmoon-settings.*.txt
+# A mod's overlay settings (DLSS Enabler writes it into the folder the launcher runs from)
+/imgui.ini

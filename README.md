@@ -2,82 +2,90 @@
 
 **sixmoon** is **srmoon**'s compatibility layer that runs Xbox Series games on PC, from your own dump. It runs the game's x64 code directly on the processor. In place of the console's system it brings its own versions of the libraries, translates the Xbox's Direct3D 12 to the PC's, and recompiles the console's shaders for the PC.
 
-On top of that come NVIDIA DLSS and frame generation, its own menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
+On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
+
+**Version 1.0** brings the launcher, an installer, and the controls redone after the game's own controller screens.
 
 ## What you need
 
 - Windows 10 or 11 (x64) and a processor with AVX2.
 - **32 GB of RAM.** 16 GB is at the limit: only with "Save memory" on and Windows' page file on automatic, and it will stutter.
 - An SSD.
-- An NVIDIA GeForce RTX card with a recent driver. Frame generation needs an RTX 40 or newer, with hardware-accelerated GPU scheduling on. More than 2x needs an RTX 50.
-- Resizable BAR on in the BIOS, for the mode that keeps copies in the card's memory.
-- [Rust](https://rustup.rs) (the project pins the version) and the Visual Studio Build Tools with "Desktop development with C++".
+- A DirectX 12 graphics card with shader model 6.6. An NVIDIA GeForce RTX card is recommended: DLSS needs one, DLSS frame generation needs an RTX 40 or newer (more than 2x needs an RTX 50). Other cards can use AMD FSR 3 frame generation.
 - **Your own dump** of the Xbox Series build v1.0.2.1 (the folder with `game_scarlett_master.exe`). sixmoon carries nothing of the game.
 
-## How to start it
+sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launcher says so when it sees Wine.
 
-Once:
+## Getting started
 
-```powershell
-copy sixmoon.example.toml sixmoon.toml      # then set game_dir to your dump's folder
-.\Get-NVIDIA-DLSS.cmd                        # NVIDIA's DLSS and frame generation files, about 70 MB
-cargo build --release --locked -p sixmoon
-```
+1. Download `sixmoon-1.0.0.zip` from the [releases](https://github.com/srmooon/sixmoon/releases) and unzip it anywhere.
+2. Double-click `sixmoon.exe`. The launcher opens.
+3. **Your copy of the game:** pick your dump's `game_scarlett_master.exe` (or put `sixmoon.exe` beside it, or a `game` folder with the dump beside `sixmoon.exe`). The launcher tells whether it is the build sixmoon knows.
+4. **Install** (optional): puts sixmoon in the Start menu, on the desktop if you want, and in Windows' list of installed apps, from where it can be uninstalled. Saves and settings are not touched by an uninstall.
+5. **Recommended settings:** the launcher reads the processor, RAM and graphics card and offers the settings that run best on them. Apply them, or pick your own.
+6. **Preload the shaders** (about 15 to 20 minutes, once): the game will not stutter the first time an effect or a place shows.
+7. **Play.**
 
-To play:
+## The launcher
 
-```powershell
-scripts\play-nvidia.ps1 -Exe 'D:\Games\MyDump\game_scarlett_master.exe'
-```
+| Page | What is there |
+|---|---|
+| Home | Play, the recommended settings, your copy of the game (verified or not), preloading the shaders, installing, a notice when a new version is out |
+| Settings | every setting of the F1 menu, with what each one does |
+| Controls | mouse and keyboard on or off, the mouse sensitivity, and every key (click it, press the new key or mouse button) |
+| Saves | a backup of the save now, a backup before every start (the last 10 are kept), and putting a backup back (the current save is backed up first) |
+| Requirements | what your PC needs, what this PC has, and the optional downloads: NVIDIA DLSS and frame generation (Streamline), AMD FSR 3, Microsoft's newer Direct3D 12 (Agility SDK, for Windows 10), MFG Unlocker |
+| Tools | preload, clear the translated shaders, open the logs, report a bug, show the command windows, the language, install or uninstall, a desktop shortcut |
+| About | version, the project's page, releases, credits |
 
-### The first time
+The launcher is in **Portuguese (Brazil), English and Spanish** (Windows' language by default). The command windows stay hidden unless "Show the command windows" is ticked in Tools.
 
-1. A few seconds after the start, the **recommended settings** show. They read the processor, the RAM, the graphics card and its memory, and show what will be set for the best performance: console (Series X from 32 GB of RAM and a 12 GB card, else Series S, whose textures are smaller), DLSS, frame generation, Save memory (below 48 GB) and mouse look. YES applies them and restarts the game.
-2. Then it asks whether to **preload the shaders**. The benefit: no stutter when an effect or a place shows for the first time. It takes about 15 to 20 minutes: the game closes, translates everything and starts again by itself. The game shows most of its pipelines only the first time it loads the world, so once it has, sixmoon asks once more; that second preload is quick (the shaders are done, only the new pipelines are made), and from then on the game is steady. It also asks again after a change of a setting the translations depend on.
+Key editing and the mouse sensitivity are only there with **Mouse and keyboard** on, in the launcher and in the F1 menu.
+
+### RecompLauncher
+
+sixmoon ships a `recomplauncher.json`: RecompLauncher sets the game up from your dump folder, preloads the shaders as its "prepare" step, and shows every sixmoon setting on the game's page.
 
 ## The F1 menu
 
-F1 opens and closes it. **View + Menu** together on a pad open it too.
+F1 opens and closes it in the game. **View + Menu** together on a pad open it too.
 
 | Tab | What is there |
 |---|---|
 | PICTURE | DLSS, frame generation, frame rate cap, console (Series X or S), picture size, DLSS model |
-| LIGHT | indirect light estimate, reflections, fog, the game's ray tracing (slow), water light, passes that smear the picture |
+| LIGHT | indirect light estimate, reflections, fog, the game's ray tracing (experimental), water light, passes that smear the picture |
 | SPEED | Save memory and the layer's performance switches |
-| CONTROLS | mouse look, and every key (each can be rebound) |
-| SYSTEM | the menu's language, FPS in the corner, start notice, the F3 panel, full screen |
+| CONTROLS | mouse and keyboard, the mouse sensitivity and every key (with mouse and keyboard on), button prompts, the vehicle camera |
+| SYSTEM | the game's and the menu's language, FPS in the corner, start notice, the F3 panel, full screen |
 | ACTIONS | save, preload shaders, recommended settings, reset to defaults |
 
-- It works with the mouse (hover, click, the wheel scrolls the list), the keyboard (arrows, Tab, Enter, Esc) or a pad (d-pad, A, B, LB and RB).
-- Texts in Portuguese, English and Spanish.
+- It works with the mouse, the keyboard (arrows, Tab, Enter, Esc) or a pad (d-pad, A, B, LB and RB).
 - SAVE writes the settings. If something only applies after a restart, it asks "Restart now?".
-- The game's own language is changed in the game's own menu.
 
 ## Controls
 
-The game only understands a pad. sixmoon turns the keyboard and mouse into an Xbox pad, with the game's own controller layout put on the keys PC action games use:
+The game only understands a pad. With **Mouse and keyboard** on, sixmoon turns the keyboard and mouse into an Xbox pad, laid out after the game's own controller screens:
 
-| Key | On foot | In a car | Button |
-|---|---|---|---|
-| W A S D | walk | steer, speed up, brake | left stick |
-| Mouse | turn the camera (with "Mouse look") | | right stick |
-| Left button | fire | speed up | RT |
-| Right button | aim / interact with people | brake / reverse | LT |
-| Shift | run | horn | L3 |
-| Space | jump / climb | handbrake | A |
-| Ctrl | crouch | duck | B |
-| R | punch / melee | hit with the door | X |
-| F | interact, enter a vehicle | leave the vehicle | Y |
-| Q | cover | shoot | RB |
-| Tab | loadout / holster | sidearm | LB |
-| C | look behind | | R3 |
-| M | map | map | View |
-| Esc | pause | pause | Menu |
-| Arrows | ↑ phone, ↓ objective, ← radio, → partner | ← car menu | d-pad |
+| Key | What it does | Button |
+|---|---|---|
+| W A S D | move; in a car: throttle, brake/reverse, steer | left stick |
+| Mouse | turn the camera (1:1, sensitivity in Controls) | right stick |
+| Left button | fire · throttle | RT |
+| Right button | aim / interact · brake | LT |
+| Shift | sprint · horn/nitro · landing gear · swim faster | L3 |
+| Space, Enter | jump/climb · handbrake · surface · parachute · dodge | A |
+| C, Backspace | crouch · headlights · yaw right in a plane | B |
+| R | melee · yaw left in a plane | X |
+| F, E | interact · leave the vehicle · quick weapon swap | Y |
+| Tab | draw/holster · inventory | LB |
+| Q | take cover · quick throw · fire from a vehicle · dive | RB |
+| Middle button, X | look behind | R3 |
+| Esc, P | pause | Menu |
+| M | map | View |
+| Arrows | ↑ phone, ↓ objective, ← radio / left signal, → right signal / partner | d-pad |
+| F1 / F3 | the sixmoon menu / the stats panel | |
 
-While aiming (right button held), **E, R and F** press **A, Y and X**: the options the game lists beside someone you aim at (talk and others). Let go, and R and F punch and interact again.
-
-Enter and Backspace also work as A and B, for the game's menus. In F1, CONTROLS, every line can take another key: press Enter (or click), then the new key or mouse button. It applies at once and is saved.
+Every key can be changed in the launcher (Controls) or in F1, CONTROLS. They are kept in `%LOCALAPPDATA%\sixmoon\bindings.ini`.
 
 ## Memory
 
@@ -88,39 +96,39 @@ Measured on srmoon's PC (Ryzen 9 9950X3D, RTX 5090, 64 GB), in the city:
 | Normal | 21 GB | 21 to 33 |
 | Save memory | 16 to 17 GB | 22 to 34 |
 
-"Save memory" makes fewer copies of the game's memory, frees what is left over, and keeps the remaining copies in the graphics card's memory (with Resizable BAR). The card's memory use follows the card's size by itself.
+"Save memory" makes fewer copies of the game's memory, frees what is left over, and keeps the remaining copies in the graphics card's memory (with Resizable BAR).
 
 ## Where it stands
 
 - It starts, plays and saves. About 25 to 33 frames rendered a second, and 2x to 4x that with frame generation.
-- **The processor and the graphics card both hold it back.** The game waits for each frame to come back: the layer's work on the processor (copying and checking the game's memory, about 20 to 27 ms a frame, much of it beside the frame), then the card's (about 25 ms a frame even on an RTX 5090, measured with the diagnostics timeline). No one part is big: picture settings change the frame rate little.
-- No real ray tracing. The game's own can be turned on, but it is slow and the picture breaks; an estimate of indirect light and reflections stands in for it.
-- The first time each effect shows, it stutters unless the shaders were preloaded (and preloaded again after the first time in the world, as the menu asks).
-
-## Launcher options
-
-| Option | What it does |
-|---|---|
-| *(none)* | what the F1 menu saved |
-| `-FrameGen`, `-FrameGenX 4` | frame generation on from the start, 2 to 6 frames shown for each one rendered |
-| `-Dlss off` / `dlaa` / `balanced` / `performance` | the game's own upscaling, or another DLSS mode |
-| `-Fps 60` | a frame rate cap (30 is the game's own) |
-| `-SeriesS` | the Series S profile: 1280x720 inside, lighter |
-| `-Res 1080to1440` / `4k` | the scene at 1080p upscaled by the game, or the stock 4K output |
-| `-Build diag` | the diagnostics build (slower; captures and the profiler) |
-| `-Preload` | preload the shaders before the start |
-
-What the F1 menu saved (`sixmoon-settings.txt`) goes over these options. Delete that file to go back to them.
+- **The processor and the graphics card both hold it back.** The game waits for each frame to come back: the layer's work on the processor (copying and checking the game's memory), then the card's. Picture settings change the frame rate little.
+- **Ray tracing is experimental and off by default.** The game's own ray tracing now runs, but it costs a lot of frame rate and its light lags behind fast camera turns. With it off, an estimate of indirect light and reflections stands in for it.
+- The shader translator matches the console's results in every wave32 test program of its differential fuzzer; a few wave64 cases are still open.
+- The first time each effect shows, it stutters unless the shaders were preloaded.
 
 ## Where things are
 
+- Settings: `%LOCALAPPDATA%\sixmoon\sixmoon-settings.txt` (written by the launcher and the F1 menu)
+- Keys: `%LOCALAPPDATA%\sixmoon\bindings.ini`
+- Saves: `%LOCALAPPDATA%\sixmoon\data`; backups: `Documents\sixmoon saves`
 - Logs: `%LOCALAPPDATA%\sixmoon\logs`
-- Saves: `%LOCALAPPDATA%\sixmoon\data`
 - Shader and pipeline cache: `%LOCALAPPDATA%\sixmoon\cache`
-- NVIDIA's files: `%LOCALAPPDATA%\sixmoon\nvidia-sdk`
+- Installed program: `%LOCALAPPDATA%\Programs\sixmoon`
+
+## Building from source
+
+You need [Rust](https://rustup.rs) (the project pins the version) and the Visual Studio Build Tools with "Desktop development with C++" (the Windows SDK gives `sixmoon.exe` its icon).
+
+```powershell
+cargo build --release --locked -p sixmoon      # target\release\sixmoon.exe
+cargo test --workspace --locked
+cargo xtask policy                              # nothing of the game in the tree
+```
+
+The command line is still there for scripts: `sixmoon play [game_scarlett_master.exe]`, `sixmoon play --preload-only`, `sixmoon get-dlss`, `sixmoon get-fsr`, `sixmoon get-d3d12`, `sixmoon install --desktop`, `sixmoon uninstall`, and `sixmoon --help` for the rest.
 
 ## Origin and license
 
-sixmoon is a modified version (since 2026-11-28) of free software under GPL-3.0-or-later. It was built on foxhound and the projects foxhound is based on. The license is the same, and it is in [LICENSE](LICENSE). The one file outside it is named in [docs/asset-policy.md](docs/asset-policy.md).
+sixmoon is a modified version (since 2026-11-28) of free software under GPL-3.0-or-later. It was built on foxhound, VIctory and the projects they are based on. The license is the same, and it is in [LICENSE](LICENSE). The one file outside it is named in [docs/asset-policy.md](docs/asset-policy.md).
 
-DLSS, frame generation, Reflex and Streamline are NVIDIA's, under NVIDIA's licenses. sixmoon does not carry those files; `Get-NVIDIA-DLSS.cmd` downloads them from NVIDIA.
+DLSS, frame generation, Reflex and Streamline are NVIDIA's, under NVIDIA's licenses; FidelityFX FSR 3 is AMD's; the Agility SDK is Microsoft's. sixmoon does not carry those files; the launcher downloads them from their makers.

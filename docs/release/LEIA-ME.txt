@@ -1,0 +1,90 @@
+sixmoon 1.0 (do srmoon)
+=======================
+
+Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
+O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
+PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.0
+- LAUNCHER: dois cliques no sixmoon.exe abrem uma janela própria, em português,
+  inglês e espanhol, com tudo antes de abrir o jogo:
+  . JOGAR, a configuração recomendada para o seu PC e o aviso de versão nova;
+  . sua cópia do jogo (diz se é a versão que o sixmoon conhece);
+  . PRÉ-TRADUZIR SHADERS sem abrir o jogo;
+  . todas as configurações do menu F1, com a explicação de cada uma;
+  . CONTROLES: teclado e mouse, sensibilidade e cada tecla (clique e aperte a
+    nova). Teclas e sensibilidade só aparecem com "Teclado e mouse" ligado,
+    no launcher e no F1;
+  . SAVES: cópia na hora, cópia automática antes de cada jogo (guarda as 10
+    últimas) e voltar uma cópia (o save atual é guardado antes);
+  . REQUISITOS: o que o PC precisa, o que o seu PC tem, e os downloads:
+    DLSS e geração de quadros da NVIDIA (Streamline), FSR 3 da AMD, Direct3D 12
+    novo da Microsoft (Windows 10) e MFG Unlocker;
+  . FERRAMENTAS: limpar shaders, logs, relatar bug, idioma, instalar;
+  . link para a página do projeto no GitHub.
+- INSTALAR: o launcher instala o sixmoon como aplicativo: atalho no menu
+  Iniciar (e na área de trabalho, se quiser) e o sixmoon na lista de
+  aplicativos do Windows, de onde dá para desinstalar. Saves e configurações
+  não são apagados ao desinstalar.
+- As janelas pretas de comando ficam escondidas. Para ver: FERRAMENTAS,
+  "Mostrar as janelas de comandos".
+- Controles refeitos a partir das telas de controle do próprio jogo, e a tela
+  de teclas de volta no F1, com barra de sensibilidade do mouse.
+- Ray tracing do próprio jogo agora funciona, mas é EXPERIMENTAL: custa muitos
+  fps. Vem desligado (F1, LUZ, ou o launcher, Configurações).
+- Tradutor de shaders com muitos erros corrigidos (0 erros nos testes de 32
+  lanes), mais as melhorias do VIctory-NVIDIA.
+- No Linux (Wine/Proton) o launcher avisa que pode não funcionar.
+
+O QUE PRECISA
+- Windows 10 ou 11, processador com AVX2.
+- 32 GB de RAM. Com 16 GB fica no limite: ligue "Economizar memória" (a
+  configuração recomendada já liga), deixe o arquivo de paginação do Windows no
+  automático e feche o resto.
+- Placa de vídeo com DirectX 12 (shader model 6.6). NVIDIA GeForce RTX
+  recomendada. Geração de quadros DLSS: RTX 40 ou mais nova (mais de 2x: RTX 50);
+  nas outras placas, FSR 3 da AMD.
+- O seu dump da versão de Xbox Series v1.0.2.1 (a pasta com
+  game_scarlett_master.exe).
+
+COMO USAR
+1. Extraia o zip inteiro onde quiser (a pasta "pipelines" fica ao lado do
+   sixmoon.exe).
+2. Dê dois cliques no sixmoon.exe: abre o launcher.
+3. Em "Sua cópia do jogo", ESCOLHER: o game_scarlett_master.exe do seu dump.
+4. Se quiser, INSTALAR (menu Iniciar, área de trabalho e lista de aplicativos).
+5. APLICAR a configuração recomendada.
+6. PRÉ-TRADUZIR SHADERS (uns 15 a 20 minutos, uma vez).
+7. JOGAR.
+
+NO JOGO
+- F1 abre o menu do sixmoon (mouse, teclado ou controle; View + Menu juntos no
+  controle). F3: painel de números. F8: marca um bug no log com uma foto.
+- Com "Teclado e mouse" ligado: WASD anda, mouse gira a câmera, botão esquerdo
+  atira, direito mira/interage, Shift corre, Espaço pula (carro: freio de mão),
+  C agacha, R soco, F (ou E) interage / sai do veículo, Q cobertura, Tab armas,
+  botão do meio (ou X) olha para trás, M mapa, Esc pausa, setas: celular,
+  objetivo, rádio, parceiro. Tudo pode ser trocado no launcher ou no F1.
+
+PIPELINES
+pipelines\known-pipelines.bin é só uma lista: para cada pipeline, a impressão
+digital (BLAKE3) dos shaders que ela usa e o estado de desenho dela. Não tem
+código nem arte do jogo; os shaders vêm do seu dump, no pré-traduzir. Detalhes
+em ASSETS.md.
+
+ONDE FICAM AS COISAS
+%LOCALAPPDATA%\sixmoon  (saves em data, logs em logs, fotos do F8 em logs\marks,
+configurações em sixmoon-settings.txt, teclas em bindings.ini, cache de
+shaders em cache)
+Cópias de save: Documentos\sixmoon saves
+Programa instalado: %LOCALAPPDATA%\Programs\sixmoon
+
+NO RECOMPLAUNCHER
+O RecompLauncher pede a pasta do seu dump, pré-traduz os shaders no passo de
+preparo e mostra todas as configurações do sixmoon na página do jogo.
+
+LICENÇA
+GPL-3.0-or-later (arquivo LICENSE). Código-fonte: https://github.com/srmooon/sixmoon
+Os arquivos de terceiros e a lista de pipelines estão explicados em ASSETS.md.
+DLSS e geração de quadros são da NVIDIA, FSR 3 da AMD e o Agility SDK da
+Microsoft, baixados deles, sob as licenças deles.

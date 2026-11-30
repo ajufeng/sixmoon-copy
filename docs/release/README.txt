@@ -1,0 +1,87 @@
+sixmoon 1.0 (by srmoon)
+=======================
+
+Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
+the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.0
+- LAUNCHER: a double click on sixmoon.exe opens a window of its own, in
+  Portuguese, English and Spanish, with everything before the game starts:
+  . PLAY, the recommended settings for your PC, and a notice of new versions;
+  . your copy of the game (it tells whether it is the build sixmoon knows);
+  . PRELOAD SHADERS without starting the game;
+  . every setting of the F1 menu, with what each one does;
+  . CONTROLS: mouse and keyboard, sensitivity and every key (click it, press
+    the new one). Keys and sensitivity are only there with "Mouse and
+    keyboard" on, in the launcher and in F1;
+  . SAVES: a backup now, a backup before every start (the last 10 are kept),
+    and putting a backup back (the current save is backed up first);
+  . REQUIREMENTS: what the PC needs, what yours has, and the downloads:
+    NVIDIA DLSS and frame generation (Streamline), AMD FSR 3, Microsoft's newer
+    Direct3D 12 (Windows 10) and MFG Unlocker;
+  . TOOLS: clear shaders, logs, report a bug, language, install;
+  . a link to the project's GitHub page.
+- INSTALL: the launcher installs sixmoon as an app: a Start menu shortcut (and
+  a desktop one, if you want) and sixmoon in Windows' list of apps, from where
+  it can be uninstalled. Saves and settings are kept on uninstall.
+- The black command windows stay hidden. To see them: TOOLS, "Show the command
+  windows".
+- Controls redone after the game's own controller screens, and the key screen
+  back in F1, with a mouse sensitivity slider.
+- The game's own ray tracing now runs, but it is EXPERIMENTAL: it costs a lot
+  of frame rate. It is off by default (F1, LIGHT, or the launcher's Settings).
+- Many shader translator errors fixed (0 errors in the 32-lane tests), plus
+  VIctory-NVIDIA's improvements.
+- On Linux (Wine/Proton) the launcher warns that it may not work.
+
+WHAT YOU NEED
+- Windows 10 or 11, a processor with AVX2.
+- 32 GB of RAM. 16 GB is at the limit: turn "Save memory" on (the recommended
+  settings do), leave Windows' page file on automatic and close the rest.
+- A DirectX 12 graphics card (shader model 6.6). An NVIDIA GeForce RTX is
+  recommended. DLSS frame generation: RTX 40 or newer (more than 2x: RTX 50);
+  other cards: AMD FSR 3.
+- Your dump of the Xbox Series build v1.0.2.1 (the folder with
+  game_scarlett_master.exe).
+
+HOW TO USE IT
+1. Unzip everything anywhere (the "pipelines" folder stays beside sixmoon.exe).
+2. Double-click sixmoon.exe: the launcher opens.
+3. Under "Your copy of the game", PICK: your dump's game_scarlett_master.exe.
+4. If you like, INSTALL (Start menu, desktop and the list of apps).
+5. APPLY the recommended settings.
+6. PRELOAD SHADERS (about 15 to 20 minutes, once).
+7. PLAY.
+
+IN THE GAME
+- F1 opens sixmoon's menu (mouse, keyboard or pad; View + Menu together on a
+  pad). F3: stats panel. F8: marks a bug in the log with a screenshot.
+- With "Mouse and keyboard" on: WASD moves, the mouse turns the camera, left
+  button fires, right aims/interacts, Shift sprints, Space jumps (car:
+  handbrake), C crouches, R melee, F (or E) interacts / leaves the vehicle,
+  Q cover, Tab weapons, middle button (or X) looks behind, M map, Esc pause,
+  arrows: phone, objective, radio, partner. Every key can be changed in the
+  launcher or in F1.
+
+PIPELINES
+pipelines\known-pipelines.bin is only a list: for each pipeline, the BLAKE3
+fingerprints of the shaders it uses and its drawing state. It holds no code or
+art of the game; the shaders come from your dump, at the preload. Details in
+ASSETS.md.
+
+WHERE THINGS ARE
+%LOCALAPPDATA%\sixmoon  (saves in data, logs in logs, F8 screenshots in
+logs\marks, settings in sixmoon-settings.txt, keys in bindings.ini, shader
+cache in cache)
+Save backups: Documents\sixmoon saves
+Installed program: %LOCALAPPDATA%\Programs\sixmoon
+
+IN RECOMPLAUNCHER
+RecompLauncher asks for your dump's folder, preloads the shaders as its
+prepare step and shows every sixmoon setting on the game's page.
+
+LICENSE
+GPL-3.0-or-later (LICENSE file). Source: https://github.com/srmooon/sixmoon
+Third-party files and the pipeline list are explained in ASSETS.md.
+DLSS and frame generation are NVIDIA's, FSR 3 is AMD's and the Agility SDK is
+Microsoft's, downloaded from them, under their licenses.

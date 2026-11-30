@@ -135,11 +135,13 @@ Every `SIXMOON_...` switch is described in a comment where the code reads it. Th
 | `SIXMOON_NATIVE_1440P` | on | Series X renders and outputs 2560x1440 (image patched) |
 | `SIXMOON_SOFT_VIEWS` | `copies` | the title's tiled-heap page mappings kept without Windows views: no freezes at scene cuts |
 | `SIXMOON_WC_NO_BACK`, `_MIN_KB` | `1`, `1024` | shader writes into big write-combined copies are not copied back |
+| `SIXMOON_GPU_RO_SKIP`, `_CHECK` | on (`0` off), off | subtracts GPU-read-only (`PAGE_GRAPHICS_*`) sub-ranges from shader UAV write declarations; `_CHECK=1` keeps full ranges and warns if a GPU compare sees any write in them |
 | `SIXMOON_AMBIENT`, `SIXMOON_AMBIENT_SPECULAR` | `0.8`, `1` | estimates of indirect light and of reflections (no ray tracing) |
 | `SIXMOON_EARLY_DEPTH` | on | pixel programs keep the console's early depth test |
 | `SIXMOON_PRELUDE_UPLOADS`, `SIXMOON_SHOW_NEW_LATER`, `SIXMOON_TABLED_REREAD` | on | texture upload order and slot changes (flicker, device losses) |
 | `SIXMOON_SYNC_IN_PLACE`, `SIXMOON_SPANS_QUICK`, `SIXMOON_HEAP_SYNC_AT_SUBMIT` | on | cheaper descriptor-heap bookkeeping |
 | `SIXMOON_PORT_CONSTANTS` | off | the title's constants heap read in place: less CPU, but on a 12 GB card the GPU then waits (slower overall) |
+| `SIXMOON_SPARE_SCALE` | off | `--set SIXMOON_SPARE_SCALE=1`: below 85% use and without memory pressure, cap empty texture blocks at 1/32 of the DXGI budget in whole 64 MiB blocks, with floors for the ripe target and eight staging blocks (up to 64); `0` keeps the old limit |
 | `SIXMOON_FRAME_INTERVAL_MS` | off | experimental: the title's own 30 fps setting patched to a higher rate |
 | `SIXMOON_BVH_BUILDER` | off | the title's ray tracing (slow, broken) |
 
