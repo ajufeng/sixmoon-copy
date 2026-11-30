@@ -32,7 +32,23 @@ exactly these tables and they cannot be derived, so they ship with sixmoon
 by the project owner's decision (2026-11-23), entered as an exception in
 `xtask/src/policy.rs`. They are part of the format, not our work, and the
 repository's licence does not cover them. Nothing else of this kind is
-accepted.
+accepted in the repository.
+
+## A second exception, in releases only
+
+`pipelines\known-pipelines.bin` in the release archive (from 0.1.8, by the
+project owner's decision of 2026-11-29; never in this repository): the list
+of the pipelines the title creates over a whole play, written down by
+`SIXMOON_PIPELINE_BOOK` on the owner's PC. Each entry is a pipeline's key,
+the BLAKE3 hashes of its shaders' containers and its graphics state in our
+own encoding (blend, rasterizer, depth and target formats, topology, and
+the input layout's standard semantic names). It holds no code or asset of
+the title: the shaders it names are found by their hash in the player's own
+dump at the preload (`sixmoon preload`, `warm::seed`) and kept in the
+player's cache, as before. With it a first preload makes every pipeline a
+play needs, instead of the ones a long play shows. It is derived from the
+title's behaviour, so it is listed here and not hidden; the repository's
+licence does not cover it.
 
 ## Where data lives
 

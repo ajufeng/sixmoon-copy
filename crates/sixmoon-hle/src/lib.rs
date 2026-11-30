@@ -24,6 +24,8 @@ pub mod runtime;
 pub use host::HostPolicy;
 pub use registry::{HleExport, HleModule, registry};
 pub use sixmoon_gpu::console;
+#[cfg(windows)]
+pub use sixmoon_gpu::apply_pending_import;
 /// DLSS and frame generation (`SIXMOON_DLSS`, `SIXMOON_FRAMEGEN`).
 #[cfg(windows)]
 pub use sixmoon_gpu::streamline;

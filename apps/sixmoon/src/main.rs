@@ -477,7 +477,15 @@ fn main() -> Result<()> {
         #[cfg(windows)]
         Command::Preload { paths } => {
             play::explain_preload();
-            translate::precompile(paths, None)?;
+            // `SIXMOON_SEED_ONLY=1` (a check): the release's list taken in, nothing else.
+            if std::env::var_os("SIXMOON_SEED_ONLY").is_some_and(|v| v == "1") {
+                return warm::seed(&paths);
+            }
+            translate::precompile(paths.clone(), None)?;
+            // The release's list of pipelines, and the shaders it names from the dump.
+            if let Err(e) = warm::seed(&paths) {
+                println!("pipelines    the release's list was not taken in: {e:#}");
+            }
             warm::run(None, None, false, false, None)?;
             warm::into_library(None)?;
             sixmoon_hle::modules::d3d12x::mark_preloaded(warm::known_bytes());

@@ -108,6 +108,9 @@ const SETTINGS: &[(&str, &str)] = &[
     ("SIXMOON_LEAVE_OUT", "02384a60fda6f2d0,731a39171b568298"),
     // Pipelines the title makes are written down, for `sixmoon warm`
     ("SIXMOON_PIPELINE_BOOK", "1"),
+    // F8 marks the log and saves the picture (logs\marks), and older logs are kept in logs\old:
+    // a player who meets a bug can show where (`SIXMOON_PLAYTEST`)
+    ("SIXMOON_PLAYTEST", "1"),
 ];
 
 /// Path settings a start keeps from its surroundings; every other
@@ -125,6 +128,8 @@ const KEPT: &[&str] = &[
 
 const FG_TYPES: [&str; 3] = ["auto", "dlss", "fsr"];
 
+// (900p and 720p scenes at 1440p were tried and left out: the title's temporal pass made
+// the clothes shimmer and it ran slower, 2026-11-29; `SIXMOON_RENDER_SCENE` still sets one.)
 const RESOLUTIONS: [&str; 3] = ["1440", "1080to1440", "4k"];
 const DLSS_MODES: [&str; 6] = ["off", "dlaa", "quality", "balanced", "performance", "ultraperformance"];
 
@@ -554,6 +559,14 @@ fn log_file(logs: &Path, keep: bool) -> Result<PathBuf> {
                 let _ = std::fs::rename(gone, dir.join(name));
             }
         } else {
+            let _ = std::fs::remove_file(gone);
+        }
+    }
+    // Kept, but not without end: the newest 60 of `logs\old`.
+    if keep {
+        let mut kept: Vec<PathBuf> = std::fs::read_dir(logs.join("old")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+        kept.sort();
+        for gone in kept.iter().rev().skip(60) {
             let _ = std::fs::remove_file(gone);
         }
     }
@@ -1034,6 +1047,13 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
     // Where the menu saves, and how it starts the title again (`--set` is not carried over).
     let quoted = |p: &Path| format!("'{}'", p.to_string_lossy().replace('\'', "''"));
     s.insert("SIXMOON_MENU_FILE".to_owned(), menu_file.to_string_lossy().into_owned());
+    // The data folder, for F1's save actions; a save F1 queued goes in now, before the game runs.
+    if let Ok(cfg) = sixmoon_core::Config::load() {
+        s.insert("SIXMOON_SAVE_DATA".to_owned(), cfg.data_dir.to_string_lossy().into_owned());
+        if let Some(done) = sixmoon_hle::apply_pending_import(&cfg.data_dir) {
+            println!("{done}");
+        }
+    }
     s.insert("SIXMOON_MENU_PLAY".to_owned(), program.to_string_lossy().into_owned());
     s.insert(
         "SIXMOON_MENU_ARGS".to_owned(),

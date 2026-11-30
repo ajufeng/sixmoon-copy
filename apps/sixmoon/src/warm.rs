@@ -278,3 +278,109 @@ fn make(dir: &Path, these: &str) -> Result<()> {
     let _ = out.flush();
     std::process::exit(0)
 }
+
+/// The list of pipelines that comes with a release (`pipelines\known-pipelines.bin` beside
+/// the program): each pipeline the title creates, by its key, with its shaders named by the
+/// BLAKE3 of their containers and its graphics state; no code of the title. Taken into this
+/// PC's list before a preload (pipelines it does not have yet are added), and the shaders it
+/// names are found in the player's own dump (`paths`: its `shaders.rpf` and the rest) by that
+/// hash and written down beside it (`known-shaders.bin`), so that `run` can make every
+/// pipeline the title will ask for, the first time already. (Of the 19,118 shaders of a whole
+/// play, 19,062 are in `shaders.rpf`; a pipeline whose shaders are not found is made in game,
+/// as before.)
+pub fn seed(paths: &[PathBuf]) -> Result<()> {
+    let Some(shipped) = std::env::current_exe().ok().and_then(|p| Some(p.parent()?.join("pipelines").join("known-pipelines.bin"))) else {
+        return Ok(());
+    };
+    let Ok(list) = std::fs::read(&shipped) else {
+        return Ok(());
+    };
+    let dir = folder()?;
+    std::fs::create_dir_all(&dir)?;
+    let mine_path = dir.join("known-pipelines.bin");
+    let mine = std::fs::read(&mine_path).unwrap_or_default();
+    // Entries: length (u32), then the key (16 bytes), the count of shaders, each one's stage
+    // and hash (1 + 32 bytes), and the graphics state.
+    fn entries(bytes: &[u8]) -> impl Iterator<Item = &[u8]> {
+        let mut at = 0;
+        std::iter::from_fn(move || {
+            let len = u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?) as usize;
+            let entry = bytes.get(at + 4..at + 4 + len)?;
+            at += 4 + len;
+            (entry.len() >= 17).then_some(entry)
+        })
+    }
+    let keys: HashSet<[u8; 16]> = entries(&mine).filter_map(|e| e.first_chunk::<16>().copied()).collect();
+    let mut added = Vec::new();
+    let mut count = 0usize;
+    let mut wanted: std::collections::HashMap<[u8; 32], u8> = std::collections::HashMap::new();
+    for e in entries(&list) {
+        let n = usize::from(e[16]);
+        for k in 0..n {
+            let at = 17 + k * 33;
+            if let (Some(&stage), Some(hash)) = (e.get(at), e.get(at + 1..at + 33)) {
+                wanted.insert(hash.try_into().unwrap_or([0; 32]), stage);
+            }
+        }
+        if e.first_chunk::<16>().is_some_and(|key| !keys.contains(key)) {
+            added.extend((e.len() as u32).to_le_bytes());
+            added.extend(e);
+            count += 1;
+        }
+    }
+    if !added.is_empty() {
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&mine_path)?;
+        f.write_all(&added)?;
+    }
+    // The shaders already written down here.
+    let shaders_path = dir.join("known-shaders.bin");
+    let have: HashSet<[u8; 32]> = {
+        let bytes = std::fs::read(&shaders_path).unwrap_or_default();
+        let mut have = HashSet::new();
+        let mut at = 0;
+        while let (Some(hash), Some(len)) = (bytes.get(at + 1..at + 33), bytes.get(at + 33..at + 37)) {
+            let len = u32::from_le_bytes(len.try_into().unwrap_or([0; 4])) as usize;
+            if at + 37 + len > bytes.len() {
+                break;
+            }
+            have.insert(hash.try_into().unwrap_or([0; 32]));
+            at += 37 + len;
+        }
+        have
+    };
+    wanted.retain(|hash, _| !have.contains(hash));
+    let missing = wanted.len();
+    let mut found = 0usize;
+    if !wanted.is_empty() {
+        let mut out = std::fs::OpenOptions::new().create(true).append(true).open(&shaders_path)?;
+        let paths = crate::default_paths(paths.to_vec())?;
+        for root in &paths {
+            for entry in walkdir::WalkDir::new(root).into_iter().filter_map(Result::ok) {
+                if wanted.is_empty() {
+                    break;
+                }
+                if !entry.file_type().is_file() || entry.metadata().map_or(0, |m| m.len()) > crate::shader::MAX_FILE {
+                    continue;
+                }
+                let Ok(data) = std::fs::read(entry.path()) else { continue };
+                for source in crate::shader::sources(&data) {
+                    let Some(bytes) = source.bytes() else { continue };
+                    let hash = *blake3::hash(&bytes).as_bytes();
+                    if let Some(stage) = wanted.remove(&hash) {
+                        let mut rec = Vec::with_capacity(37 + bytes.len());
+                        rec.push(stage);
+                        rec.extend(hash);
+                        rec.extend((bytes.len() as u32).to_le_bytes());
+                        rec.extend(&bytes[..]);
+                        out.write_all(&rec)?;
+                        found += 1;
+                    }
+                }
+            }
+        }
+    }
+    println!(
+        "pipelines    the release's list: {count} pipelines new to this PC; {found} of {missing} shaders they name found in the game's files"
+    );
+    Ok(())
+}

@@ -32,9 +32,37 @@ const SCANOUT_RESERVATION: u32 = 0x0247_ad4a;
 const TEMPORAL_SCALE: u32 = 0x028f_1e7e;
 const UI_VIEWPORT_LOAD: u32 = 0x0580_48d4;
 
-/// Patches `image` for a 2560x1440 output; the scene is drawn at 2560x1440,
-/// or at 1920x1080 with `render_1080p`. Returns the scene's size.
-pub(super) fn prepare(image: &mut PreparedImage, render_1080p: bool) -> Result<(u32, u32)> {
+/// The output size asked for (`SIXMOON_OUTPUT=<w>x<h>`, set by `play` from the F1 menu's
+/// picture: 2560x1440 unless one of the smaller sizes is chosen), at most 2560x1440 and at
+/// least 640x360, even.
+pub(super) fn output() -> (u32, u32) {
+    std::env::var("SIXMOON_OUTPUT")
+        .ok()
+        .and_then(|v| {
+            let (w, h) = v.trim().split_once('x')?;
+            Some((w.trim().parse::<u32>().ok()?, h.trim().parse::<u32>().ok()?))
+        })
+        .filter(|&(w, h)| (640..=WIDTH).contains(&w) && (360..=HEIGHT).contains(&h) && w % 2 == 0 && h % 2 == 0)
+        .unwrap_or((WIDTH, HEIGHT))
+}
+
+/// The scene's size below the output, at 16:9 (`SIXMOON_RENDER_1080P=1`: 1920x1080;
+/// `SIXMOON_RENDER_SCENE=<w>x<h>`: 1600x900, 1280x720 from F1), if one is asked for.
+pub(super) fn scene() -> Option<(u32, u32)> {
+    if std::env::var("SIXMOON_RENDER_1080P").as_deref() == Ok("1") {
+        return Some((1920, 1080));
+    }
+    let v = std::env::var("SIXMOON_RENDER_SCENE").ok()?;
+    let (w, h) = v.trim().split_once('x')?;
+    let (w, h) = (w.trim().parse::<u32>().ok()?, h.trim().parse::<u32>().ok()?);
+    ((640..=WIDTH).contains(&w) && (360..=HEIGHT).contains(&h)).then_some((w, h))
+}
+
+/// Patches `image` for an output of `size` (2560x1440, or a smaller one); the scene is drawn
+/// at that size, or at `scene`'s with `render_1080p` (a 2560x1440 output only). Returns the
+/// scene's size.
+pub(super) fn prepare(image: &mut PreparedImage, size: (u32, u32), render_1080p: bool) -> Result<(u32, u32)> {
+    let (width, height) = size;
     ensure!(
         image.original_hash.to_hex().as_str() == RETAIL_BUILD,
         "1440p output is only known for the retail build {RETAIL_BUILD}"
@@ -42,15 +70,15 @@ pub(super) fn prepare(image: &mut PreparedImage, render_1080p: bool) -> Result<(
 
     let mode = field::<16>(image, SDR_MODE)?;
     ensure!(same(&mode[..], STOCK_SDR_MODE), "unexpected Series X SDR mode");
-    mode[..4].copy_from_slice(&WIDTH.to_le_bytes());
-    mode[4..8].copy_from_slice(&HEIGHT.to_le_bytes());
+    mode[..4].copy_from_slice(&width.to_le_bytes());
+    mode[4..8].copy_from_slice(&height.to_le_bytes());
 
     // Two 64 KiB-aligned, tiled RGBA8 scanout buffers. The reservation is
     // rounded to 2 MiB, matching the title's allocation check.
     let texture = Texture::new(&TextureDesc {
         dimension: Dimension::Tex2d,
-        width: WIDTH,
-        height: HEIGHT,
+        width,
+        height,
         depth_or_array: 1,
         mips: 1,
         format: 28,
@@ -66,8 +94,12 @@ pub(super) fn prepare(image: &mut PreparedImage, render_1080p: bool) -> Result<(
 
     let scale = field::<4>(image, TEMPORAL_SCALE)?;
     ensure!(*scale == (2.0f32 / 3.0).to_le_bytes(), "unexpected Series X temporal scene scale");
-    let (render_width, render_height) = if render_1080p { (1920, 1080) } else { (WIDTH, HEIGHT) };
-    *scale = (render_width as f32 / WIDTH as f32).to_le_bytes();
+    let (render_width, render_height) = match scene() {
+        Some(s) if render_1080p && (width, height) == (WIDTH, HEIGHT) => s,
+        _ if render_1080p && (width, height) == (WIDTH, HEIGHT) => (1920, 1080),
+        _ => (width, height),
+    };
+    *scale = (render_width as f32 / width as f32).to_le_bytes();
 
     // Settings lays out its preview panels with a viewport setter of its
     // own that loads the legacy UI size (3840x2160) even when a 1440p UI
@@ -170,7 +202,7 @@ mod tests {
         let bytes = std::fs::read(path).unwrap();
         for (render_1080p, scene) in [(false, (2560, 1440)), (true, (1920, 1080))] {
             let mut image = sixmoon_loader::prepare(&bytes).unwrap();
-            assert_eq!(prepare(&mut image, render_1080p).unwrap(), scene);
+            assert_eq!(prepare(&mut image, (WIDTH, HEIGHT), render_1080p).unwrap(), scene);
             let mode = *field::<16>(&mut image, SDR_MODE).unwrap();
             assert_eq!(mode[..4], WIDTH.to_le_bytes());
             assert_eq!(mode[4..8], HEIGHT.to_le_bytes());
@@ -180,7 +212,7 @@ mod tests {
             let disp = i32::from_le_bytes(load[4..].try_into().unwrap());
             assert_eq!(UI_VIEWPORT_LOAD.wrapping_add(8).wrapping_add_signed(disp), SDR_MODE);
             // Patched once, the image is no longer the stock one: refused.
-            assert!(prepare(&mut image, render_1080p).is_err());
+            assert!(prepare(&mut image, (WIDTH, HEIGHT), render_1080p).is_err());
         }
     }
 
@@ -198,7 +230,7 @@ mod tests {
             for mode in [Mode::Dlaa, Mode::Quality, Mode::Balanced, Mode::Performance, Mode::UltraPerformance] {
                 let mut image = sixmoon_loader::prepare(&bytes).unwrap();
                 if native {
-                    prepare(&mut image, false).unwrap();
+                    prepare(&mut image, (WIDTH, HEIGHT), false).unwrap();
                 }
                 prepare_upscaler(&mut image, mode).unwrap();
                 assert_eq!(*field::<8>(&mut image, RENDERER_SELECTION).unwrap(), [0xb8, 7, 0, 0, 0, 0x90, 0x90, 0x90]);

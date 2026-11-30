@@ -156,3 +156,10 @@ pub use watch::{
     title_memory_reading, title_memory_remapped, title_memory_remapping, title_memory_splitting, title_memory_unmapping,
     title_memory_written, use_lazy_views, use_soft_views, writing as kernel_will_write,
 };
+
+/// A save queued by the F1 menu's IMPORTAR SAVE, put in before the title runs (`data`: the data
+/// folder); what happened, for the console.
+#[cfg(windows)]
+pub fn apply_pending_import(data: &std::path::Path) -> Option<String> {
+    host::saves::apply_pending_import(data)
+}

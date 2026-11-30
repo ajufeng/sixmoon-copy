@@ -4913,7 +4913,18 @@ impl State {
         let [viewport] = self.viewports.as_slice() else {
             return None;
         };
-        if (viewport.TopLeftX, viewport.TopLeftY, viewport.Width, viewport.Height) != (0.0, 0.0, 2560.0, 1440.0) {
+        // (The output's size: 2560x1440, or a smaller one from the F1 menu.)
+        static OUTPUT: std::sync::OnceLock<(f32, f32)> = std::sync::OnceLock::new();
+        let (ow, oh) = *OUTPUT.get_or_init(|| {
+            std::env::var("SIXMOON_DISPLAY_MODE")
+                .ok()
+                .and_then(|v| {
+                    let (w, h) = v.split_once('x')?;
+                    Some((w.trim().parse().ok()?, h.trim().parse().ok()?))
+                })
+                .unwrap_or((2560.0, 1440.0))
+        });
+        if (viewport.TopLeftX, viewport.TopLeftY, viewport.Width, viewport.Height) != (0.0, 0.0, ow, oh) {
             return None;
         }
         let pipeline = crate::pipeline::host_pipeline(self.pipeline as This)?;

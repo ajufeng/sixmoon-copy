@@ -120,6 +120,13 @@ fn folder() -> Option<std::path::PathBuf> {
     let log = std::path::PathBuf::from(std::env::var_os("SIXMOON_LOG_FILE")?);
     let dir = log.parent()?.join("marks");
     std::fs::create_dir_all(&dir).ok()?;
+    // The newest 40 pictures (and captures) kept: on for every player, a mark is 15 MB.
+    let mut all: Vec<_> = std::fs::read_dir(&dir).into_iter().flatten().flatten().collect();
+    all.sort_by_key(|e| e.metadata().and_then(|m| m.modified()).ok());
+    let excess = all.len().saturating_sub(40);
+    for gone in &all[..excess] {
+        let _ = std::fs::remove_file(gone.path());
+    }
     Some(dir)
 }
 

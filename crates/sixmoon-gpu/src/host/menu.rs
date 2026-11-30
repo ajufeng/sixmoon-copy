@@ -124,10 +124,15 @@ struct Texts {
     dlss_unavailable: L3,
     /// Said when one of them is changed there.
     dlss_nvidia_only: L3,
-    actions: [L3; 6],
-    about_actions: [L3; 6],
+    actions: [L3; 8],
+    about_actions: [L3; 8],
     /// Said after the first Enter on "close the game".
     confirm_quit: L3,
+    confirm_import: L3,
+    exported: L3,
+    import_queued: L3,
+    no_import: L3,
+    save_failed: L3,
     rec_title: L3,
     rec_found: L3,
     rec_cpu: L3,
@@ -186,6 +191,8 @@ const T: Texts = Texts {
         L3("PRÉ-TRADUZIR SHADERS (REINICIA O JOGO)", "PRELOAD SHADERS (RESTARTS THE GAME)", "PRETRADUCIR SHADERS (REINICIA EL JUEGO)"),
         L3("CONFIGURAÇÃO RECOMENDADA PARA ESTE PC", "RECOMMENDED SETTINGS FOR THIS PC", "AJUSTES RECOMENDADOS PARA ESTE PC"),
         L3("VOLTAR AOS PADRÕES", "RESET ALL TO PLAY DEFAULTS", "VOLVER A LOS VALORES PREDETERMINADOS"),
+        L3("EXPORTAR SAVE", "EXPORT SAVE", "EXPORTAR PARTIDA"),
+        L3("IMPORTAR SAVE (VALE NA PRÓXIMA VEZ)", "IMPORT SAVE (AT THE NEXT START)", "IMPORTAR PARTIDA (VALE LA PRÓXIMA VEZ)"),
         L3("FECHAR O JOGO", "QUIT THE GAME", "CERRAR EL JUEGO"),
         L3("FECHAR", "CLOSE", "CERRAR"),
     ],
@@ -194,10 +201,17 @@ const T: Texts = Texts {
         L3("Traduz todos os shaders antes e depois abre o jogo de novo. Demora (até uns 20 minutos) e tira os engasgos da primeira vez. Uma versão nova pode pedir de novo.", "Makes every shader ahead, then starts the game again. Takes a while (up to about 20 minutes) and removes the first run's stutter. A new build may need it again.", "Traduce todos los shaders antes y luego abre el juego de nuevo. Tarda (hasta unos 20 minutos) y quita los tirones de la primera vez. Una versión nueva puede pedirlo otra vez."),
         L3("Lê o processador, a memória e a placa de vídeo e mostra a configuração de melhor desempenho para eles (console, DLSS, geração de quadros, memória).", "Reads the processor, the memory and the graphics card and shows the best-performing settings for them (console, DLSS, frame generation, memory).", "Lee el procesador, la memoria y la tarjeta gráfica y muestra los ajustes de mejor rendimiento para ellos (consola, DLSS, generación de cuadros, memoria)."),
         L3("Apaga o arquivo de configuração: os padrões do launcher na próxima vez.", "Removes the settings file: the launcher's defaults at the next start.", "Borra el archivo de ajustes: los valores del launcher la próxima vez."),
+        L3("Copia o save do jogo para Documentos\\sixmoon saves (uma pasta com a data e a hora) e abre a pasta. Dá para guardar, mandar para outro PC ou importar depois.", "Copies the game's save to Documents\\sixmoon saves (a folder named with the date and time) and opens it. Keep it, take it to another PC or import it later.", "Copia la partida a Documentos\\sixmoon saves (una carpeta con la fecha y la hora) y la abre. Puedes guardarla, llevarla a otro PC o importarla después."),
+        L3("Usa o save mais novo de Documentos\\sixmoon saves (uma exportação ou uma pasta com 'saves' dentro, posta lá). Ele entra na próxima vez que o jogo abrir, antes de carregar; o save de agora é guardado antes, numa pasta 'antes-de-importar'.", "Takes the newest save in Documents\\sixmoon saves (an export, or a folder with 'saves' in it put there). It goes in at the next start, before the game loads; the current save is kept first, in an 'antes-de-importar' folder.", "Usa la partida más nueva de Documentos\\sixmoon saves (una exportación o una carpeta con 'saves' dentro). Entra la próxima vez que se abra el juego, antes de cargar; la partida actual se guarda antes, en una carpeta 'antes-de-importar'."),
         L3("Salva o que mudou aqui no F1 e fecha o jogo, como o X da janela: o jogo é avisado antes de fechar. O progresso é o que o jogo já salvou sozinho.", "Saves what changed here in F1 and quits the game, as the window's close button does: the game is told before it closes. Your progress is what the game saved by itself.", "Guarda lo que cambió aquí en F1 y cierra el juego, como la X de la ventana: el juego recibe el aviso antes de cerrarse. El progreso es lo que el juego ya guardó solo."),
         L3("Fecha este menu. F1 ou Esc também fecham.", "Closes this menu. F1 or Esc close it too.", "Cierra este menú. F1 o Esc también lo cierran."),
     ],
     confirm_quit: L3("Enter de novo: salva e fecha o jogo", "Enter again: save and quit the game", "Enter de nuevo: guarda y cierra el juego"),
+    confirm_import: L3("Clique ou Enter DE NOVO para confirmar: importar na próxima vez que o jogo abrir o save", "Click or Enter AGAIN to confirm: import at the next start the save", "Clic o Enter OTRA VEZ para confirmar: importar la próxima vez la partida"),
+    exported: L3("Save exportado (a pasta abriu atrás do jogo: Alt+Tab):", "Save exported (the folder opened behind the game: Alt+Tab):", "Partida exportada (la carpeta se abrió detrás del juego: Alt+Tab):"),
+    import_queued: L3("Pronto: o save entra quando o jogo abrir de novo (use FECHAR O JOGO e abra de novo)", "Done: the save goes in when the game starts again (use QUIT THE GAME and start it again)", "Listo: la partida entra cuando el juego se abra de nuevo (usa CERRAR EL JUEGO y ábrelo otra vez)"),
+    no_import: L3("Nenhum save em Documentos\\sixmoon saves para importar", "No save in Documents\\sixmoon saves to import", "Ninguna partida en Documentos\\sixmoon saves para importar"),
+    save_failed: L3("Não deu:", "Could not:", "No se pudo:"),
     rec_title: L3("CONFIGURAÇÃO RECOMENDADA", "RECOMMENDED SETTINGS", "AJUSTES RECOMENDADOS"),
     rec_found: L3("O QUE TEM NESTE PC", "WHAT THIS PC HAS", "LO QUE TIENE ESTE PC"),
     rec_cpu: L3("Processador", "Processor", "Procesador"),
@@ -229,8 +243,11 @@ const CONTROLS_TAB: usize = 3;
 const ACTIONS_TAB: usize = 5;
 /// The action that preloads shaders.
 const PRELOAD: usize = 1;
+/// The actions that copy the save out and back in.
+const EXPORT: usize = 4;
+const IMPORT: usize = 5;
 /// The action that quits the game.
-const QUIT: usize = 4;
+const QUIT: usize = 6;
 /// The setting that turns MFG Unlocker on.
 const MFG: &str = "SIXMOON_MFG_UNLOCKER";
 /// The last line of the box: where this build comes from.
@@ -274,7 +291,7 @@ const ITEMS: &[Item] = &[
     Item { var: "SIXMOON_MENU_CONSOLE", tab: 0, label: L3("Console", "Console", "Consola"), values: &[("series-x", same("Series X")), ("series-s", L3("Series S (mais rápido)", "Series S (faster)", "Series S (más rápido)"))], live: false,
         about: L3("O perfil de Xbox que o jogo vê. Series X: 1440p, tudo ligado. Series S: 720p interno, mais leve e mais borrado.", "The Xbox profile the game sees. Series X: 1440p, everything on. Series S: 720p inside, lighter and softer.", "El perfil de Xbox que ve el juego. Series X: 1440p, todo activado. Series S: 720p interno, más ligero y borroso.") },
     Item { var: "SIXMOON_MENU_RES", tab: 0, label: L3("Imagem no Series X", "Series X picture", "Imagen en Series X"), values: &[("1440", same("2560x1440")), ("1080to1440", L3("1080p para 1440p", "1080p to 1440p", "1080p a 1440p")), ("4k", same("3840x2160"))], live: false,
-        about: L3("Tamanho da cena. 1080p para 1440p: renderiza em 1080p e o jogo amplia. 3840x2160: a saída 4K original, pesada.", "The scene's size. 1080p to 1440p: rendered at 1080p and upscaled by the game. 3840x2160: the stock 4K output, heavy.", "Tamaño de la escena. 1080p a 1440p: se renderiza en 1080p y el juego amplía. 3840x2160: la salida 4K original, pesada.") },
+        about: L3("Tamanho da imagem. 1080p para 1440p: renderiza em 1080p e o jogo amplia. 3840x2160: a saída 4K original, pesada. Com DLSS ligado, quem decide o tamanho da cena é o modo do DLSS (Desempenho e Ultra desempenho deixam mais leve).", "The picture's size. 1080p to 1440p: rendered at 1080p and upscaled by the game. 3840x2160: the stock 4K output, heavy. With DLSS on, the DLSS mode sets the scene's size (Performance and Ultra performance are lighter).", "Tamaño de la imagen. 1080p a 1440p: se renderiza en 1080p y el juego amplía. 3840x2160: la salida 4K original, pesada. Con DLSS activado, el modo de DLSS decide el tamaño de la escena (Rendimiento y Ultra rendimiento son más ligeros).") },
     Item { var: "SIXMOON_DLSS_PRESET", tab: 0, label: L3("Modelo do DLSS", "DLSS model", "Modelo del DLSS"), values: &[("", L3("Padrão", "Default", "Predeterminado")), ("k", same("K")), ("j", same("J")), ("m", same("M")), ("l", same("L"))], live: false,
         about: L3("O 'cérebro' que o DLSS usa para montar a imagem. Padrão: a NVIDIA escolhe. K: equilibrado, bom em qualquer RTX. M: mais nítido, feito para o DLSS em Desempenho, melhor em RTX 40 e 50. L: o mais forte, feito para o Ultra desempenho, melhor em RTX 50 (pesa um pouco mais). J: parecido com o K, mais macio. Imagem estranha? Volte ao Padrão.", "The 'brain' DLSS builds the picture with. Default: NVIDIA picks. K: balanced, fine on any RTX. M: sharper, made for DLSS on Performance, best on RTX 40 and 50. L: the strongest, made for Ultra performance, best on RTX 50 (a little heavier). J: like K, softer. Odd picture? Go back to Default.", "El 'cerebro' que usa el DLSS para armar la imagen. Predeterminado: NVIDIA elige. K: equilibrado, bueno en cualquier RTX. M: más nítido, hecho para el DLSS en Rendimiento, mejor en RTX 40 y 50. L: el más fuerte, hecho para Ultra rendimiento, mejor en RTX 50 (pesa un poco más). J: parecido al K, más suave. ¿Imagen rara? Vuelve al Predeterminado.") },
     // ---- Luz ----
@@ -1536,7 +1553,8 @@ impl Menu {
         // Only an Enter right after the first one starts a preload.
         let confirmed = self.note == T.confirm_preload.get(lang());
         let quit_confirmed = self.note == T.confirm_quit.get(lang());
-        if confirmed || quit_confirmed {
+        let import_confirmed = self.note.starts_with(T.confirm_import.get(lang()));
+        if confirmed || quit_confirmed || import_confirmed {
             self.note.clear();
         }
         match row {
@@ -1558,6 +1576,26 @@ impl Menu {
                 }
                 2 => self.show_recommend(),
                 3 => self.reset(),
+                EXPORT => {
+                    self.note = match super::saves::export() {
+                        Ok(to) => format!("{} {}", T.exported.get(lang()), to.display()),
+                        Err(e) => format!("{} {e}", T.save_failed.get(lang())),
+                    }
+                }
+                IMPORT => {
+                    self.note = match super::saves::newest() {
+                        None => T.no_import.get(lang()).to_owned(),
+                        Some(from) if !import_confirmed => format!(
+                            "{} {}",
+                            T.confirm_import.get(lang()),
+                            from.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned())
+                        ),
+                        Some(from) => match super::saves::queue_import(&from) {
+                            Ok(()) => T.import_queued.get(lang()).to_owned(),
+                            Err(e) => format!("{} {e}", T.save_failed.get(lang())),
+                        },
+                    }
+                }
                 QUIT if !quit_confirmed => self.note = T.confirm_quit.get(lang()).to_owned(),
                 QUIT => self.quit(),
                 _ => crate::SETTINGS_MENU_OPEN.store(false, Ordering::Relaxed),
