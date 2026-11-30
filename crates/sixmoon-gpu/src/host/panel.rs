@@ -705,9 +705,11 @@ const FIRST_START: [&str; 2] = [
 
 /// Whether this is the first start of this build here: its mark
 /// (`%LOCALAPPDATA%\sixmoon\advisor-shown\<build>`) is written now, so the next start is not.
-/// `SIXMOON_ADVISOR_FIRST=0`: never shown by itself.
+/// Only with `SIXMOON_ADVISOR_FIRST=1`: sixmoon's own notices are the menu's (in its style and
+/// language), and this box, in English, came up over the game's first screens by itself.
+/// F2 and F1's WHAT LIMITS FPS still show it.
 fn first_start_of_build() -> bool {
-    if std::env::var_os("SIXMOON_ADVISOR_FIRST").is_some_and(|v| v == "0") {
+    if std::env::var_os("SIXMOON_ADVISOR_FIRST").is_none_or(|v| v != "1") {
         return false;
     }
     let Some(home) = std::env::var_os("LOCALAPPDATA") else { return false };
