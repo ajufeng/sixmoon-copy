@@ -28,8 +28,12 @@ NEW IN 1.0
   windows".
 - Controls redone after the game's own controller screens, and the key screen
   back in F1, with a mouse sensitivity slider.
-- The game's own ray tracing now runs, but it is EXPERIMENTAL: it costs a lot
-  of frame rate. It is off by default (F1, LIGHT, or the launcher's Settings).
+- NATIVE RAY TRACING ENABLED: the game's own ray tracing now really runs on the
+  PC's card and lights the scene. It is EXPERIMENTAL: it costs a lot of frame
+  rate, so it is off by default (F1, LIGHT, "Native ray tracing", or the
+  launcher's Settings).
+- sixmoon's own addition: with ray tracing off, sixmoon's light estimate stands
+  in for it for next to nothing.
 - Many shader translator errors fixed (0 errors in the 32-lane tests), plus
   VIctory-NVIDIA's improvements.
 - On Linux (Wine/Proton) the launcher warns that it may not work.

@@ -430,8 +430,8 @@
     },
     {
       "id": "bvh_builder",
-      "label": "Light: Ray tracing (slow, broken)",
-      "help": "The game's own ray tracing. Today: very slow, with a broken picture. Leave it off.",
+      "label": "Light: Native ray tracing (experimental)",
+      "help": "The game's own ray tracing, really running on your card. Experimental: it costs a lot of fps and the light lags behind fast camera turns. Off = sixmoon's light estimate.",
       "choices": [
         {
           "label": "Off",
