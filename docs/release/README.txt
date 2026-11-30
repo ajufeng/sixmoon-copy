@@ -35,8 +35,7 @@ NEW IN 1.0
   frame rate, so it is off by default (F1, LIGHT, "Full ray tracing", or the
   launcher's Settings). Without it, sixmoon's light estimate fills in the light
   for next to nothing.
-- Many shader translator errors fixed (0 errors in the 32-lane tests), plus
-  VIctory-NVIDIA's improvements.
+- Many shader translator errors fixed (0 errors in the 32-lane tests).
 - On Linux (Wine/Proton) the launcher warns that it may not work.
 
 WHAT YOU NEED

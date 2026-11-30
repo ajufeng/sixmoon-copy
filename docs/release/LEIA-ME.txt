@@ -38,7 +38,7 @@ O QUE HÁ DE NOVO NA 1.0
   ou o launcher, Configurações). Sem ele, a luz estimada do sixmoon completa a
   iluminação quase sem custo.
 - Tradutor de shaders com muitos erros corrigidos (0 erros nos testes de 32
-  lanes), mais as melhorias do VIctory-NVIDIA.
+  lanes).
 - No Linux (Wine/Proton) o launcher avisa que pode não funcionar.
 
 O QUE PRECISA
