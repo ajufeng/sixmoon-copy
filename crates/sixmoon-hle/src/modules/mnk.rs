@@ -26,7 +26,15 @@ const BUTTONS: &[(&str, u32)] = &[
     ("DpadLeft", LEFT),
     ("DpadRight", RIGHT),
 ];
-const AXES: [&str; 6] = ["LT", "RT", "MoveLeft", "MoveRight", "MoveDown", "MoveUp"];
+const AXES: [&str; 10] = [
+    "LT", "RT", "MoveLeft", "MoveRight", "MoveDown", "MoveUp",
+    // The right stick from keys: the camera turned without the mouse (and beside it).
+    "LookLeft", "LookRight", "LookDown", "LookUp",
+];
+/// The camera's keys that `bindings.ini` does not name (a file written before they existed, or
+/// one where F1 or the launcher wrote only some): I, K, J and L, as the camera's keys of PC
+/// action games, each only where no other line of the file uses it.
+const LOOK_DEFAULTS: [(usize, u8); 4] = [(6, b'J'), (7, b'L'), (8, b'K'), (9, b'I')];
 
 /// The mouse wheel as two pseudo virtual keys. Real keyboards have no VK 0x0E or 0x0F (both
 /// unassigned, above the mouse buttons 0x01-0x06), so they cannot collide with a key.
@@ -113,7 +121,7 @@ pub(crate) fn wheel_scroll(hwnd: HWND, delta: i32) {
 
 struct Bindings {
     buttons: Vec<(u8, u32)>,
-    axes: [Vec<u8>; 6],
+    axes: [Vec<u8>; 10],
     sensitivity: f32,
 }
 
@@ -157,6 +165,7 @@ fn parse(file: &str) -> Result<Bindings, String> {
         axes: Default::default(),
         sensitivity: 0.045,
     };
+    let mut named = [false; 10];
     for (i, line) in file.lines().enumerate() {
         let line = line.split('#').next().unwrap_or("").trim();
         if line.is_empty() {
@@ -188,10 +197,22 @@ fn parse(file: &str) -> Result<Bindings, String> {
                 .iter()
                 .position(|s| s.eq_ignore_ascii_case(out))
                 .ok_or_else(err)?;
+            named[index] = true;
             b.axes[index].extend(keys);
         }
     }
+    for (axis, vk) in LOOK_DEFAULTS {
+        let used = b.buttons.iter().any(|(k, _)| *k == vk) || b.axes.iter().any(|keys| keys.contains(&vk));
+        if !named[axis] && !used {
+            b.axes[axis].push(vk);
+        }
+    }
     Ok(b)
+}
+
+/// The right stick that the camera's keys push: full over, both ways at once cancelling.
+fn look_keys(axes: &[f32; 10]) -> [f32; 2] {
+    [axes[7] - axes[6], axes[9] - axes[8]]
 }
 
 fn load() -> Option<Bindings> {
@@ -392,8 +413,9 @@ pub(super) fn sample() -> Option<PadState> {
         right_trigger: axes[1],
         left_x: axes[3] - axes[2],
         left_y: axes[5] - axes[4],
-        right_x: m.stick[0],
-        right_y: m.stick[1],
+        // The mouse and the camera's keys together, as far as a stick goes.
+        right_x: (m.stick[0] + look_keys(&axes)[0]).clamp(-1.0, 1.0),
+        right_y: (m.stick[1] + look_keys(&axes)[1]).clamp(-1.0, 1.0),
     })
 }
 
@@ -433,8 +455,9 @@ pub(super) fn keys_only() -> Option<PadState> {
         right_trigger: axes[1],
         left_x: axes[3] - axes[2],
         left_y: axes[5] - axes[4],
-        right_x: 0.0,
-        right_y: 0.0,
+        // The camera's keys (the native mouse camera turns it by the mouse besides).
+        right_x: look_keys(&axes)[0],
+        right_y: look_keys(&axes)[1],
     })
 }
 
@@ -466,6 +489,26 @@ mod tests {
         assert_eq!(b.axes[0], [2]);
         assert!(b.buttons.contains(&(b'F', Y)));
         assert!(parse("RT=NotAKey").is_err());
+        // The camera's keys: I up, K down, J left, L right.
+        assert_eq!((&b.axes[6], &b.axes[7], &b.axes[8], &b.axes[9]), (&vec![b'J'], &vec![b'L'], &vec![b'K'], &vec![b'I']));
+    }
+
+    #[test]
+    fn camera_keys_come_to_files_without_them() {
+        // A file from before the camera's keys: I, J, K and L, unless another line has the key.
+        let old = parse("MoveUp = W
+A = Space
+Y = I").unwrap();
+        assert_eq!(old.axes[9], Vec::<u8>::new(), "I is Y's here");
+        assert_eq!((&old.axes[6], &old.axes[7], &old.axes[8]), (&vec![b'J'], &vec![b'L'], &vec![b'K']));
+        // A file that names one of them keeps its own, and the others still come.
+        let own = parse("LookUp = Up").unwrap();
+        assert_eq!(own.axes[9], vec![38]);
+        assert_eq!((&own.axes[6], &own.axes[7], &own.axes[8]), (&vec![b'J'], &vec![b'L'], &vec![b'K']));
+        let mut axes = [0.0; 10];
+        axes[7] = 1.0;
+        axes[9] = 1.0;
+        assert_eq!(look_keys(&axes), [1.0, 1.0]);
     }
 
     /// A file that did not read at the start is read again once KEY BINDINGS wrote it, not

@@ -15,6 +15,27 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// `Cargo.lock` with this workspace's own packages (`sixmoon*`, `xtask`) at version 1.0.0
+/// whatever theirs is: a release that only raised the version (1.0.0 to 1.0.1, 2026-11-30)
+/// changes no translation, and the players' shader caches stay. (1.0.0 is what they were at
+/// when this was written, so the fingerprint of 1.0.0 is the one it had before.)
+fn same_own_versions(lock: &[u8]) -> Vec<u8> {
+    let text = String::from_utf8_lossy(lock);
+    let mut out = String::with_capacity(text.len());
+    let mut own = false;
+    for line in text.split_inclusive('\n') {
+        if let Some(name) = line.strip_prefix("name = \"") {
+            own = name.starts_with("sixmoon") || name.starts_with("xtask\"");
+        } else if own && line.starts_with("version = \"") {
+            own = false;
+            out.push_str("version = \"1.0.0\"\n");
+            continue;
+        }
+        out.push_str(line);
+    }
+    out.into_bytes()
+}
+
 fn main() {
     let here = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap_or_default());
     let crates = here.join("..");
@@ -35,7 +56,10 @@ fn main() {
         println!("cargo:rerun-if-changed={}", path.display());
         // Names and line endings as they are in every checkout.
         let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
-        let bytes: Vec<u8> = std::fs::read(path).unwrap_or_default().into_iter().filter(|&b| b != 13).collect();
+        let mut bytes: Vec<u8> = std::fs::read(path).unwrap_or_default().into_iter().filter(|&b| b != 13).collect();
+        if name == "Cargo.lock" {
+            bytes = same_own_versions(&bytes);
+        }
         hash.update(name.as_bytes());
         hash.update(&(bytes.len() as u64).to_le_bytes());
         hash.update(&bytes);

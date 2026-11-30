@@ -123,6 +123,9 @@ $script:Words = @{
     Wine          = @('Você está no Linux (Wine/Proton). O sixmoon é feito para Windows e pode não funcionar aqui.', 'You are on Linux (Wine/Proton). sixmoon is made for Windows and may not work here.', 'Estás en Linux (Wine/Proton). sixmoon está hecho para Windows y puede no funcionar aquí.')
     Update        = @('Versão nova disponível: {0}', 'New version available: {0}', 'Nueva versión disponible: {0}')
     Download      = @('Baixar', 'Download', 'Descargar')
+    UpdateNow     = @('Atualizar agora', 'Update now', 'Actualizar ahora')
+    UpdateText    = @('O sixmoon fecha, baixa a versão nova do GitHub, troca o programa e abre de novo. Saves, configurações e teclas ficam como estão.', 'sixmoon closes, downloads the new version from GitHub, replaces the program and opens again. Saves, settings and keys stay as they are.', 'sixmoon se cierra, descarga la versión nueva de GitHub, cambia el programa y se abre de nuevo. Las partidas, los ajustes y las teclas quedan como están.')
+    WhatsNew      = @('Ver novidades', 'See what is new', 'Ver novedades')
     Restore       = @('Voltar aos padrões', 'Reset to defaults', 'Volver a los predeterminados')
     RestoreAsk    = @('Apagar todas as configurações e voltar aos padrões?', 'Erase every setting and go back to the defaults?', '¿Borrar todos los ajustes y volver a los predeterminados?')
     ApplyRec      = @('Aplicar recomendado', 'Apply recommended', 'Aplicar recomendado')
@@ -450,6 +453,15 @@ function Invoke-Play {
     $Win.WindowState = 'Minimized'
 }
 
+# The update: `sixmoon update` starts the updater on its own, and this window closes so that it
+# can replace the program (it waits for every sixmoon.exe of the folder to end).
+function Invoke-Update {
+    if ($script:Running -or (Test-GameRunning)) { Show-Toast (Tx 'CloseGame'); return }
+    $code = @('pt-BR', 'en', 'es')[$Lang]
+    Start-Process -FilePath $Exe -ArgumentList 'update', '--lang', $code -WindowStyle Hidden
+    $Win.Close()
+}
+
 function Invoke-Preload { if (-not $script:Running) { Start-Sixmoon @('play', '--preload', '--preload-only') 'preload' } }
 
 function Set-Recommended {
@@ -550,8 +562,13 @@ function Show-Home {
     }
     if ($script:Update) {
         $c = New-Card '#F472B6'
-        $c.Child.Children.Add((New-Text ((Tx 'Update') -f $script:Update) 15 'SemiBold')) | Out-Null
-        $r = New-Row; $r.Children.Add((New-Button (Tx 'Download') { Open-Url "$($Data.repo)/releases/latest" })) | Out-Null
+        $c.Child.Children.Add((New-Text ((Tx 'Update') -f $script:Update) 17 'SemiBold' '#F9A8D4')) | Out-Null
+        $c.Child.Children.Add((New-Dim (Tx 'UpdateText'))) | Out-Null
+        $r = New-Row
+        $up = New-Button (Tx 'UpdateNow') { Invoke-Update }
+        $up.IsEnabled = -not $script:Running
+        $r.Children.Add($up) | Out-Null
+        $r.Children.Add((New-Button (Tx 'WhatsNew') { Open-Url "$($Data.repo)/releases/latest" })) | Out-Null
         $c.Child.Children.Add($r) | Out-Null
         $Page.Children.Add($c) | Out-Null
     }

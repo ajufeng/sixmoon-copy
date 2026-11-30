@@ -4,7 +4,7 @@
 
 On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
 
-**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens.
+**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L).
 
 ## What you need
 
@@ -30,7 +30,7 @@ sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launche
 
 | Page | What is there |
 |---|---|
-| Home | Play, the recommended settings, your copy of the game (verified or not), preloading the shaders, installing, a notice when a new version is out |
+| Home | Play, the recommended settings, your copy of the game (verified or not), preloading the shaders, installing, and a new version: "Update now" downloads it from GitHub, checks it and replaces the program (saves, settings and keys stay) |
 | Settings | every setting of the F1 menu, with what each one does |
 | Controls | mouse and keyboard on or off, the mouse sensitivity, and every key (click it, press the new key or mouse button) |
 | Saves | a backup of the save now, a backup before every start (the last 10 are kept), and putting a backup back (the current save is backed up first) |
@@ -70,6 +70,7 @@ The game only understands a pad. With **Mouse and keyboard** on, sixmoon turns t
 |---|---|---|
 | W A S D | move; in a car: throttle, brake/reverse, steer | left stick |
 | Mouse | turn the camera (1:1, sensitivity in Controls) | right stick |
+| I K J L | turn the camera up, down, left, right without the mouse | right stick |
 | Left button | fire · throttle | RT |
 | Right button | aim / interact · brake | LT |
 | Shift | sprint · horn/nitro · landing gear · swim faster | L3 |
@@ -126,7 +127,7 @@ cargo test --workspace --locked
 cargo xtask policy                              # nothing of the game in the tree
 ```
 
-The command line is still there for scripts: `sixmoon play [game_scarlett_master.exe]`, `sixmoon play --preload-only`, `sixmoon get-dlss`, `sixmoon get-fsr`, `sixmoon get-d3d12`, `sixmoon install --desktop`, `sixmoon uninstall`, and `sixmoon --help` for the rest.
+The command line is still there for scripts: `sixmoon play [game_scarlett_master.exe]`, `sixmoon play --preload-only`, `sixmoon get-dlss`, `sixmoon get-fsr`, `sixmoon get-d3d12`, `sixmoon install --desktop`, `sixmoon uninstall`, `sixmoon update`, and `sixmoon --help` for the rest.
 
 ## Origin and license
 

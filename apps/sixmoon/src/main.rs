@@ -503,6 +503,15 @@ enum Command {
         #[arg(long)]
         quiet: bool,
     },
+    /// Update sixmoon to the newest release on its GitHub page (the launcher's "Update now"):
+    /// once sixmoon has closed, its zip is downloaded, checked and unpacked over this program's
+    /// folder, and the launcher starts again. Saves, settings and keys are not touched.
+    #[cfg(windows)]
+    Update {
+        /// The language of the updater's window: pt-BR, en or es.
+        #[arg(long, default_value = "en")]
+        lang: String,
+    },
     /// Fetch NVIDIA's DLSS and frame generation files from NVIDIA's GitHub
     /// (about 70 MB) to where `play` looks for them.
     #[cfg(windows)]
@@ -656,6 +665,7 @@ fn main() -> Result<()> {
             return done;
         }
         Command::Uninstall { quiet } => return launcher::uninstall(*quiet),
+        Command::Update { lang } => return launcher::update(lang),
         _ => {}
     }
     // Play puts its settings into the environment and names its log file
@@ -709,7 +719,7 @@ fn main() -> Result<()> {
     match cli.command {
         // (answered above)
         #[cfg(windows)]
-        Command::Launcher | Command::LauncherData | Command::Install { .. } | Command::Uninstall { .. } => Ok(()),
+        Command::Launcher | Command::LauncherData | Command::Install { .. } | Command::Uninstall { .. } | Command::Update { .. } => Ok(()),
         Command::Inspect {
             file,
             imports,

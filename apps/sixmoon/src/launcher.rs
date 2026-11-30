@@ -21,6 +21,10 @@ use anyhow::{Context, Result};
 
 /// `scripts\launcher.ps1`.
 const SCRIPT: &str = include_str!("../../../scripts/launcher.ps1");
+/// `scripts\update.ps1`: the updater `sixmoon update` starts.
+const UPDATER: &str = include_str!("../../../scripts/update.ps1");
+/// The project's GitHub repository, for the updater.
+const REPO_NAME: &str = "srmooon/sixmoon";
 /// The launcher's pictures: sixmoon's own art (`assets\launcher`).
 const PICTURES: [(&str, &[u8]); 3] = [
     ("icon.png", include_bytes!("../../../assets/launcher/icon.png")),
@@ -242,6 +246,42 @@ pub(crate) fn open() -> Result<()> {
     if !status.success() {
         message("sixmoon", &format!("The launcher's window closed with an error ({status}). sixmoon play starts the game without it."));
     }
+    Ok(())
+}
+
+/// `sixmoon update`: starts the updater (`scripts\update.ps1`) on its own and returns, so this
+/// program (and the launcher that asked) can close before the updater replaces it. The updater
+/// waits for every sixmoon.exe of this folder to end, downloads the newest release's zip from
+/// the project's GitHub page, checks it against what GitHub lists, unpacks it over this folder
+/// and starts the launcher again.
+pub(crate) fn update(lang: &str) -> Result<()> {
+    hide_own_console(true);
+    let program = std::env::current_exe().context("this program's own path")?;
+    let dir = home().context("no %LOCALAPPDATA%")?.join("launcher");
+    std::fs::create_dir_all(&dir).with_context(|| format!("creating {}", dir.display()))?;
+    let script = dir.join("update.ps1");
+    let text = if UPDATER.starts_with('\u{feff}') { UPDATER.to_owned() } else { format!("\u{feff}{UPDATER}") };
+    std::fs::write(&script, text).with_context(|| format!("writing {}", script.display()))?;
+    use std::os::windows::process::CommandExt;
+    // In a process group of its own and out of this program's job where Windows lets it (a
+    // launcher that started us may end its job, and the updater with it, when we close);
+    // otherwise in it. (Detached from any console, Windows PowerShell ended before its first
+    // line: the console it gets is a hidden one, as the launcher's.)
+    const NEW_GROUP: u32 = 0x0000_0200;
+    const BREAKAWAY: u32 = 0x0100_0000;
+    let start = |flags: u32| {
+        std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-File"])
+            .arg(&script)
+            .arg("-Exe")
+            .arg(&program)
+            .args(["-Lang", lang, "-Repo", REPO_NAME])
+            .creation_flags(flags)
+            .spawn()
+    };
+    start(NEW_GROUP | BREAKAWAY | CREATE_NO_WINDOW)
+        .or_else(|_| start(NEW_GROUP | CREATE_NO_WINDOW))
+        .context("starting the updater")?;
     Ok(())
 }
 

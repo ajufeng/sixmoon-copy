@@ -2839,7 +2839,12 @@ void main() {
     /// `SIXMOON_SCRATCH_SHARED=1` (`card_steps` zero-wait GPU handoff) against
     /// `SIXMOON_SCRATCH_SHARED=0` (upload `scratch`, forcing a flight settle)
     /// under `SIXMOON_RELAY=2 SIXMOON_CARD_STEPS=2`.
+    ///
+    /// A measurement on the card: how many fills and refusals a round makes depends on how fast
+    /// the card finishes the flights, and with the rest of the suite beside it on an RTX 5090 it
+    /// failed one full run in three (2026-11-30), so it runs when asked for.
     #[test]
+    #[ignore = "a measurement on the card, timing-dependent: run alone with --ignored"]
     fn shared_scratch_eliminates_flight_settle_end_to_end() {
         use windows_sys::Win32::System::Memory::{MEM_COMMIT, MEM_RESERVE, PAGE_READWRITE, VirtualAlloc};
         const ENV_MODE: &str = "SIXMOON_SCRATCH_E2E_CHILD";
@@ -2853,6 +2858,7 @@ void main() {
                     .args([
                         "--exact",
                         "host::card_steps::tests::shared_scratch_eliminates_flight_settle_end_to_end",
+                        "--ignored",
                         "--nocapture",
                     ])
                     .env(ENV_MODE, mode)

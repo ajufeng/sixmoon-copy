@@ -803,12 +803,13 @@ const fn bind(action: usize, pt: &'static str, en: &'static str, es: &'static st
 
 /// The pad's buttons as `bindings.ini` names them (the mouse and keyboard of
 /// `sixmoon-hle`'s `gameinput::mnk`), and the key each has first by default.
-const ACTIONS: [(&str, u8); 20] = [
+const ACTIONS: [(&str, u8); 24] = [
     ("Menu", 0x1B), ("View", b'M'), ("A", 0x20), ("B", b'C'), ("X", b'R'), ("Y", b'F'),
     ("DpadUp", 0x26), ("DpadDown", 0x28), ("DpadLeft", 0x25), ("DpadRight", 0x27),
     ("LB", 0x09), ("RB", b'Q'), ("LS", 0x10), ("RS", 0x04),
     ("LT", 0x02), ("RT", 0x01),
     ("MoveLeft", b'A'), ("MoveRight", b'D'), ("MoveUp", b'W'), ("MoveDown", b'S'),
+    ("LookUp", b'I'), ("LookDown", b'K'), ("LookLeft", b'J'), ("LookRight", b'L'),
 ];
 
 /// `bindings.ini`: the file `SIXMOON_MNK_BINDINGS` names (`sixmoon play` and the launcher
@@ -925,6 +926,10 @@ const CONTROLS: &[(L3, &[Key])] = &[
     ]),
     (L3("CÂMERA E ARMA", "CAMERA AND WEAPON", "CÁMARA Y ARMA"), &[
         key("MOUSE", "Girar a câmera (mouse 1 para 1; sensibilidade acima)", "Turn the camera (1:1 mouse; sensitivity above)", "Girar la cámara (ratón 1:1; sensibilidad arriba)"),
+        bind(20, "Câmera para cima, sem o mouse (analógico direito)", "Camera up, without the mouse (right stick)", "Cámara arriba, sin el ratón (stick derecho)"),
+        bind(21, "Câmera para baixo", "Camera down", "Cámara abajo"),
+        bind(22, "Câmera para a esquerda", "Camera left", "Cámara a la izquierda"),
+        bind(23, "Câmera para a direita", "Camera right", "Cámara a la derecha"),
         bind(15, "Atirar · acelerar (RT)", "Fire · throttle (RT)", "Disparar · acelerar (RT)"),
         bind(14, "Mirar/interagir · frear (LT)", "Aim/interact · brake (LT)", "Apuntar/interactuar · frenar (LT)"),
         bind(10, "Sacar/guardar arma · inventário (LB)", "Draw/holster · inventory (LB)", "Sacar/guardar arma · inventario (LB)"),

@@ -1,9 +1,20 @@
-sixmoon 1.0 (do srmoon)
-=======================
+sixmoon 1.0.1 (do srmoon)
+=========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.0.1
+- ATUALIZAÇÃO PELO LAUNCHER: quando sai versão nova, o launcher avisa e o
+  botão ATUALIZAR AGORA baixa do GitHub, confere e troca o programa sozinho.
+  Saves, configurações e teclas ficam como estão. (Quem está na 1.0 baixa a
+  1.0.1 uma vez à mão; daqui pra frente é pelo botão.)
+- CÂMERA PELO TECLADO: I, K, J e L giram a câmera (como o analógico direito),
+  junto com o mouse. Dá para trocar no launcher ou no F1, CONTROLES.
+- O launcher acha o jogo escolhido em "Sua cópia do jogo" (antes não achava).
+- A caixa em inglês de fps não aparece mais sozinha no começo (F2 mostra).
+- Os shaders pré-traduzidos da 1.0 continuam valendo.
 
 O QUE HÁ DE NOVO NA 1.0
 - LAUNCHER: dois cliques no sixmoon.exe abrem uma janela própria, em português,

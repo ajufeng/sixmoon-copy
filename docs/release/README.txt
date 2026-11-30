@@ -1,8 +1,20 @@
-sixmoon 1.0 (by srmoon)
-=======================
+sixmoon 1.0.1 (by srmoon)
+=========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.0.1
+- UPDATES FROM THE LAUNCHER: when a new version is out, the launcher says so,
+  and UPDATE NOW downloads it from GitHub, checks it and replaces the program
+  by itself. Saves, settings and keys stay as they are. (On 1.0, download
+  1.0.1 by hand once; from then on it is the button.)
+- CAMERA FROM THE KEYBOARD: I, K, J and L turn the camera (as the right stick),
+  together with the mouse. They can be changed in the launcher or in F1,
+  CONTROLS.
+- The launcher finds the game picked under "Your copy of the game" (it did not).
+- The English fps box no longer comes up by itself at the start (F2 shows it).
+- The shaders preloaded with 1.0 stay good.
 
 NEW IN 1.0
 - LAUNCHER: a double click on sixmoon.exe opens a window of its own, in
