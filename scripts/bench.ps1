@@ -173,7 +173,7 @@ $fields = 'fps', 'ms', 'prep', 'copyms', 'texms', 'gpu', 'back', 'draws', 'dropp
 $lineRe = [regex]('^(?<ts>\S+Z)\s+INFO sixmoon_gpu::host: (?<fps>[\d.]+) fps, (?<ms>[\d.]+) ms/frame ' +
     '\((?<prep>[\d.]+) preparing: copies (?<copyms>[\d.]+) ms [\d.]+ MB, textures (?<texms>[\d.]+) ms [\d.]+ MB; ' +
     '(?<gpu>[\d.]+) on the GPU; (?<back>[\d.]+) copying back [\d.]+ MB\), (?<draws>\d+) draws/frame, ' +
-    'dropped (?<dropped>\d+) without a host pipeline \((?<making>\d+) being made\)')
+    'dropped (?<dropped>\d+) (?:without a host pipeline|draws or dispatches) \((?<making>\d+) being made\)')
 $worldDraws = 500
 # The frame log's line of every frame's length (diagnostics builds).
 # (host.rs `FrameTimes::line`: every 5 s, lengths in tenths of a millisecond.)
@@ -557,6 +557,21 @@ $runData = Join-Path $Out 'data'
 $keys = Join-Path $Out 'keys.txt'
 # Logs go to stderr; stdout has the loader's few plain lines.
 $log = Join-Path $Out 'sixmoon.log'
+# `play` writes the game's lines into a file of its own (%LOCALAPPDATA%\sixmoon\logs, named on
+# its stdout as "Log: <path>") and only errors to stderr: the run reads that file, and copies
+# it here at the end. (Read from stderr alone, the world was never seen and A was pressed
+# until the boot timeout.)
+$errors = Join-Path $Out 'sixmoon.err.txt'
+$playLog = $null
+function Get-PlayLog {
+    if ($script:playLog) { return $script:playLog }
+    if (-not (Test-Path -LiteralPath $stdout)) { return $null }
+    $stream = [System.IO.File]::Open($stdout, 'Open', 'Read', 'ReadWrite')
+    try { $text = (New-Object System.IO.StreamReader($stream)).ReadToEnd() } finally { $stream.Dispose() }
+    $m = [regex]::Match($text, '(?m)^Log: (.+?)\s*$')
+    if ($m.Success -and (Test-Path -LiteralPath $m.Groups[1].Value)) { $script:playLog = $m.Groups[1].Value }
+    return $script:playLog
+}
 $stdout = Join-Path $Out 'sixmoon.out.txt'
 $stdin = Join-Path $Out 'stdin.txt'
 New-Item -ItemType Directory -Force -Path $frames | Out-Null
@@ -793,8 +808,10 @@ $offset = 0
 $pending = ''
 $worldAt = $null
 function Watch-Log {
-    if ($script:worldAt -or -not (Test-Path -LiteralPath $log)) { return }
-    $stream = [System.IO.File]::Open($log, 'Open', 'Read', 'ReadWrite')
+    $source = Get-PlayLog
+    if (-not $source) { $source = $log }
+    if ($script:worldAt -or -not (Test-Path -LiteralPath $source)) { return }
+    $stream = [System.IO.File]::Open($source, 'Open', 'Read', 'ReadWrite')
     try {
         if ($stream.Length -le $script:offset) { return }
         [void]$stream.Seek($script:offset, 'Begin')
@@ -870,7 +887,7 @@ try {
     $launched = Get-Date
     # (Standard input from an empty file: `play` must not wait for an answer on a console.)
     $proc = Start-Process -FilePath $sixmoon -ArgumentList $playArgs -WorkingDirectory $root `
-        -RedirectStandardInput $stdin -RedirectStandardOutput $stdout -RedirectStandardError $log -PassThru -NoNewWindow
+        -RedirectStandardInput $stdin -RedirectStandardOutput $stdout -RedirectStandardError $errors -PassThru -NoNewWindow
     # Taking the handle now keeps the exit code readable after the process ends.
     $null = $proc.Handle
     $lastPress = 0
@@ -970,5 +987,12 @@ $facts = @{
     config          = $config
     effective       = $effective
     notes           = $menuNotes
+}
+# The game's own log, here, for the summary (and `-From`).
+$source = Get-PlayLog
+if ($source) {
+    Copy-Item -LiteralPath $source -Destination $log -Force
+} elseif (Test-Path -LiteralPath $errors) {
+    Copy-Item -LiteralPath $errors -Destination $log -Force
 }
 if (-not (Write-Summary $Out $facts)) { exit 1 }
