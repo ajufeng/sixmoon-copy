@@ -30,11 +30,13 @@ O QUE HÁ DE NOVO NA 1.0
   "Mostrar as janelas de comandos".
 - Controles refeitos a partir das telas de controle do próprio jogo, e a tela
   de teclas de volta no F1, com barra de sensibilidade do mouse.
-- RAY TRACING NATIVO HABILITADO: o ray tracing de verdade do próprio jogo agora
-  roda na placa do PC e ilumina a cena. É EXPERIMENTAL: custa muitos fps, então
-  vem desligado (F1, LUZ, "Ray tracing nativo", ou o launcher, Configurações).
-- Adicional do sixmoon: com o ray tracing desligado, a luz estimada do sixmoon
-  faz o papel dele quase sem custo.
+- RAY TRACING NATIVO: os programas de ray tracing do próprio jogo já rodam
+  nativos na placa do PC, traduzidos do console, sempre ligados.
+- RAY TRACING COMPLETO (EXPERIMENTAL): um adicional que ainda estamos
+  arrumando. Monta a cena para os raios a cada quadro, para eles iluminarem
+  tudo. Custa muitos fps, então vem desligado (F1, LUZ, "Ray tracing completo",
+  ou o launcher, Configurações). Sem ele, a luz estimada do sixmoon completa a
+  iluminação quase sem custo.
 - Tradutor de shaders com muitos erros corrigidos (0 erros nos testes de 32
   lanes), mais as melhorias do VIctory-NVIDIA.
 - No Linux (Wine/Proton) o launcher avisa que pode não funcionar.

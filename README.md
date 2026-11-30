@@ -4,7 +4,7 @@
 
 On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
 
-**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own, running on the PC's card), and the controls redone after the game's own controller screens.
+**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens.
 
 ## What you need
 
@@ -53,7 +53,7 @@ F1 opens and closes it in the game. **View + Menu** together on a pad open it to
 | Tab | What is there |
 |---|---|
 | PICTURE | DLSS, frame generation, frame rate cap, console (Series X or S), picture size, DLSS model |
-| LIGHT | sixmoon's light and reflection estimates, fog, native ray tracing (experimental), water light, passes that smear the picture |
+| LIGHT | sixmoon's light and reflection estimates, fog, full ray tracing (experimental), water light, passes that smear the picture |
 | SPEED | Save memory and the layer's performance switches |
 | CONTROLS | mouse and keyboard, the mouse sensitivity and every key (with mouse and keyboard on), button prompts, the vehicle camera |
 | SYSTEM | the game's and the menu's language, FPS in the corner, start notice, the F3 panel, full screen |
@@ -102,8 +102,8 @@ Measured on srmoon's PC (Ryzen 9 9950X3D, RTX 5090, 64 GB), in the city:
 
 - It starts, plays and saves. About 25 to 33 frames rendered a second, and 2x to 4x that with frame generation.
 - **The processor and the graphics card both hold it back.** The game waits for each frame to come back: the layer's work on the processor (copying and checking the game's memory), then the card's. Picture settings change the frame rate little.
-- **Native ray tracing is enabled.** The game's own ray tracing (its builder and its traversal, translated, with the console's one ray-tracing instruction emulated) now runs on the PC's card and lights the scene. It is marked experimental and off by default: it costs a lot of frame rate and its light lags behind fast camera turns.
-- **sixmoon's own addition:** with ray tracing off, an estimate of the indirect light and reflections stands in for it, for next to nothing.
+- **Native ray tracing:** the game's own ray-tracing programs run natively on the PC's card, translated from the console's (the console's one ray-tracing instruction is emulated), always on.
+- **Full ray tracing (experimental)** is an extra still being fixed: it also runs the game's builder, which builds the scene for the rays every frame, so the rays light everything. It costs a lot of frame rate and its light lags behind fast camera turns, so it is off by default. Without it, sixmoon's estimate of the indirect light and reflections fills in, for next to nothing.
 - The shader translator matches the console's results in every wave32 test program of its differential fuzzer; a few wave64 cases are still open.
 - The first time each effect shows, it stutters unless the shaders were preloaded.
 
