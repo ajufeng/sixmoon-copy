@@ -485,6 +485,10 @@ pub fn translate(container: &[u8]) -> Result<HostShader, ShaderError> {
 
 fn translate_plain(container: &[u8]) -> Result<HostShader, ShaderError> {
     let c = Container::parse(container)?;
+    lower::set_scrub(scrubbed(&c.digest));
+    if std::env::var_os("SIXMOON_WAVE_WHY").is_some() {
+        eprintln!("CONTAINER-DIGEST {}", c.digest.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    }
     let dxil = c
         .part(FourCC::DXIL)
         .or(c.part(FourCC::ACCC))
@@ -3462,4 +3466,30 @@ mod barycentric_tests {
         let words = [0xC812_0000, e0, e1, S_ENDPGM];
         assert!(pixel(&words, PERSP_CENTER).is_err());
     }
+}
+
+/// The programs whose image stores have NaN and infinite channels written as 0
+/// (`SIXMOON_NAN_SCRUB=<container digest, 32 hex digits>,...`, and the built-in list): a
+/// temporal pass that keeps one broken value keeps it for good and spreads it (the water's
+/// reflection denoiser, a black stain growing under water and in cutscenes, 2026-11-29).
+/// Part of the translation: the shader cache keys on the switch.
+fn scrubbed(digest: &[u8; 16]) -> bool {
+    static LIST: std::sync::OnceLock<Vec<[u8; 16]>> = std::sync::OnceLock::new();
+    let list = LIST.get_or_init(|| {
+        std::env::var("SIXMOON_NAN_SCRUB")
+            .unwrap_or_default()
+            .split(',')
+            .filter_map(|h| {
+                let h = h.trim();
+                (h.len() == 32).then(|| {
+                    let mut d = [0u8; 16];
+                    for (i, b) in d.iter_mut().enumerate() {
+                        *b = u8::from_str_radix(&h[2 * i..2 * i + 2], 16).ok()?;
+                    }
+                    Some(d)
+                })?
+            })
+            .collect()
+    });
+    list.contains(digest)
 }

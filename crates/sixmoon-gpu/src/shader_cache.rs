@@ -83,6 +83,8 @@ fn build() -> [u8; 32] {
             "SIXMOON_LDS_BOUNDS",
             "SIXMOON_BVH_BUILDER",
             "SIXMOON_RT_NO_HITS",
+            "SIXMOON_NAN_SCRUB",
+            "SIXMOON_NAN_SCRUB_ALL",
         ] {
             bytes.extend_from_slice(name.as_bytes());
             bytes.push(b'=');

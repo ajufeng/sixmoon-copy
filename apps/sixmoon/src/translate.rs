@@ -529,7 +529,7 @@ fn translate(
     let dump = std::env::var_os("SIXMOON_FAIL_DUMP");
     let before: Option<BTreeMap<String, usize>> = dump.as_ref().map(|_| t.failed.iter().map(|(k, v)| (k.clone(), v.0)).collect());
     if std::env::var_os("SIXMOON_WAVE_WHY").is_some() {
-        eprintln!("SHADER-BEGIN {}", example());
+        eprintln!("SHADER-BEGIN {} digest={}", example(), container.digest.iter().map(|b| format!("{b:02x}")).collect::<String>());
     }
     translate_programs(&container, programs, &example, t, checks);
     if let (Some(dir), Some(before)) = (dump, before) {

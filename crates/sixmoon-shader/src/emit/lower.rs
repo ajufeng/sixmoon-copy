@@ -1442,6 +1442,26 @@ fn own_bits_on() -> bool {
 /// What the translator was told of the host, for a cache's key: the widest
 /// wave, the view heap's limit, where the raw twins of its views start, and
 /// what it writes for the console's own hardware.
+thread_local! {
+    /// Whether the program being translated has its image stores' NaN and infinite channels
+    /// written as 0 (`emit::scrubbed`).
+    static SCRUB: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub(super) fn set_scrub(on: bool) {
+    SCRUB.set(on);
+}
+
+/// Whether every program's image stores and pixel colour outputs have their NaN channels
+/// written as 0 (`SIXMOON_NAN_SCRUB_ALL=1`): on the console a NaN never reaches an image the
+/// way the game is drawn, and one that comes out of a translation is kept and spread by the
+/// game's temporal passes (a black stain growing from the player under water, 2026-11-29).
+/// Infinities are kept: the game marks rays that found nothing with them.
+pub(crate) fn scrub_all() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("SIXMOON_NAN_SCRUB_ALL").is_some_and(|v| v == "1"))
+}
+
 pub fn host_settings() -> [u32; 4] {
     [host_max_wave(), super::shader::view_heap_limit(), super::shader::raw_views(), host_rdna()]
 }
@@ -11790,6 +11810,21 @@ impl<'a> Lower<'a> {
                     self.float_of(v)?
                 });
             }
+            if SCRUB.get() || scrub_all() {
+                // NaN (and, for the programs `emit::scrubbed` names, infinities) written as 0.
+                let c = self.cur;
+                let (zero, inf) = (self.s.m.f32(0), self.s.m.f32(f32::INFINITY.to_bits()));
+                let infinities = SCRUB.get();
+                for x in &mut vals {
+                    let mut bad = self.s.m.cmp(c, pred::UNO, *x, *x);
+                    if infinities {
+                        let a = self.unary(6, *x);
+                        let infinite = self.s.m.cmp(c, pred::OEQ, a, inf);
+                        bad = self.s.m.bin(c, Bin::Or, bad, infinite);
+                    }
+                    *x = self.s.m.select(c, bad, zero, *x);
+                }
+            }
             let h = self.handle(site, src, false, props)?;
             let at = self.begin_guarded(guard);
             let mut args = vec![h];
@@ -13206,6 +13241,15 @@ impl<'a> Lower<'a> {
                     (".f32", f)
                 }
                 _ => (".i32", x),
+            };
+            // A pixel program's float colour without NaN (`scrub_all`).
+            let x = if suffix == ".f32" && !mesh && self.x.native.stage == HwStage::Ps && scrub_all() {
+                let c = self.cur;
+                let nan = self.s.m.cmp(c, pred::UNO, x, x);
+                let zero = self.s.m.f32(0);
+                self.s.m.select(c, nan, zero, x)
+            } else {
+                x
             };
             let mut args = vec![
                 self.s.m.i32(id as u32),
