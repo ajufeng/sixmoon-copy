@@ -345,8 +345,28 @@ mod tests {
         }
     }
 
+    /// In a process of its own: the pool's buckets and counters are the process's, and the
+    /// crate's other tests take from them while this one counts its hits (it failed one full
+    /// run in three, 2026-11-30).
     #[test]
     fn host_list_uav_pool_lifecycle_retire_trim_and_info_queue() {
+        const ALONE: &str = "SIXMOON_TEST_UAV_POOL_ALONE";
+        if std::env::var_os(ALONE).is_none() {
+            let out = std::process::Command::new(std::env::current_exe().expect("the test binary"))
+                .args(["host::uav_pool::tests::host_list_uav_pool_lifecycle_retire_trim_and_info_queue", "--exact", "--test-threads=1"])
+                .env(ALONE, "1")
+                .output()
+                .expect("the test binary runs");
+            assert!(
+                out.status.success(),
+                "alone, it failed:
+{}
+{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            return;
+        }
         let _guard = SERIAL.lock().unwrap_or_else(|e| e.into_inner());
         let Some(host) = host() else {
             return;

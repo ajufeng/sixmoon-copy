@@ -4,7 +4,7 @@
 
 On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
 
-**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L).
+**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats).
 
 ## What you need
 
@@ -25,6 +25,19 @@ sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launche
 5. **Recommended settings:** the launcher reads the processor, RAM and graphics card and offers the settings that run best on them. Apply them, or pick your own.
 6. **Preload the shaders** (about 15 to 20 minutes, once): the game will not stutter the first time an effect or a place shows.
 7. **Play.**
+
+## Modes
+
+In the launcher (Settings) and in F1 (PICTURE > Mode). The first three pick the picture, light and speed settings for the PC they run on (from the recommended settings) and lock them; Custom lets you change everything. Controls and System are always yours. Measured on srmoon's PC (RTX 5090, Ryzen 9 9950X3D, 64 GB), walking in the city, frames the game renders:
+
+| Mode | What it sets | fps native (low - median - high) |
+|---|---|---|
+| Quality | the DLSS step above the recommended one (DLAA here), no memory saving from 30 GB | 17.5 - 22.5 - 27.7 |
+| Balanced | the recommended settings | 15.6 - 24.8 - 28.5 |
+| Performance | the step below, the Series S profile, memory saving | 23.3 - 28.0 - 30.0 |
+| Custom | what you pick | |
+
+Frame generation (4x where the card has it) multiplies what is shown, not what is rendered: 2x, 4x and off render the same. Ray tracing stays off in the three modes.
 
 ## The launcher
 
@@ -101,7 +114,7 @@ Measured on srmoon's PC (Ryzen 9 9950X3D, RTX 5090, 64 GB), in the city:
 
 ## Where it stands
 
-- It starts, plays and saves. About 25 to 33 frames rendered a second, and 2x to 4x that with frame generation.
+- It starts, plays and saves. About 20 to 30 frames rendered a second on srmoon's PC, by mode and place (see Modes), and 2x to 4x that shown with frame generation.
 - **The processor and the graphics card both hold it back.** The game waits for each frame to come back: the layer's work on the processor (copying and checking the game's memory), then the card's. Picture settings change the frame rate little.
 - **Native ray tracing:** the game's own ray-tracing programs run natively on the PC's card, translated from the console's (the console's one ray-tracing instruction is emulated), always on.
 - **Full ray tracing (experimental)** is an extra still being fixed: it also runs the game's builder, which builds the scene for the rays every frame, so the rays light everything. It costs a lot of frame rate and its light lags behind fast camera turns, so it is off by default. Without it, sixmoon's estimate of the indirect light and reflections fills in, for next to nothing.

@@ -123,6 +123,24 @@ $script:Words = @{
     Wine          = @('Você está no Linux (Wine/Proton). O sixmoon é feito para Windows e pode não funcionar aqui.', 'You are on Linux (Wine/Proton). sixmoon is made for Windows and may not work here.', 'Estás en Linux (Wine/Proton). sixmoon está hecho para Windows y puede no funcionar aquí.')
     Update        = @('Versão nova disponível: {0}', 'New version available: {0}', 'Nueva versión disponible: {0}')
     Download      = @('Baixar', 'Download', 'Descargar')
+    ModeTitle     = @('Modo', 'Mode', 'Modo')
+    ModeText      = @('Os três primeiros escolhem as opções de imagem, luz e velocidade pelo seu PC e as travam. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.', 'The first three pick the picture, light and speed settings for your PC and lock them. Custom lets you change everything. Controls and System are always yours.', 'Los tres primeros eligen los ajustes de imagen, luz y velocidad según tu PC y los bloquean. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.')
+    ModeQuality   = @('Qualidade', 'Quality', 'Calidad')
+    ModeBalanced  = @('Equilibrado', 'Balanced', 'Equilibrado')
+    ModePerform   = @('Desempenho', 'Performance', 'Rendimiento')
+    ModeCustom    = @('Personalizado', 'Custom', 'Personalizado')
+    ModeQualityAbout  = @('A imagem mais nítida que o PC aguenta (DLAA ou um passo acima).', 'The sharpest picture the PC can take (DLAA or a step up).', 'La imagen más nítida que aguanta el PC (DLAA o un paso arriba).')
+    ModeBalancedAbout = @('A configuração recomendada para este PC.', 'The settings recommended for this PC.', 'Los ajustes recomendados para este PC.')
+    ModePerformAbout  = @('Tudo pelo fps: perfil Series S, DLSS Desempenho e economia de memória.', 'All for frame rate: the Series S profile, DLSS Performance and memory saving.', 'Todo por los fps: perfil Series S, DLSS Rendimiento y ahorro de memoria.')
+    ModeCustomAbout   = @('Você escolhe cada opção abaixo, por sua conta.', 'You pick every setting below, at your own risk.', 'Eliges cada ajuste abajo, por tu cuenta.')
+    ModeQualityFps    = @('~17-27 fps nativo · ~70-110 na tela com 4x', '~17-27 fps native · ~70-110 shown with 4x', '~17-27 fps nativos · ~70-110 en pantalla con 4x')
+    ModeBalancedFps   = @('~19-28 fps nativo · ~80-110 na tela com 4x', '~19-28 fps native · ~80-110 shown with 4x', '~19-28 fps nativos · ~80-110 en pantalla con 4x')
+    ModePerformFps    = @('~23-30 fps nativo · ~90-120 na tela com 4x', '~23-30 fps native · ~90-120 shown with 4x', '~23-30 fps nativos · ~90-120 en pantalla con 4x')
+    ModeCustomFps     = @('depende do que você escolher', 'depends on what you pick', 'depende de lo que elijas')
+    ModeMeasured  = @('fps medidos num PC com RTX 5090 e Ryzen 9 9950X3D, andando na cidade; em lugares cheios cai uns 3-4, e PCs mais fracos dão menos.', 'fps measured on a PC with an RTX 5090 and a Ryzen 9 9950X3D, walking in the city; crowded places take 3-4 off, and weaker PCs give less.', 'fps medidos en un PC con RTX 5090 y Ryzen 9 9950X3D, andando por la ciudad; en lugares llenos bajan unos 3-4, y los PC más débiles dan menos.')
+    ModeUse       = @('Usar', 'Use', 'Usar')
+    ModeInUse     = @('Em uso', 'In use', 'En uso')
+    ModeLocked    = @('Travado pelo modo {0}. Para mexer, escolha Personalizado.', 'Locked by the {0} mode. To change it, pick Custom.', 'Bloqueado por el modo {0}. Para cambiarlo, elige Personalizado.')
     UpdateNow     = @('Atualizar agora', 'Update now', 'Actualizar ahora')
     UpdateText    = @('O sixmoon fecha, baixa a versão nova do GitHub, troca o programa e abre de novo. Saves, configurações e teclas ficam como estão.', 'sixmoon closes, downloads the new version from GitHub, replaces the program and opens again. Saves, settings and keys stay as they are.', 'sixmoon se cierra, descarga la versión nueva de GitHub, cambia el programa y se abre de nuevo. Las partidas, los ajustes y las teclas quedan como están.')
     WhatsNew      = @('Ver novidades', 'See what is new', 'Ver novedades')
@@ -466,6 +484,7 @@ function Invoke-Preload { if (-not $script:Running) { Start-Sixmoon @('play', '-
 
 function Set-Recommended {
     foreach ($pair in $Data.menu.recommended) { Write-Setting $pair[0] $pair[1] }
+    Write-Setting 'SIXMOON_PRESET' 'balanced'
     Write-HomeFile 'recommended' 'offered by the launcher'
     $script:Data = Get-LauncherData
     Show-Toast (Tx 'Applied')
@@ -476,7 +495,7 @@ function Set-Recommended {
 
 function Get-ItemLabel($Item) { return [string]$Item.label[$Lang] }
 
-function New-SettingRow($Item, [scriptblock]$Changed = $null) {
+function New-SettingRow($Item, [scriptblock]$Changed = $null, [bool]$Locked = $false) {
     $settings = Read-Settings
     $values = @($Item.values)
     $saved = if ($settings.Contains($Item.var)) { [string]$settings[$Item.var] } else { '' }
@@ -517,6 +536,7 @@ function New-SettingRow($Item, [scriptblock]$Changed = $null) {
     $more = New-Object Windows.Controls.Button; $more.Content = '›'; $more.Style = $Win.Resources['Arrow']; $more.Tag = $state
     $less.Add_Click({ $s = $this.Tag; $n = $s.Values.Count; $s.Index = ($s.Index - 1 + $n) % $n; $s.Label.Text = [string]$s.Values[$s.Index][1][$Lang]; Write-Setting $s.Var ([string]$s.Values[$s.Index][0]); if ($s.Changed) { & $s.Changed } })
     $more.Add_Click({ $s = $this.Tag; $n = $s.Values.Count; $s.Index = ($s.Index + 1) % $n; $s.Label.Text = [string]$s.Values[$s.Index][1][$Lang]; Write-Setting $s.Var ([string]$s.Values[$s.Index][0]); if ($s.Changed) { & $s.Changed } })
+    if ($Locked) { $less.IsEnabled = $false; $more.IsEnabled = $false; $less.Opacity = 0.35; $more.Opacity = 0.35; $label.Opacity = 0.6 }
     $right.Children.Add($less) | Out-Null
     $right.Children.Add($label) | Out-Null
     $right.Children.Add($more) | Out-Null
@@ -663,19 +683,66 @@ function Show-Settings {
     })) | Out-Null
     $Page.Children.Add($r) | Out-Null
     $Page.Children.Add((New-Dim (Tx 'SavedNext'))) | Out-Null
+
+    # The modes: Quality, Balanced and Performance lock the picture, light and speed tabs.
+    $mode = [string](Get-Setting 'SIXMOON_PRESET')
+    $Page.Children.Add((New-Sub (Tx 'ModeTitle'))) | Out-Null
+    $Page.Children.Add((New-Dim (Tx 'ModeText'))) | Out-Null
+    $grid = New-Object Windows.Controls.Primitives.UniformGrid
+    $grid.Columns = 4; $grid.Margin = '0,10,0,4'
+    foreach ($m in @(@('quality', 'ModeQuality'), @('balanced', 'ModeBalanced'), @('performance', 'ModePerform'), @('', 'ModeCustom'))) {
+        $on = ($mode -eq $m[0])
+        $card = New-Card $(if ($on) { '#F472B6' } else { '' })
+        $card.Margin = '0,0,10,0'
+        $card.Child.Children.Add((New-Text (Tx $m[1]) 16 'SemiBold' $(if ($on) { '#F9A8D4' } else { '#EDE7FF' }))) | Out-Null
+        $card.Child.Children.Add((New-Dim (Tx ($m[1] + 'About')))) | Out-Null
+        $fps = New-Text (Tx ($m[1] + 'Fps')) 13 'SemiBold' '#86EFAC'; $fps.Margin = '0,8,0,8'
+        $card.Child.Children.Add($fps) | Out-Null
+        if ($on) {
+            $card.Child.Children.Add((New-Text (Tx 'ModeInUse') 13 'SemiBold' '#F9A8D4')) | Out-Null
+        } else {
+            $use = New-Button (Tx 'ModeUse') { Set-Mode ([string]$this.Tag) }
+            $use.Tag = $m[0]; $use.HorizontalAlignment = 'Left'; $use.Margin = '0'
+            $card.Child.Children.Add($use) | Out-Null
+        }
+        $grid.Children.Add($card) | Out-Null
+    }
+    $Page.Children.Add($grid) | Out-Null
+    $Page.Children.Add((New-Dim (Tx 'ModeMeasured'))) | Out-Null
+
+    $locked = @($Data.menu.locked_tabs | ForEach-Object { [int]$_ })
+    $modeName = switch ($mode) { 'quality' { Tx 'ModeQuality' } 'balanced' { Tx 'ModeBalanced' } 'performance' { Tx 'ModePerform' } default { '' } }
     foreach ($tab in 0, 1, 2, 4) {
-        $items = @($Data.menu.items | Where-Object { $_.tab -eq $tab })
+        $items = @($Data.menu.items | Where-Object { $_.tab -eq $tab -and $_.var -ne 'SIXMOON_PRESET' })
         if ($items.Count -eq 0) { continue }
+        $isLocked = [bool]$mode -and ($locked -contains $tab)
         $Page.Children.Add((New-Sub ([string]$Data.menu.tabs[$tab][$Lang]))) | Out-Null
+        if ($isLocked) {
+            $note = New-Text ((Tx 'ModeLocked') -f $modeName) 13 'SemiBold' '#FCD34D'; $note.Margin = '0,0,0,8'
+            $Page.Children.Add($note) | Out-Null
+        }
         $c = New-Card
         $first = $true
         foreach ($item in $items) {
             if (-not $first) { $c.Child.Children.Add((New-Separator)) | Out-Null }
             $first = $false
-            $c.Child.Children.Add((New-SettingRow $item)) | Out-Null
+            $c.Child.Children.Add((New-SettingRow $item $null $isLocked)) | Out-Null
         }
         $Page.Children.Add($c) | Out-Null
     }
+}
+
+# A mode picked: its settings (computed for this PC by sixmoon) written, and the mode; Custom
+# only clears the mode, the settings stay as they are for the player to change.
+function Set-Mode([string]$Id) {
+    if ($Id) {
+        $preset = $Data.menu.presets | Where-Object { $_.id -eq $Id } | Select-Object -First 1
+        if (-not $preset) { return }
+        foreach ($pair in $preset.values) { Write-Setting ([string]$pair[0]) ([string]$pair[1]) }
+    }
+    Write-Setting 'SIXMOON_PRESET' $Id
+    Show-Toast (Tx 'SavedNext')
+    Show-Page 'settings'
 }
 
 # ---- controls: the settings of the controls tab, and the keys of bindings.ini -------------------

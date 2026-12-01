@@ -113,6 +113,7 @@ struct Texts {
     key_changed: L3,
     no_bindings: L3,
     keys_need_mnk: L3,
+    preset_locked: L3,
     more: L3,
     mouse_buttons: [L3; 5],
     help_pick: L3,
@@ -177,6 +178,7 @@ const T: Texts = Texts {
     about_head: L3("Escolha uma linha para ver o que ela faz.", "Pick a line to see what it does.", "Elige una línea para ver qué hace."),
     press_key: L3("APERTE UMA TECLA...", "PRESS A KEY...", "PULSA UNA TECLA..."),
     key_changed: L3("Tecla trocada e salva", "Key changed and saved", "Tecla cambiada y guardada"),
+    preset_locked: L3("Travado pelo modo: escolha Modo > Personalizado para mexer", "Locked by the mode: pick Mode > Custom to change it", "Bloqueado por el modo: elige Modo > Personalizado para cambiarlo"),
     keys_need_mnk: L3("Teclas e sensibilidade do mouse: só com Teclado e mouse ligado", "Keys and mouse sensitivity: only with Mouse and keyboard on", "Teclas y sensibilidad del ratón: solo con Teclado y ratón activado"),
     no_bindings: L3("Ligue Teclado e mouse (acima) e reinicie: o arquivo de teclas é criado então", "Turn Mouse and keyboard on (above) and restart: the key file is made then", "Activa Teclado y ratón (arriba) y reinicia: el archivo de teclas se crea entonces"),
     more: L3("MAIS", "MORE", "MÁS"),
@@ -282,6 +284,8 @@ const fn same(s: &'static str) -> L3 {
 #[rustfmt::skip]
 const ITEMS: &[Item] = &[
     // ---- Imagem ----
+    Item { var: PRESET, tab: 0, label: L3("Modo", "Mode", "Modo"), values: &[("", L3("Personalizado", "Custom", "Personalizado")), ("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento"))], live: false,
+        about: L3("Qualidade, Equilibrado e Desempenho escolhem as opções de imagem, luz e velocidade pelo seu PC e as travam. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.", "Quality, Balanced and Performance pick the picture, light and speed settings for your PC and lock them. Custom lets you change everything. Controls and System are always yours.", "Calidad, Equilibrado y Rendimiento eligen los ajustes de imagen, luz y velocidad según tu PC y los bloquean. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.") },
     Item { var: "SIXMOON_MENU_DLSS", tab: 0, label: L3("DLSS", "DLSS", "DLSS"), values: &[("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("ultraperformance", L3("Ultra desempenho", "Ultra performance", "Ultra rendimiento")), ("dlaa", L3("DLAA (nativo)", "DLAA (native)", "DLAA (nativo)")), ("off", OFF)], live: false,
         about: L3("O upscaler da NVIDIA (só placas RTX) no lugar do do jogo. Qualidade = melhor imagem; Desempenho = mais fps; Ultra desempenho = o mais leve, para placa fraca (imagem mais mole; use com o modelo L); DLAA = sem upscale, mais pesado; Desligado = o upscaler do próprio jogo.", "NVIDIA's upscaler (RTX cards only) in place of the game's. Quality = best picture; Performance = more fps; Ultra performance = the lightest, for a weak card (softer picture; use it with model L); DLAA = no upscale, heavier; Off = the game's own upscaler.", "El upscaler de NVIDIA en lugar del del juego. Calidad = mejor imagen; Rendimiento = más fps; DLAA = sin upscale, más pesado; Desactivado = el del propio juego.") },
     Item { var: "SIXMOON_MENU_FRAMEGEN", tab: 0, label: L3("Geração de quadros", "Frame generation", "Generación de cuadros"), values: &[("0", OFF), ("2", same("2x")), ("3", same("3x")), ("4", same("4x")), ("5", same("5x")), ("6", L3("6x (máximo)", "6x (most)", "6x (máximo)")), ("7", L3("Dinâmico (RTX 50)", "Dynamic (RTX 50)", "Dinámico (RTX 50)"))], live: false,
@@ -466,6 +470,68 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
         ("SIXMOON_MNK", "1"),
         ("SIXMOON_FULLSCREEN", "1"),
     ]
+}
+
+/// The setting that picks a mode ([`presets`]): `""` custom, else the mode's name.
+const PRESET: &str = "SIXMOON_PRESET";
+/// The tabs a mode locks: the picture, the light and the speed (the controls and the system
+/// stay the player's: keys, language, full screen and panels change no frame rate).
+const LOCKED_TABS: [usize; 3] = [0, 1, 2];
+
+/// The modes' settings for `pc` (`SIXMOON_PRESET`), from the recommended ones
+/// ([`recommend`]): Balanced is them; Quality the DLSS step above them (DLAA on an
+/// 80-class card with 15 GB or more) and no memory saving from 30 GB of RAM; Performance the
+/// step below, the Series S profile and memory saved. The title's own ray tracing off in
+/// all three (experimental, and it costs most of the frame rate). The layer's time is the
+/// CPU's, so the three differ less in frames rendered than in sharpness; frame generation is
+/// the recommended one in all three.
+fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 3] {
+    const KEYS: [&str; 6] =
+        ["SIXMOON_MENU_CONSOLE", "SIXMOON_MENU_RES", "SIXMOON_MENU_DLSS", "SIXMOON_MENU_FRAMEGEN", "SIXMOON_MENU_FG_TYPE", "SIXMOON_LEAN"];
+    let rec = recommend(pc);
+    let get = |key: &str| -> &'static str { rec.iter().find(|(k, _)| *k == key).map_or("", |(_, v)| *v) };
+    let class = rtx_model(&pc.gpu).map_or(0, |m| m % 100);
+    let dlss = get("SIXMOON_MENU_DLSS");
+    let up = match dlss {
+        "performance" => "balanced",
+        "balanced" => "quality",
+        "quality" if class >= 80 && pc.vram_mb >= 15 * 1024 => "dlaa",
+        other => other,
+    };
+    let down = match dlss {
+        "quality" | "balanced" => "performance",
+        "performance" => "ultraperformance",
+        other => other,
+    };
+    let mode = |dlss: &'static str, console: &'static str, lean: &'static str| -> Vec<(&'static str, &'static str)> {
+        let mut values: Vec<(&'static str, &'static str)> = KEYS
+            .iter()
+            .map(|&key| {
+                let value = match key {
+                    "SIXMOON_MENU_DLSS" => dlss,
+                    "SIXMOON_MENU_CONSOLE" => console,
+                    "SIXMOON_LEAN" => lean,
+                    _ => get(key),
+                };
+                (key, value)
+            })
+            .collect();
+        values.push(("SIXMOON_BVH_BUILDER", ""));
+        values
+    };
+    let console = get("SIXMOON_MENU_CONSOLE");
+    [
+        ("quality", mode(up, console, if pc.ram_mb >= 30 * 1024 { "" } else { "1" })),
+        ("balanced", mode(dlss, console, get("SIXMOON_LEAN"))),
+        ("performance", mode(down, "series-s", "1")),
+    ]
+}
+
+/// The mode `values` holds (`SIXMOON_PRESET`), when it is one that locks.
+fn mode_of(values: &[String]) -> Option<&str> {
+    let at = ITEMS.iter().position(|i| i.var == PRESET)?;
+    let mode = values.get(at)?.as_str();
+    (!mode.is_empty()).then_some(mode)
 }
 
 /// The size of the file of the pipelines the title has created
@@ -1169,6 +1235,10 @@ impl Menu {
             self.note = T.dlss_nvidia_only.get(lang()).to_owned();
             return;
         }
+        if item.var != PRESET && LOCKED_TABS.contains(&item.tab) && mode_of(&self.values).is_some() {
+            self.note = T.preset_locked.get(lang()).to_owned();
+            return;
+        }
         let n = item.values.len() as isize;
         let now = index_of(item, &self.values[i]).map_or(-1, |x| x as isize);
         let next = if now < 0 { if step > 0 { 0 } else { n - 1 } } else { (now + step).rem_euclid(n) };
@@ -1177,12 +1247,31 @@ impl Menu {
             self.apply_live(i);
         }
         self.note.clear();
+        if item.var == PRESET {
+            self.apply_mode();
+        }
         if item.var == "SIXMOON_MNK" {
             note_mnk(&self.values);
             if !MNK_SHOWN.load(Ordering::Relaxed) {
                 self.note = T.keys_need_mnk.get(lang()).to_owned();
             }
             self.at = self.at.min(rows_of(self.tab).len().saturating_sub(1));
+        }
+    }
+
+    /// The settings of the mode picked ([`presets`]), into the menu's values.
+    fn apply_mode(&mut self) {
+        let Some(mode) = mode_of(&self.values).map(str::to_owned) else { return };
+        let pc = self.pc.clone().unwrap_or_else(Pc::read);
+        for (name, values) in presets(&pc) {
+            if name != mode {
+                continue;
+            }
+            for (var, value) in values {
+                if let Some(at) = ITEMS.iter().position(|item| item.var == var) {
+                    self.values[at] = value.to_owned();
+                }
+            }
         }
     }
 
@@ -1587,6 +1676,10 @@ impl Menu {
             if let Some(i) = ITEMS.iter().position(|item| item.var == var) {
                 self.values[i] = value.to_owned();
             }
+        }
+        // (The recommended settings are the balanced mode's.)
+        if let Some(i) = ITEMS.iter().position(|item| item.var == PRESET) {
+            self.values[i] = "balanced".to_owned();
         }
         note_mnk(&self.values);
         let needs_restart = ITEMS.iter().enumerate().any(|(i, item)| self.values[i] != self.at_start[i] && !live(item));
@@ -2235,6 +2328,14 @@ pub(crate) fn launcher_json() -> String {
     out.push_str(&sections.join(","));
     let pc = Pc::read();
     let rec: Vec<String> = recommend(&pc).iter().map(|(k, v)| format!("[{},{}]", json_str(k), json_str(v))).collect();
+    let modes: Vec<String> = presets(&pc)
+        .iter()
+        .map(|(name, values)| {
+            let values: Vec<String> = values.iter().map(|(k, v)| format!("[{},{}]", json_str(k), json_str(v))).collect();
+            format!("{{\"id\":{},\"values\":[{}]}}", json_str(name), values.join(","))
+        })
+        .collect();
+    out.push_str(&format!("],\"presets\":[{}],\"locked_tabs\":[0,1,2", modes.join(",")));
     out.push_str(&format!(
         "],\"pc\":{{\"cpu\":{},\"threads\":{},\"ram_mb\":{},\"gpu\":{},\"vram_mb\":{}}},\"recommended\":[{}]}}",
         json_str(&pc.cpu),
@@ -2350,6 +2451,40 @@ mod tests {
         let mut canvas = Canvas::new(640, 360);
         let mut menu = menu();
         menu.paint(&mut canvas);
+    }
+
+    #[test]
+    fn modes_lock_the_picture_and_set_their_values() {
+        let big = Pc { gpu: "NVIDIA GeForce RTX 5090".into(), ram_mb: 64 * 1024, vram_mb: 32 * 1024, ..Default::default() };
+        let [quality, balanced, performance] = presets(&big);
+        fn dlss(m: &(&'static str, Vec<(&'static str, &'static str)>)) -> Option<&'static str> {
+            m.1.iter().find(|(k, _)| *k == "SIXMOON_MENU_DLSS").map(|(_, v)| *v)
+        }
+        assert_eq!((dlss(&quality), dlss(&balanced), dlss(&performance)), (Some("dlaa"), Some("quality"), Some("performance")));
+        assert!(performance.1.contains(&("SIXMOON_MENU_CONSOLE", "series-s")) && performance.1.contains(&("SIXMOON_LEAN", "1")));
+        for (_, values) in [&quality, &balanced, &performance] {
+            assert!(values.contains(&("SIXMOON_BVH_BUILDER", "")), "ray tracing off in every mode");
+            assert!(values.iter().all(|(k, _)| *k != "SIXMOON_MNK" && *k != "SIXMOON_FULLSCREEN"), "controls and the screen are the player's");
+            for (k, _) in values {
+                assert!(ITEMS.iter().any(|i| i.var == *k && LOCKED_TABS.contains(&i.tab)), "{k} is a setting a mode locks");
+            }
+        }
+        // In a mode the picture does not move; Custom frees it.
+        let mut menu = menu();
+        menu.values = ITEMS.iter().map(|i| i.values[0].0.to_owned()).collect();
+        menu.pc = Some(big);
+        let mode = ITEMS.iter().position(|i| i.var == PRESET).expect("listed");
+        let dlss_at = ITEMS.iter().position(|i| i.var == "SIXMOON_MENU_DLSS").expect("listed");
+        menu.change(mode, 1);
+        assert_eq!(menu.values[mode], "quality");
+        assert_eq!(menu.values[dlss_at], "dlaa");
+        menu.change(dlss_at, 1);
+        assert_eq!(menu.values[dlss_at], "dlaa", "locked");
+        assert_eq!(menu.note, T.preset_locked.get(lang()));
+        menu.change(mode, -1);
+        assert_eq!(menu.values[mode], "");
+        menu.change(dlss_at, 1);
+        assert_ne!(menu.values[dlss_at], "dlaa", "free again");
     }
 
     #[test]

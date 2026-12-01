@@ -1,8 +1,26 @@
-sixmoon 1.0.1 (by srmoon)
+sixmoon 1.1.0 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.1.0
+- MORE NATIVE FPS: sixmoon prepares each frame faster (memory guards without
+  the lock every thread fought over, and Windows asked ahead). On the test PC
+  (RTX 5090, Ryzen 9 9950X3D): light places 23.6 -> 27.2 fps, a crowded bar at
+  night 17.9 -> 19.9, the street 24 -> 26.6.
+- MODES: in the launcher (Settings) and in F1 (PICTURE > Mode):
+  . Quality: the sharpest picture the PC can take (~17-27 fps native);
+  . Balanced: the recommended settings (~19-28 fps native);
+  . Performance: all for frame rate, the Series S profile (~23-30 fps native);
+  . Custom: you change everything.
+  The first three pick the settings for your PC and lock Picture, Light and
+  Speed; Controls and System are always yours. (fps measured on the test PC,
+  walking in the city; with 4x frame generation, about 4 times that shown.)
+- CRASH FIXED: the game sometimes closed with "a host command list did not
+  close" (a BC3 to BC7 texture copy the PC's card refuses). It now goes
+  through a buffer and the game goes on.
+- The shaders preloaded with 1.0.1 stay good.
 
 NEW IN 1.0.1
 - UPDATES FROM THE LAUNCHER: when a new version is out, the launcher says so,
