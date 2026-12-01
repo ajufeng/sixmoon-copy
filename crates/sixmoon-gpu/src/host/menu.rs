@@ -124,6 +124,7 @@ struct Texts {
     live: L3,
     changed: L3,
     not_set: L3,
+    standard: L3,
     /// What the DLSS settings show on a card that is not NVIDIA's.
     dlss_unavailable: L3,
     /// Said when one of them is changed there.
@@ -192,6 +193,7 @@ const T: Texts = Texts {
     live: L3("AO VIVO", "LIVE", "EN VIVO"),
     changed: L3("* = mudou: vale na próxima vez que o jogo abrir, salvo se AO VIVO", "* = changed: applies at the next start unless LIVE", "* = cambió: vale al próximo inicio, salvo si EN VIVO"),
     not_set: L3("não definido", "not set", "no definido"),
+    standard: L3("padrão", "default", "predeterminado"),
     dlss_unavailable: L3("Indisponível (só NVIDIA RTX)", "Unavailable (NVIDIA RTX only)", "No disponible (solo NVIDIA RTX)"),
     dlss_nvidia_only: L3("O DLSS só funciona em placas NVIDIA RTX. Nesta placa o jogo usa o upscaler dele (FidelityFX).", "DLSS only runs on NVIDIA RTX cards. On this card the game uses its own upscaler (FidelityFX).", "El DLSS solo funciona en tarjetas NVIDIA RTX. En esta tarjeta el juego usa su propio upscaler (FidelityFX)."),
     actions: [
@@ -530,6 +532,11 @@ fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 3] {
 }
 
 /// The mode `values` holds (`SIXMOON_PRESET`), when it is one that locks.
+/// What a mode leaves the settings of the tabs it locks that it does not set itself: the
+/// build's own default. Shown as "default"; a save takes its line out of the settings file
+/// (an empty value there would unset the switch, not give its default).
+const DEFAULT_MARK: &str = "\u{1}default";
+
 fn mode_of(values: &[String]) -> Option<&str> {
     let at = ITEMS.iter().position(|i| i.var == PRESET)?;
     let mode = values.get(at)?.as_str();
@@ -673,9 +680,11 @@ pub(crate) fn warmup_notice(seconds: u64) -> Vec<String> {
 /// (`std::process::Command` always hands its child this process's standard handles: the restarted
 /// launcher then wrote into the old launcher's pipe and log, not its own window, and kept the old
 /// launcher waiting on that pipe.)
-fn new_console(command_line: &str) -> std::io::Result<()> {
+fn new_console(command_line: &str, hidden: bool) -> std::io::Result<()> {
     use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Threading::{CREATE_NEW_CONSOLE, CreateProcessW, PROCESS_INFORMATION, STARTUPINFOW};
+    use windows_sys::Win32::System::Threading::{
+        CREATE_NEW_CONSOLE, CREATE_NO_WINDOW, CreateProcessW, PROCESS_INFORMATION, STARTUPINFOW,
+    };
     let mut line: Vec<u16> = command_line.encode_utf16().chain(Some(0)).collect();
     // SAFETY: plain structs, zero is their empty value.
     let mut startup: STARTUPINFOW = unsafe { std::mem::zeroed() };
@@ -690,7 +699,9 @@ fn new_console(command_line: &str) -> std::io::Result<()> {
             std::ptr::null(),
             std::ptr::null(),
             0,
-            CREATE_NEW_CONSOLE,
+            // Hidden: a console without a window, which the game started from it shares (it could
+            // not hide a window it shares with the shell, 2026-12-01).
+            if hidden { CREATE_NO_WINDOW } else { CREATE_NEW_CONSOLE },
             std::ptr::null(),
             std::ptr::null(),
             &startup,
@@ -773,6 +784,7 @@ fn shown_value(item: &Item, value: &str, lang: Lang) -> String {
     }
     match index_of(item, value) {
         Some(i) => item.values[i].1.get(lang).to_owned(),
+        None if value == DEFAULT_MARK => T.standard.get(lang).to_owned(),
         None if value.is_empty() => T.not_set.get(lang).to_owned(),
         None => value.to_owned(),
     }
@@ -1272,6 +1284,14 @@ impl Menu {
     fn apply_mode(&mut self) {
         let Some(mode) = mode_of(&self.values).map(str::to_owned) else { return };
         let pc = self.pc.clone().unwrap_or_else(Pc::read);
+        // Everything in the tabs a mode locks goes back to its default first: a light or speed
+        // setting changed before (a lifted shadow, a slower relay) stayed under the lock, and the
+        // player could not change it back (a playtest of 2026-12-01).
+        for (i, item) in ITEMS.iter().enumerate() {
+            if item.var != PRESET && LOCKED_TABS.contains(&item.tab) {
+                self.values[i] = DEFAULT_MARK.to_owned();
+            }
+        }
         for (name, values) in presets(&pc) {
             if name != mode {
                 continue;
@@ -1334,7 +1354,9 @@ impl Menu {
                 continue;
             }
             kept.retain(|(k, _)| k != item.var);
-            kept.push((item.var.to_owned(), self.values[i].clone()));
+            if self.values[i] != DEFAULT_MARK {
+                kept.push((item.var.to_owned(), self.values[i].clone()));
+            }
         }
         for (var, value) in &self.bindings {
             kept.retain(|(k, _)| k != var);
@@ -1391,11 +1413,15 @@ impl Menu {
         // `--preload`, the script's `-Preload`: the script's flag given to sixmoon.exe was refused,
         // and the window closed before it could be read, 2026-11-27). A launcher that fails keeps
         // its window until Enter.
+        // The window of commands only when the player asked to see them (the launcher's "show the
+        // command windows"); a start that fails then keeps its window until Enter.
+        let shown = std::env::var_os("SIXMOON_SHOW_CONSOLE").is_some_and(|v| v == "1");
         let command = format!(
-            "Start-Sleep 3; {}& '{play}' {args}; if ($LASTEXITCODE) {{ Read-Host 'The start failed (see above). Press Enter to close this window' }}",
-            if preload { "$env:SIXMOON_PRELOAD='1'; " } else { "" }
+            "Start-Sleep 3; {}& '{play}' {args}{}",
+            if preload { "$env:SIXMOON_PRELOAD='1'; " } else { "" },
+            if shown { "; if ($LASTEXITCODE) { Read-Host 'The start failed (see above). Press Enter to close this window' }" } else { "" }
         );
-        match new_console(&format!("powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"{}\"", command.replace('"', "\\\""))) {
+        match new_console(&format!("powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"{}\"", command.replace('"', "\\\"")), !shown) {
             Ok(()) => {
                 tracing::info!(command, preload, "settings menu: restarting");
                 // Ended at once: std::process::exit runs the DLLs' unloading, which with
@@ -2501,6 +2527,19 @@ mod tests {
         assert_eq!(menu.values[mode], "");
         menu.change(dlss_at, 1);
         assert_ne!(menu.values[dlss_at], "dlaa", "free again");
+        // A mode puts back what was changed in its tabs (a lifted shadow, a slower relay) and
+        // leaves the other tabs alone.
+        let lift = ITEMS.iter().position(|i| i.var == "SIXMOON_SHADOW_LIFT").expect("listed");
+        let relay = ITEMS.iter().position(|i| i.var == "SIXMOON_RELAY").expect("listed");
+        let mnk = ITEMS.iter().position(|i| i.var == "SIXMOON_MNK").expect("listed");
+        menu.values[lift] = "0.3".to_owned();
+        menu.values[relay] = "1".to_owned();
+        menu.values[mnk] = "1".to_owned();
+        menu.change(mode, 1);
+        assert_eq!((menu.values[lift].as_str(), menu.values[relay].as_str()), (DEFAULT_MARK, DEFAULT_MARK));
+        assert_eq!(menu.values[mnk], "1", "controls are the player's");
+        assert_eq!(menu.values[dlss_at], "dlaa", "the mode's own value over the default");
+        assert_eq!(shown_value(&ITEMS[relay], &menu.values[relay], Lang::En), "default");
     }
 
     #[test]

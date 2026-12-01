@@ -4,7 +4,7 @@
 
 On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
 
-**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats). **1.1.1** makes Quality the most picture and Performance the most frame rate on any PC, asks before full ray tracing turns on, and makes shortcuts in the Start menu and ones that play straight away, without the launcher. **1.1.2** uses about 7 GB less RAM and 4.6 GB less of the card's memory (a set of memory switches AconteseNvidia, by Rafa23xz, also turns on).
+**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats). **1.1.1** makes Quality the most picture and Performance the most frame rate on any PC, asks before full ray tracing turns on, and makes shortcuts in the Start menu and ones that play straight away, without the launcher. **1.1.2** uses about 7 GB less RAM and 4.6 GB less of the card's memory (a set of memory switches AconteseNvidia, by Rafa23xz, also turns on). **1.1.3** shows your own keys and the mouse in the game's prompts, makes the modes put their tabs back to the defaults first, and adds the launcher's Mods and What's new pages.
 
 ## What you need
 
@@ -48,6 +48,8 @@ Frame generation (4x where the card has it) multiplies what is shown, not what i
 | Controls | mouse and keyboard on or off, the mouse sensitivity, and every key (click it, press the new key or mouse button) |
 | Saves | a backup of the save now, a backup before every start (the last 10 are kept), and putting a backup back (the current save is backed up first) |
 | Requirements | what your PC needs, what this PC has, and the optional downloads: NVIDIA DLSS and frame generation (Streamline), AMD FSR 3, Microsoft's newer Direct3D 12 (Agility SDK, for Windows 10), MFG Unlocker |
+| Mods | the mods of `%LOCALAPPDATA%\sixmoon\mods` (DLLs sixmoon loads at the start): turn each on or off, add or remove it; and mods others made for sixmoon's base, with a link to each (nothing is downloaded from the launcher) |
+| What's new | what changed in each version, from the release's own readme |
 | Tools | preload, clear the translated shaders, open the logs, report a bug, show the command windows, the language, install or uninstall, a shortcut on the desktop or in the Start menu, and (once the shaders are preloaded) shortcuts that play straight away (`sixmoon.exe play`, without the launcher and its save backup) |
 | About | version, the project's page, releases, credits |
 

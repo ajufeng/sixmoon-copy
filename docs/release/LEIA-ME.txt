@@ -1,9 +1,25 @@
-sixmoon 1.1.2 (do srmoon)
+sixmoon 1.1.3 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.1.3
+- TECLAS NOS AVISOS DO JOGO: com mouse e teclado ligados, os avisos do jogo
+  mostram as suas teclas (as do bindings.ini, como Shift, Space, Tab) e um
+  mouse para os botões do mouse, no lugar dos botões do controle. Trocou uma
+  tecla, o aviso acompanha. (Os desenhos de mouse e a leitura do bindings.ini
+  vêm do AconteseNvidia, de Rafa23xz.)
+- MODOS: escolher Qualidade, Equilibrado ou Desempenho volta tudo de Imagem,
+  Luz e Velocidade ao padrão antes de aplicar o modo, no launcher e no F1.
+  Nada mexido antes fica preso embaixo da trava (um filtro de luz, um ajuste
+  lento).
+- REINICIAR PELO F1 não abre mais janela de comando quando "mostrar as
+  janelas de comando" está desmarcado.
+- LAUNCHER: página MODS (ligar, desligar, adicionar e tirar mods da pasta de
+  mods, e os mods da comunidade com o link de cada um) e página NOVIDADES (o
+  que mudou em cada versão).
 
 O QUE HÁ DE NOVO NA 1.1.2
 - MENOS MEMÓRIA: o sixmoon liga um pacote de ajustes de memória que ele já

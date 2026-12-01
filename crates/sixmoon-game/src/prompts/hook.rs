@@ -17,7 +17,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use sixmoon_formats::gfx;
 use sixmoon_loader::{LoadedImage, SlotError};
 
-use super::{HookOffsets, Refusal, font::Fonts, key_caps};
+use super::{HookOffsets, PromptMap, Refusal, font::Fonts, key_caps_with};
 
 /// The size of the buffer a string's text is read into: text of 511 bytes
 /// and its NUL at most.
@@ -112,6 +112,9 @@ fn warn_once(warning: Warning) {
 /// A movie the store handed over and our redrawn copy of it.
 struct Drawn {
     original: Box<[u8]>,
+    /// The keys it was drawn with: keys changed in the game (F1, CONTROLS) draw it again the
+    /// next time the title loads it, so its pictures follow them.
+    map: PromptMap,
     redrawn: &'static [u8],
 }
 
@@ -300,10 +303,11 @@ unsafe fn copy_of(memory: &InMemory) -> Option<Box<[u8]>> {
 /// `None` when it is not the icon movie or cannot be drawn; an icon movie
 /// that cannot be drawn is remembered, and not tried again.
 fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
+    let map = PromptMap::from_env();
     let drawn_before = |kept: &Kept| {
         kept.drawn
             .iter()
-            .find(|drawn| drawn.original == original)
+            .find(|drawn| drawn.original == original && drawn.map == map)
             .map(|drawn| drawn.redrawn)
     };
     {
@@ -322,7 +326,7 @@ fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
     }
     let fonts = OnceCell::new();
     let glyph = |character| fonts.get_or_init(Fonts::open).glyph(character);
-    let warning = match key_caps(&original, &glyph) {
+    let warning = match key_caps_with(&original, &map, &glyph) {
         Ok(drawn) => {
             let drawn = drawn.into_boxed_slice();
             let mut kept = kept();
@@ -330,7 +334,7 @@ fn redrawn(original: Box<[u8]>) -> Option<&'static [u8]> {
                 return Some(redrawn);
             }
             let redrawn: &'static [u8] = Box::leak(drawn);
-            kept.drawn.push(Drawn { original, redrawn });
+            kept.drawn.push(Drawn { original, map, redrawn });
             drop(kept);
             tracing::info!(
                 bytes = redrawn.len(),

@@ -38,6 +38,18 @@ function Read-Settings {
     return $map
 }
 
+# The lines of `$Vars` taken out of the settings file: each switch back to the build's default.
+function Remove-Settings([string[]]$Vars) {
+    $file = $Data.settings
+    if (-not (Test-Path -LiteralPath $file) -or -not $Vars) { return }
+    $kept = foreach ($line in [IO.File]::ReadAllLines($file)) {
+        $i = $line.IndexOf('=')
+        if ($i -gt 0 -and $Vars -contains $line.Substring(0, $i).Trim()) { continue }
+        $line
+    }
+    [IO.File]::WriteAllLines($file, [string[]]@($kept), [Text.UTF8Encoding]::new($false))
+}
+
 function Write-Setting([string]$Var, [string]$Value) {
     $file = $Data.settings
     $dir = Split-Path -Parent $file
@@ -96,6 +108,31 @@ $script:Words = @{
     NavRequire    = @('Requisitos', 'Requirements', 'Requisitos')
     NavTools      = @('Ferramentas', 'Tools', 'Herramientas')
     NavAbout      = @('Sobre', 'About', 'Acerca de')
+    NavMods       = @('Mods', 'Mods', 'Mods')
+    NavNews       = @('Novidades', 'What''s new', 'Novedades')
+    ModsText      = @('Mods são arquivos .dll que o sixmoon carrega ao abrir o jogo, da pasta de mods. Aqui você liga, desliga, adiciona ou tira cada um; vale na próxima vez que o jogo abrir.', 'Mods are .dll files sixmoon loads when the game starts, from the mods folder. Turn each one on or off, add or remove it here; it applies the next time the game starts.', 'Los mods son archivos .dll que sixmoon carga al abrir el juego, desde la carpeta de mods. Aquí activas, desactivas, añades o quitas cada uno; vale la próxima vez que se abra el juego.')
+    ModsWarn      = @('Mods são feitos por outras pessoas: o sixmoon não confere o que eles fazem. Baixe só de quem você confia e passe o arquivo no VirusTotal antes. Use só no modo história.', 'Mods are made by other people: sixmoon does not check what they do. Download only from people you trust and scan the file on VirusTotal first. Use them in story mode only.', 'Los mods los hacen otras personas: sixmoon no revisa lo que hacen. Descarga solo de quien confíes y pasa el archivo por VirusTotal antes. Úsalos solo en el modo historia.')
+    ModsInstalled = @('Instalados', 'Installed', 'Instalados')
+    ModsNone      = @('Nenhum mod na pasta.', 'No mods in the folder.', 'No hay mods en la carpeta.')
+    ModsFolder    = @('Abrir a pasta de mods', 'Open the mods folder', 'Abrir la carpeta de mods')
+    ModsAdd       = @('Adicionar um mod (.dll)', 'Add a mod (.dll)', 'Añadir un mod (.dll)')
+    ModsAdded     = @('Mod adicionado. Vale na próxima vez que o jogo abrir.', 'Mod added. It applies the next time the game starts.', 'Mod añadido. Vale la próxima vez que se abra el juego.')
+    ModOn         = @('Ligado', 'On', 'Activado')
+    ModOff        = @('Desligado', 'Off', 'Desactivado')
+    ModTurnOn     = @('Ligar', 'Turn on', 'Activar')
+    ModTurnOff    = @('Desligar', 'Turn off', 'Desactivar')
+    ModRemove     = @('Tirar', 'Remove', 'Quitar')
+    ModRemoveAsk  = @('Tirar o mod {0}? Ele vai para a Lixeira.', 'Remove the mod {0}? It goes to the Recycle Bin.', '¿Quitar el mod {0}? Va a la Papelera.')
+    ModsCommunity = @('Mods da comunidade', 'Community mods', 'Mods de la comunidad')
+    ModsCommText  = @('Feitos por outras pessoas para a base do sixmoon (VIctory). O sixmoon não traz nem baixa nenhum: abra a página, leia e baixe você mesmo.', 'Made by other people for sixmoon''s base (VIctory). sixmoon carries and downloads none of them: open the page, read it and download it yourself.', 'Hechos por otras personas para la base de sixmoon (VIctory). sixmoon no trae ni descarga ninguno: abre la página, léela y descárgalo tú mismo.')
+    ModPage       = @('Abrir a página', 'Open the page', 'Abrir la página')
+    ModGhst       = @('Menu de trapaças no F4: personagem, veículo e armas. É um .dll: baixe na página e use "Adicionar um mod".', 'A trainer menu on F4: the character, vehicles and weapons. It is a .dll: download it from the page and use "Add a mod".', 'Menú de trucos en F4: personaje, vehículos y armas. Es un .dll: descárgalo de la página y usa "Añadir un mod".')
+    ModMandy      = @('Menu de mods no F5. Vem como xinput1_4.dll, que vai ao lado do sixmoon.exe (não na pasta de mods).', 'A mod menu on F5. It comes as xinput1_4.dll, which goes beside sixmoon.exe (not in the mods folder).', 'Menú de mods en F5. Viene como xinput1_4.dll, que va junto a sixmoon.exe (no en la carpeta de mods).')
+    ModHook       = @('Carregador de scripts .asi, para usar ou criar scripts. Avançado: feito para outro fork, pode precisar de ajustes.', 'A loader of .asi scripts, to use or make scripts. Advanced: made for another fork, it may need work.', 'Cargador de scripts .asi, para usar o crear scripts. Avanzado: hecho para otro fork, puede necesitar ajustes.')
+    NewsText      = @('O que mudou em cada versão do sixmoon, no programa e no launcher.', 'What changed in each version of sixmoon, the program and the launcher.', 'Lo que cambió en cada versión de sixmoon, en el programa y en el launcher.')
+    NewsAll       = @('Ver todas no GitHub', 'See them all on GitHub', 'Verlas todas en GitHub')
+    NewsVersion   = @('Versão {0}', 'Version {0}', 'Versión {0}')
+    NewsInstalled = @('instalada', 'installed', 'instalada')
     GitHub        = @('Página no GitHub', 'GitHub page', 'Página en GitHub')
     Game          = @('Sua cópia do jogo', 'Your copy of the game', 'Tu copia del juego')
     NoGame        = @('Nenhuma cópia escolhida ainda.', 'No copy picked yet.', 'Ninguna copia elegida aún.')
@@ -141,6 +178,7 @@ $script:Words = @{
     ModeUse       = @('Usar', 'Use', 'Usar')
     ModeInUse     = @('Em uso', 'In use', 'En uso')
     RtConfirm     = @('O ray tracing nativo do jogo já está ligado.`n`nEste ray tracing completo é um extra EXPERIMENTAL, só para testar: monta a cena para os raios a cada quadro, custa muitos fps e a luz pode atrasar em giros rápidos da câmera.`n`nLigar mesmo assim?', 'The game''s native ray tracing is already on.`n`nThis full ray tracing is an EXPERIMENTAL extra, only to try: it builds the scene for the rays every frame, costs a lot of fps and the light may lag behind fast camera turns.`n`nTurn it on anyway?', 'El ray tracing nativo del juego ya está activado.`n`nEste ray tracing completo es un extra EXPERIMENTAL, solo para probar: monta la escena para los rayos en cada fotograma, cuesta muchos fps y la luz puede retrasarse en giros rápidos de la cámara.`n`n¿Activarlo de todos modos?')
+    Standard      = @('padrão', 'default', 'predeterminado')
     ModeLocked    = @('Travado pelo modo {0}. Para mexer, escolha Personalizado.', 'Locked by the {0} mode. To change it, pick Custom.', 'Bloqueado por el modo {0}. Para cambiarlo, elige Personalizado.')
     UpdateNow     = @('Atualizar agora', 'Update now', 'Actualizar ahora')
     UpdateText    = @('O sixmoon fecha, baixa a versão nova do GitHub, troca o programa e abre de novo. Saves, configurações e teclas ficam como estão.', 'sixmoon closes, downloads the new version from GitHub, replaces the program and opens again. Saves, settings and keys stay as they are.', 'sixmoon se cierra, descarga la versión nueva de GitHub, cambia el programa y se abre de nuevo. Las partidas, los ajustes y las teclas quedan como están.')
@@ -321,6 +359,8 @@ function Tx([string]$Key) { return $Words[$Key][$Lang] }
           <Button x:Name="NavSaves" Style="{StaticResource Nav}"/>
           <Button x:Name="NavRequire" Style="{StaticResource Nav}"/>
           <Button x:Name="NavTools" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavMods" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavNews" Style="{StaticResource Nav}"/>
           <Button x:Name="NavAbout" Style="{StaticResource Nav}"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="22,10,22,20">
@@ -545,6 +585,8 @@ function New-SettingRow($Item, [scriptblock]$Changed = $null, [bool]$Locked = $f
     $label.TextTrimming = 'CharacterEllipsis'
     $state = @{ Index = $index; Values = $values; Var = $Item.var; Label = $label; Changed = $Changed }
     $label.Text = [string]$values[$index][1][$Lang]
+    # Not in the file: the build's default (a mode puts its tabs back to it).
+    if (-not $settings.Contains($Item.var) -and -not ($values | Where-Object { [string]$_[0] -eq '' })) { $label.Text = Tx 'Standard' }
     $step = {
         param($delta)
         $s = $this.Tag
@@ -760,6 +802,11 @@ function Set-Mode([string]$Id) {
     if ($Id) {
         $preset = $Data.menu.presets | Where-Object { $_.id -eq $Id } | Select-Object -First 1
         if (-not $preset) { return }
+        # Everything in the tabs a mode locks goes back to its default first (the line taken out
+        # of the file: an empty value would unset the switch), then the mode's own values.
+        $locked = @($Data.menu.locked_tabs | ForEach-Object { [int]$_ })
+        $reset = @($Data.menu.items | Where-Object { $locked -contains [int]$_.tab -and $_.var -ne 'SIXMOON_PRESET' } | ForEach-Object { [string]$_.var })
+        Remove-Settings $reset
         foreach ($pair in $preset.values) { Write-Setting ([string]$pair[0]) ([string]$pair[1]) }
     }
     Write-Setting 'SIXMOON_PRESET' $Id
@@ -1089,11 +1136,169 @@ function Show-About {
     $Page.Children.Add($c) | Out-Null
 }
 
+# ---------------------------------------------------------------- mods ---------------------------
+# The DLLs `sixmoon play` loads from %LOCALAPPDATA%\sixmoon\mods; a mod turned off is renamed
+# `.dll.off`, which the play leaves alone.
+
+function Get-Mods {
+    $dir = [string]$Data.mods
+    if (-not $dir -or -not (Test-Path -LiteralPath $dir)) { return @() }
+    return @(Get-ChildItem -LiteralPath $dir -File | Where-Object { $_.Name -match '\.dll(\.off)?$' } | Sort-Object Name)
+}
+
+function Show-Mods {
+    $Page.Children.Add((New-Title (Tx 'NavMods'))) | Out-Null
+    $c = New-Card
+    $c.Child.Children.Add((New-Text (Tx 'ModsText') 14)) | Out-Null
+    $w = New-Text (Tx 'ModsWarn') 13 'Normal' '#FCD34D'; $w.Margin = '0,8,0,0'
+    $c.Child.Children.Add($w) | Out-Null
+    $c.Child.Children.Add((New-Dim ([string]$Data.mods))) | Out-Null
+    $r = New-Row
+    $r.Children.Add((New-Button (Tx 'ModsFolder') {
+        New-Item -ItemType Directory -Force -Path ([string]$Data.mods) | Out-Null
+        Open-Path ([string]$Data.mods)
+    })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'ModsAdd') {
+        $pick = New-Object Microsoft.Win32.OpenFileDialog
+        $pick.Filter = 'DLL (*.dll)|*.dll'
+        if ($pick.ShowDialog($Win)) {
+            try {
+                New-Item -ItemType Directory -Force -Path ([string]$Data.mods) | Out-Null
+                Copy-Item -LiteralPath $pick.FileName -Destination ([string]$Data.mods) -Force
+                Show-Toast (Tx 'ModsAdded')
+            } catch { Show-Toast $_.Exception.Message }
+            Show-Page 'mods'
+        }
+    })) | Out-Null
+    $c.Child.Children.Add($r) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+
+    $Page.Children.Add((New-Sub (Tx 'ModsInstalled'))) | Out-Null
+    $mods = Get-Mods
+    $c = New-Card
+    if (-not $mods) { $c.Child.Children.Add((New-Dim (Tx 'ModsNone'))) | Out-Null }
+    foreach ($m in $mods) {
+        $on = $m.Name -notmatch '\.off$'
+        $name = $m.Name -replace '\.dll(\.off)?$', ''
+        $g = New-Object Windows.Controls.Grid; $g.Margin = '0,6,0,6'
+        $x = New-Object Windows.Controls.ColumnDefinition; $x.Width = '*'
+        $y = New-Object Windows.Controls.ColumnDefinition; $y.Width = 'Auto'
+        $g.ColumnDefinitions.Add($x); $g.ColumnDefinitions.Add($y)
+        $left = New-Object Windows.Controls.StackPanel
+        $left.Children.Add((New-Text $name 15 'SemiBold')) | Out-Null
+        $state = if ($on) { Tx 'ModOn' } else { Tx 'ModOff' }
+        $left.Children.Add((New-Dim ('{0} · {1:N0} KB' -f $state, ($m.Length / 1KB)))) | Out-Null
+        [Windows.Controls.Grid]::SetColumn($left, 0); $g.Children.Add($left) | Out-Null
+        $right = New-Object Windows.Controls.StackPanel; $right.Orientation = 'Horizontal'; $right.VerticalAlignment = 'Center'
+        $flip = New-Button $(if ($on) { Tx 'ModTurnOff' } else { Tx 'ModTurnOn' }) {
+            $f = $this.Tag
+            try {
+                $to = if ($f.Name -match '\.off$') { $f.Name -replace '\.off$', '' } else { $f.Name + '.off' }
+                Rename-Item -LiteralPath $f.FullName -NewName $to -ErrorAction Stop
+            } catch { Show-Toast $_.Exception.Message }
+            Show-Page 'mods'
+        }
+        $flip.Tag = $m
+        $drop = New-Button (Tx 'ModRemove') {
+            $f = $this.Tag
+            if (Ask ((Tx 'ModRemoveAsk') -f ($f.Name -replace '\.dll(\.off)?$', ''))) {
+                try {
+                    Add-Type -AssemblyName Microsoft.VisualBasic
+                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($f.FullName, 'OnlyErrorDialogs', 'SendToRecycleBin')
+                } catch { Show-Toast $_.Exception.Message }
+                Show-Page 'mods'
+            }
+        }
+        $drop.Tag = $m
+        $right.Children.Add($flip) | Out-Null
+        $right.Children.Add($drop) | Out-Null
+        [Windows.Controls.Grid]::SetColumn($right, 1); $g.Children.Add($right) | Out-Null
+        $c.Child.Children.Add($g) | Out-Null
+    }
+    $Page.Children.Add($c) | Out-Null
+
+    # Mods others made for sixmoon's base: a page to read, nothing downloaded from here.
+    $Page.Children.Add((New-Sub (Tx 'ModsCommunity'))) | Out-Null
+    $d = New-Dim (Tx 'ModsCommText'); $d.Margin = '0,0,0,10'
+    $Page.Children.Add($d) | Out-Null
+    foreach ($mod in @(
+            @('ghst-trainer', 'yrndeen', 'ModGhst', 'https://github.com/yrndeen/ghst-trainer'),
+            @('MandyMenu', 'tsuremen2', 'ModMandy', 'https://github.com/tsuremen2/MandyMenu'),
+            @('ScriptHook VI', 'modpapi', 'ModHook', 'https://github.com/modpapi/scripthook-vi'))) {
+        $c = New-Card
+        $c.Child.Children.Add((New-Text ('{0}  ·  {1}' -f $mod[0], $mod[1]) 15 'SemiBold')) | Out-Null
+        $c.Child.Children.Add((New-Dim (Tx $mod[2]))) | Out-Null
+        $r = New-Row
+        $b = New-Button (Tx 'ModPage') { Open-Url ([string]$this.Tag) }
+        $b.Tag = $mod[3]
+        $r.Children.Add($b) | Out-Null
+        $c.Child.Children.Add($r) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+}
+
+# ---------------------------------------------------------------- what's new ---------------------
+# The "new in" sections of the release's own readme (built into sixmoon.exe), newest first.
+
+function Get-News {
+    $text = if ($Lang -eq 0) { [string]$Data.notes_pt } else { [string]$Data.notes_en }
+    $news = New-Object System.Collections.Generic.List[object]
+    $current = $null
+    foreach ($line in ($text -split "\r?\n")) {
+        $m = [regex]::Match($line, '^(O QUE HÁ DE NOVO NA|NEW IN) (\S+)\s*$')
+        if ($m.Success) {
+            $current = [pscustomobject]@{ Version = $m.Groups[2].Value; Lines = New-Object System.Collections.Generic.List[string] }
+            $news.Add($current)
+            continue
+        }
+        if (-not $current) { continue }
+        # A heading of its own (not an item, not its continuation): the news ends.
+        if ($line -and $line -notmatch '^\s' -and $line -notmatch '^- ') { $current = $null; continue }
+        if ($line) { $current.Lines.Add($line) }
+    }
+    return $news
+}
+
+function Show-News {
+    $Page.Children.Add((New-Title (Tx 'NavNews'))) | Out-Null
+    $d = New-Dim (Tx 'NewsText'); $d.Margin = '0,0,0,14'
+    $Page.Children.Add($d) | Out-Null
+    if ($script:Update) {
+        $c = New-Card '#F472B6'
+        $c.Child.Children.Add((New-Text ((Tx 'Update') -f $script:Update) 17 'SemiBold' '#F9A8D4')) | Out-Null
+        $r = New-Row
+        $up = New-Button (Tx 'UpdateNow') { Invoke-Update }
+        $up.IsEnabled = -not $script:Running
+        $r.Children.Add($up) | Out-Null
+        $r.Children.Add((New-Button (Tx 'WhatsNew') { Open-Url "$($Data.repo)/releases/latest" })) | Out-Null
+        $c.Child.Children.Add($r) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+    foreach ($n in (Get-News)) {
+        $c = New-Card
+        $head = (Tx 'NewsVersion') -f $n.Version
+        if ($n.Version -eq [string]$Data.version) { $head += '  ·  ' + (Tx 'NewsInstalled') }
+        $c.Child.Children.Add((New-Text $head 17 'SemiBold')) | Out-Null
+        # Items one per paragraph: a "- " line starts one, an indented line goes on with it.
+        $items = New-Object System.Collections.Generic.List[string]
+        foreach ($l in $n.Lines) {
+            if ($l -match '^\s+\. ') { $items.Add('    ◦  ' + ($l -replace '^\s+\. ', '')) }
+            elseif ($l -match '^- ' -or $items.Count -eq 0) { $items.Add('•  ' + ($l -replace '^- ', '')) }
+            else { $items[$items.Count - 1] += ' ' + $l.Trim() }
+        }
+        foreach ($i in $items) { $t = New-Text $i 14; $t.Margin = '0,6,0,0'; $c.Child.Children.Add($t) | Out-Null }
+        $Page.Children.Add($c) | Out-Null
+    }
+    $r = New-Row
+    $r.Children.Add((New-Button (Tx 'NewsAll') { Open-Url "$($Data.repo)/releases" })) | Out-Null
+    $Page.Children.Add($r) | Out-Null
+}
+
 # ---------------------------------------------------------------- navigation ---------------------
 
 $script:Current = 'home'
-$navs = [ordered]@{ home = 'NavHome'; settings = 'NavSettings'; controls = 'NavControls'; saves = 'NavSaves'; require = 'NavRequire'; tools = 'NavTools'; about = 'NavAbout' }
-$icons = @{ home = '⌂'; settings = '⚙'; controls = '⌨'; saves = '💾'; require = '✓'; tools = '🛠'; about = 'ℹ' }
+$navs = [ordered]@{ home = 'NavHome'; settings = 'NavSettings'; controls = 'NavControls'; saves = 'NavSaves'; require = 'NavRequire'; tools = 'NavTools'; mods = 'NavMods'; news = 'NavNews'; about = 'NavAbout' }
+$icons = @{ home = '⌂'; settings = '⚙'; controls = '⌨'; saves = '💾'; require = '✓'; tools = '🛠'; mods = '🧩'; news = '★'; about = 'ℹ' }
 
 function Update-Nav {
     foreach ($k in $navs.Keys) {
@@ -1112,7 +1317,7 @@ function Show-Page([string]$Name) {
     try {
         switch ($Name) {
             'home' { Show-Home } 'settings' { Show-Settings } 'controls' { Show-Controls } 'saves' { Show-Saves }
-            'require' { Show-Require } 'tools' { Show-Tools } 'about' { Show-About }
+            'require' { Show-Require } 'tools' { Show-Tools } 'mods' { Show-Mods } 'news' { Show-News } 'about' { Show-About }
         }
     } catch {
         $Page.Children.Add((New-Text ("{0}`n{1}" -f $_.Exception.Message, $_.ScriptStackTrace) 13 'Normal' '#FCA5A5')) | Out-Null

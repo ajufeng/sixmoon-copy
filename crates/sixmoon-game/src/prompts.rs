@@ -112,8 +112,9 @@ const CELL_TWIPS: i32 = 1280;
 /// The cap's distance from the cell's edge and its corner radius.
 const CAP_MARGIN_TWIPS: i32 = 50;
 const CAP_RADIUS_TWIPS: i32 = 220;
-/// The label's distance from the cell's edge.
+/// The label's distance from the cell's edge, and a tighter margin for long single-key labels.
 const LABEL_MARGIN_TWIPS: i32 = 250;
+const COMPACT_LABEL_MARGIN_TWIPS: i32 = 150;
 /// The tallest a row of a label is drawn: half the cell, so that a letter
 /// and a sign of one key are drawn the same height.
 const TALLEST_ROW_TWIPS: f64 = 640.0;
@@ -135,18 +136,52 @@ pub(crate) struct Glyph {
     pub(crate) advance_ems: f64,
 }
 
+const VK_LBUTTON: u8 = 0x01;
+const VK_RBUTTON: u8 = 0x02;
+const VK_MBUTTON: u8 = 0x04;
+const VK_XBUTTON1: u8 = 0x05;
+const VK_XBUTTON2: u8 = 0x06;
+const VK_WHEEL_UP: u8 = 0x0E;
+const VK_WHEEL_DOWN: u8 = 0x0F;
+const VK_SHIFT: u8 = 0x10;
+const VK_CONTROL: u8 = 0x11;
+const VK_MENU: u8 = 0x12;
+const VK_SPACE: u8 = 0x20;
+const VK_LSHIFT: u8 = 0xA0;
+const VK_RSHIFT: u8 = 0xA1;
+const VK_LCONTROL: u8 = 0xA2;
+const VK_RCONTROL: u8 = 0xA3;
+const VK_LMENU: u8 = 0xA4;
+const VK_RMENU: u8 = 0xA5;
+
 /// What a key cap shows for a virtual key; `None` for a key without one.
 fn key_label(virtual_key: u8) -> Option<&'static str> {
     const LETTERS: &str = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const DIGITS: &str = "0123456789";
     Some(match virtual_key {
+        VK_LBUTTON => "M1",
+        VK_RBUTTON => "M2",
+        VK_MBUTTON => "M3",
+        VK_XBUTTON1 => "M4",
+        VK_XBUTTON2 => "M5",
+        VK_WHEEL_UP => "W\u{2191}",
+        VK_WHEEL_DOWN => "W\u{2193}",
         VK_BACK => "\u{232B}",
         VK_TAB => "Tab",
         VK_RETURN => "\u{21B5}",
+        VK_SHIFT | VK_LSHIFT | VK_RSHIFT => "Shift",
+        VK_CONTROL | VK_LCONTROL | VK_RCONTROL => "Ctrl",
+        VK_MENU | VK_LMENU | VK_RMENU => "Alt",
         VK_ESCAPE => "Esc",
+        VK_SPACE => "Space",
         VK_LEFT => "\u{2190}",
         VK_UP => "\u{2191}",
         VK_RIGHT => "\u{2192}",
         VK_DOWN => "\u{2193}",
+        b'0'..=b'9' => {
+            let at = usize::from(virtual_key - b'0');
+            DIGITS.get(at..=at)?
+        }
         b'A'..=b'Z' => {
             let at = usize::from(virtual_key - b'A');
             LETTERS.get(at..=at)?
@@ -155,37 +190,331 @@ fn key_label(virtual_key: u8) -> Option<&'static str> {
     })
 }
 
+#[cfg(test)]
 fn input_labels(controls: &[PadControl]) -> Option<Vec<&'static str>> {
     controls.iter().map(|&control| key_label(fallback_key(control))).collect()
 }
 
-/// The key cap: a rounded square, clockwise.
-fn cap() -> Contour {
-    let (low, high) = (CAP_MARGIN_TWIPS, CELL_TWIPS - CAP_MARGIN_TWIPS);
-    let (near, far) = (low + CAP_RADIUS_TWIPS, high - CAP_RADIUS_TWIPS);
+/// Vector mouse icon variants drawn inside the 1280x1280 twips icon cell.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MouseIcon {
+    Left,
+    Right,
+    Middle,
+    WheelUp,
+    WheelDown,
+    Move,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum IconArt {
+    Keys(Vec<&'static str>),
+    Mouse(MouseIcon),
+}
+
+fn mouse_icon_for_vk(vk: u8) -> Option<MouseIcon> {
+    match vk {
+        VK_LBUTTON => Some(MouseIcon::Left),
+        VK_RBUTTON => Some(MouseIcon::Right),
+        VK_MBUTTON => Some(MouseIcon::Middle),
+        VK_WHEEL_UP => Some(MouseIcon::WheelUp),
+        VK_WHEEL_DOWN => Some(MouseIcon::WheelDown),
+        _ => None,
+    }
+}
+
+/// Active key/mouse prompt mapping, combining `fallback_key` with `SIXMOON_MNK_BINDINGS`.
+/// (The keys read from `bindings.ini` and the mouse pictures are from AconteseNvidia v1.0.0, by
+/// Rafa23xz, GPL-3.0-or-later.)
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct PromptMap {
+    keys: Vec<(PadControl, u8)>,
+    mnk_mouse_camera: bool,
+}
+
+impl PromptMap {
+    #[cfg(test)]
+    pub(crate) fn stock() -> Self {
+        Self::default()
+    }
+
+    pub(crate) fn from_bindings(content: &str, mnk_mouse_camera: bool) -> Self {
+        let mut keys = Vec::new();
+        for line in content.lines() {
+            let line = line.split('#').next().unwrap_or("").trim();
+            let Some((action, inputs)) = line.split_once('=') else {
+                continue;
+            };
+            let Some(control) = parse_action(action.trim()) else {
+                continue;
+            };
+            let Some(vk) = inputs
+                .split(',')
+                .filter_map(parse_vk)
+                .find(|&vk| mouse_icon_for_vk(vk).is_some() || key_label(vk).is_some())
+            else {
+                continue;
+            };
+            if let Some((_, slot)) = keys.iter_mut().find(|(c, _)| *c == control) {
+                *slot = vk;
+            } else {
+                keys.push((control, vk));
+            }
+        }
+        Self {
+            keys,
+            mnk_mouse_camera,
+        }
+    }
+
+    pub(crate) fn from_env() -> Self {
+        let mnk_on = std::env::var_os("SIXMOON_MNK").is_some_and(|v| v == "1");
+        if let Some(path) = std::env::var_os("SIXMOON_MNK_BINDINGS")
+            && let Ok(content) = std::fs::read_to_string(path)
+        {
+            return Self::from_bindings(&content, mnk_on);
+        }
+        Self {
+            keys: Vec::new(),
+            mnk_mouse_camera: mnk_on,
+        }
+    }
+
+    fn key_for(&self, control: PadControl) -> u8 {
+        self.keys
+            .iter()
+            .find(|(c, _)| *c == control)
+            .map_or_else(|| fallback_key(control), |&(_, vk)| vk)
+    }
+
+    fn icon_art(&self, controls: &[PadControl]) -> Option<IconArt> {
+        if self.mnk_mouse_camera
+            && !controls.is_empty()
+            && controls.iter().all(|c| {
+                matches!(
+                    c,
+                    PadControl::RightStickUp
+                        | PadControl::RightStickDown
+                        | PadControl::RightStickLeft
+                        | PadControl::RightStickRight
+                )
+            })
+        {
+            return Some(IconArt::Mouse(MouseIcon::Move));
+        }
+        if let [single] = controls
+            && let Some(mouse) = mouse_icon_for_vk(self.key_for(*single))
+        {
+            return Some(IconArt::Mouse(mouse));
+        }
+        let labels = controls
+            .iter()
+            .map(|&control| key_label(self.key_for(control)))
+            .collect::<Option<Vec<_>>>()?;
+        Some(IconArt::Keys(labels))
+    }
+}
+
+fn parse_action(name: &str) -> Option<PadControl> {
+    use PadControl as C;
+    Some(match name.to_ascii_uppercase().as_str() {
+        "A" => C::A,
+        "B" => C::B,
+        "X" => C::X,
+        "Y" => C::Y,
+        "LB" => C::LeftShoulder,
+        "RB" => C::RightShoulder,
+        "LS" => C::LeftStick,
+        "RS" => C::RightStick,
+        "MENU" => C::Menu,
+        "VIEW" => C::View,
+        "DPADUP" => C::Up,
+        "DPADDOWN" => C::Down,
+        "DPADLEFT" => C::Left,
+        "DPADRIGHT" => C::Right,
+        "LT" => C::LeftTrigger,
+        "RT" => C::RightTrigger,
+        "MOVEUP" => C::LeftStickUp,
+        "MOVEDOWN" => C::LeftStickDown,
+        "MOVELEFT" => C::LeftStickLeft,
+        "MOVERIGHT" => C::LeftStickRight,
+        "LOOKUP" => C::RightStickUp,
+        "LOOKDOWN" => C::RightStickDown,
+        "LOOKLEFT" => C::RightStickLeft,
+        "LOOKRIGHT" => C::RightStickRight,
+        _ => return None,
+    })
+}
+
+fn parse_vk(name: &str) -> Option<u8> {
+    let name = name.trim().to_ascii_uppercase();
+    if name.len() == 1 && name.as_bytes()[0].is_ascii_alphanumeric() {
+        return Some(name.as_bytes()[0]);
+    }
+    if let Some(hex) = name.strip_prefix("0X") {
+        return u8::from_str_radix(hex, 16)
+            .ok()
+            .filter(|v| *v > 0 && *v < 255);
+    }
+    Some(match name.as_str() {
+        "MOUSE1" => VK_LBUTTON,
+        "MOUSE2" => VK_RBUTTON,
+        "MOUSE3" => VK_MBUTTON,
+        "MOUSE4" => VK_XBUTTON1,
+        "MOUSE5" => VK_XBUTTON2,
+        "WHEELUP" => VK_WHEEL_UP,
+        "WHEELDOWN" => VK_WHEEL_DOWN,
+        "BACKSPACE" => VK_BACK,
+        "TAB" => VK_TAB,
+        "ENTER" => VK_RETURN,
+        "SHIFT" => VK_SHIFT,
+        "LSHIFT" => VK_LSHIFT,
+        "RSHIFT" => VK_RSHIFT,
+        "CTRL" => VK_CONTROL,
+        "LCTRL" => VK_LCONTROL,
+        "RCTRL" => VK_RCONTROL,
+        "ALT" => VK_MENU,
+        "LALT" => VK_LMENU,
+        "RALT" => VK_RMENU,
+        "ESC" => VK_ESCAPE,
+        "SPACE" => VK_SPACE,
+        "LEFT" => VK_LEFT,
+        "UP" => VK_UP,
+        "RIGHT" => VK_RIGHT,
+        "DOWN" => VK_DOWN,
+        _ => return None,
+    })
+}
+
+fn rect_cw(x0: i32, y0: i32, x1: i32, y1: i32) -> Contour {
+    let p = |x, y| Point { x, y };
+    Contour {
+        start: p(x0, y0),
+        edges: vec![
+            Edge::Line(p(x1, y0)),
+            Edge::Line(p(x1, y1)),
+            Edge::Line(p(x0, y1)),
+            Edge::Line(p(x0, y0)),
+        ],
+    }
+}
+
+fn rounded_rect_cw(x0: i32, y0: i32, x1: i32, y1: i32, r: i32) -> Contour {
     let point = |x, y| Point { x, y };
     let corner = |cx, cy, x, y| Edge::Curve {
         control: point(cx, cy),
         to: point(x, y),
     };
     Contour {
-        start: point(near, low),
+        start: point(x0 + r, y0),
         edges: vec![
-            Edge::Line(point(far, low)),
-            corner(high, low, high, near),
-            Edge::Line(point(high, far)),
-            corner(high, high, far, high),
-            Edge::Line(point(near, high)),
-            corner(low, high, low, far),
-            Edge::Line(point(low, near)),
-            corner(low, low, near, low),
+            Edge::Line(point(x1 - r, y0)),
+            corner(x1, y0, x1, y0 + r),
+            Edge::Line(point(x1, y1 - r)),
+            corner(x1, y1, x1 - r, y1),
+            Edge::Line(point(x0 + r, y1)),
+            corner(x0, y1, x0, y1 - r),
+            Edge::Line(point(x0, y0 + r)),
+            corner(x0, y0, x0 + r, y0),
         ],
     }
+}
+
+/// The key cap: a rounded square, clockwise.
+fn cap() -> Contour {
+    rounded_rect_cw(
+        CAP_MARGIN_TWIPS,
+        CAP_MARGIN_TWIPS,
+        CELL_TWIPS - CAP_MARGIN_TWIPS,
+        CELL_TWIPS - CAP_MARGIN_TWIPS,
+        CAP_RADIUS_TWIPS,
+    )
+}
+
+/// Vertical rounded mouse silhouette, clockwise.
+fn mouse_body() -> Contour {
+    rounded_rect_cw(220, 60, 1060, 1220, 360)
+}
+
+/// Foreground details drawn over `mouse_body()` for each mouse icon variant.
+fn mouse_details(kind: MouseIcon) -> Vec<Contour> {
+    let p = |x, y| Point { x, y };
+    let mut contours = vec![rect_cw(260, 540, 1020, 600)];
+    match kind {
+        MouseIcon::Left => {
+            contours.push(Contour {
+                start: p(545, 130),
+                edges: vec![
+                    Edge::Line(p(565, 130)),
+                    Edge::Line(p(565, 505)),
+                    Edge::Line(p(285, 505)),
+                    Edge::Line(p(285, 390)),
+                    Edge::Curve {
+                        control: p(285, 130),
+                        to: p(545, 130),
+                    },
+                ],
+            });
+            contours.push(rounded_rect_cw(595, 220, 685, 450, 40));
+        }
+        MouseIcon::Right => {
+            contours.push(Contour {
+                start: p(715, 130),
+                edges: vec![
+                    Edge::Line(p(735, 130)),
+                    Edge::Curve {
+                        control: p(995, 130),
+                        to: p(995, 390),
+                    },
+                    Edge::Line(p(995, 505)),
+                    Edge::Line(p(715, 505)),
+                    Edge::Line(p(715, 130)),
+                ],
+            });
+            contours.push(rounded_rect_cw(595, 220, 685, 450, 40));
+        }
+        MouseIcon::Middle => {
+            contours.push(rounded_rect_cw(575, 190, 705, 480, 60));
+        }
+        MouseIcon::Move => {
+            contours.push(rounded_rect_cw(600, 210, 680, 440, 35));
+            contours.push(rect_cw(620, 100, 660, 185));
+            contours.push(rect_cw(620, 465, 660, 520));
+        }
+        MouseIcon::WheelUp => {
+            contours.push(rounded_rect_cw(585, 190, 695, 460, 50));
+            contours.push(Contour {
+                start: p(640, 680),
+                edges: vec![
+                    Edge::Line(p(820, 960)),
+                    Edge::Line(p(460, 960)),
+                    Edge::Line(p(640, 680)),
+                ],
+            });
+        }
+        MouseIcon::WheelDown => {
+            contours.push(rounded_rect_cw(585, 190, 695, 460, 50));
+            contours.push(Contour {
+                start: p(460, 720),
+                edges: vec![
+                    Edge::Line(p(820, 720)),
+                    Edge::Line(p(640, 1000)),
+                    Edge::Line(p(460, 720)),
+                ],
+            });
+        }
+    }
+    contours
 }
 
 /// The labels of `keys` placed in the cell, from `glyphs`: in one row, or
 /// in two rows of two keys for four. `None` when a character has no glyph.
 fn label(keys: &[&str], glyphs: &HashMap<char, Glyph>) -> Option<Vec<Contour>> {
+    let margin = if keys.len() == 1 && keys[0].chars().count() >= 4 {
+        COMPACT_LABEL_MARGIN_TWIPS
+    } else {
+        LABEL_MARGIN_TWIPS
+    };
     let rows: Vec<String> = if keys.len() == 4 {
         keys.chunks(2).map(<[&str]>::concat).collect()
     } else {
@@ -233,7 +562,7 @@ fn label(keys: &[&str], glyphs: &HashMap<char, Glyph>) -> Option<Vec<Contour>> {
     if !(widest > 0.0 && tallest_row > 0.0) {
         return None;
     }
-    let room = f64::from(CELL_TWIPS - 2 * LABEL_MARGIN_TWIPS);
+    let room = f64::from(CELL_TWIPS - 2 * margin);
     let scale = (room / widest)
         .min(room / (bottom - top))
         .min(TALLEST_ROW_TWIPS / tallest_row);
@@ -326,14 +655,15 @@ pub(crate) enum Refusal {
     NothingDrawn,
 }
 
-/// `movie` with each known icon drawn as a key cap, labelled with `glyph`'s
-/// outlines.
+/// `movie` with each known icon drawn as a key cap (or mouse icon), labelled with `glyph`'s
+/// outlines using the active [`PromptMap`].
 #[cfg_attr(
     not(any(windows, test)),
     expect(dead_code, reason = "only the Windows hook draws key caps")
 )]
-pub(crate) fn key_caps(
+pub(crate) fn key_caps_with(
     movie: &[u8],
+    map: &PromptMap,
     glyph: &dyn Fn(char) -> Option<Glyph>,
 ) -> Result<Vec<u8>, Refusal> {
     let movie = Movie::parse(movie).ok_or(Refusal::NotIconMovie)?;
@@ -372,14 +702,21 @@ pub(crate) fn key_caps(
         return Err(Refusal::NotIconMovie);
     }
     let definitions = movie.shape_counts();
+    let arts: Vec<(Option<IconArt>, &[u16])> = icons
+        .iter()
+        .map(|(controls, shapes)| (map.icon_art(controls), shapes.as_slice()))
+        .collect();
     // The font is asked for each character once.
     let mut asked = HashSet::new();
     let mut glyphs: HashMap<char, Glyph> = HashMap::new();
-    for character in icons
+    for character in arts
         .iter()
-        .filter_map(|(controls, _)| input_labels(controls))
+        .filter_map(|(art, _)| match art.as_ref()? {
+            IconArt::Keys(keys) => Some(keys.as_slice()),
+            IconArt::Mouse(_) => None,
+        })
         .flatten()
-        .flat_map(str::chars)
+        .flat_map(|s| s.chars())
     {
         if asked.insert(character)
             && let Some(found) = glyph(character)
@@ -388,11 +725,11 @@ pub(crate) fn key_caps(
         }
     }
     let mut bodies: Vec<ShapeBody> = Vec::new();
-    for (controls, shapes) in &icons {
-        // The back shape becomes the cap, the next one the label, and any
+    for (art, shapes) in &arts {
+        // The back shape becomes the cap/mouse body, the next one the label/details, and any
         // further ones nothing. An icon keeps its picture when a shape of it
         // is drawn elsewhere too, or is not one shape this module writes.
-        let [back, front, rest @ ..] = shapes.as_slice() else {
+        let [back, front, rest @ ..] = *shapes else {
             continue;
         };
         if shapes
@@ -401,17 +738,25 @@ pub(crate) fn key_caps(
         {
             continue;
         }
-        let Some(keys) = input_labels(controls) else {
+        let Some(art) = art else {
             continue;
         };
-        let Some(label) = label(&keys, &glyphs).and_then(|label| gfx::shape(*front, BLACK, &label))
-        else {
+        let (back_contour, front_contours) = match art {
+            IconArt::Keys(keys) => {
+                let Some(contours) = label(keys, &glyphs) else {
+                    continue;
+                };
+                (cap(), contours)
+            }
+            IconArt::Mouse(kind) => (mouse_body(), mouse_details(*kind)),
+        };
+        let Some(front_body) = gfx::shape(*front, BLACK, &front_contours) else {
             continue;
         };
         // Fill style 0, as the title's own shapes have it: with the cap's
         // colour as style 1, the first screen stayed black in one run.
-        bodies.push(gfx::shape(*back, WHITE, &[cap()]).ok_or(Refusal::Unreadable)?);
-        bodies.push(label);
+        bodies.push(gfx::shape(*back, WHITE, &[back_contour]).ok_or(Refusal::Unreadable)?);
+        bodies.push(front_body);
         for &shape in rest {
             bodies.push(gfx::shape(shape, BLACK, &[]).ok_or(Refusal::Unreadable)?);
         }
@@ -420,6 +765,16 @@ pub(crate) fn key_caps(
         return Err(Refusal::NothingDrawn);
     }
     movie.replace_shapes(&bodies).ok_or(Refusal::Unreadable)
+}
+
+/// `movie` with each known icon drawn as a key cap, labelled with `glyph`'s
+/// outlines using the stock bindings.
+#[cfg(test)]
+pub(crate) fn key_caps(
+    movie: &[u8],
+    glyph: &dyn Fn(char) -> Option<Glyph>,
+) -> Result<Vec<u8>, Refusal> {
+    key_caps_with(movie, &PromptMap::stock(), glyph)
 }
 
 /// Hand-built movies for the tests of this module and of [`hook`].
@@ -1000,5 +1355,103 @@ mod tests {
         assert_eq!(icon_number(b"icon_1a"), None);
         assert_eq!(icon_number(b""), None);
         assert_eq!(icon_number(b"icon_99999999999"), None);
+    }
+
+    #[test]
+    fn bindings_ini_labels_and_mouse_icons() {
+        use super::{IconArt, MouseIcon, PromptMap};
+        use PadControl as C;
+
+        let bindings = "\
+# comentario
+Sensitivity = 0.135
+MoveUp = W
+MoveDown = S
+MoveLeft = A
+MoveRight = D
+RT = Mouse1
+LT = Mouse2
+A = Shift, Enter
+B = R, Backspace
+X = Space
+Y = F
+LB = Tab
+RB = Q
+LS = Ctrl
+RS = C, Mouse3
+Menu = Esc, P
+View = V
+DpadUp = Up, T
+DpadDown = Down, Z
+DpadLeft = Left, G
+DpadRight = Right, E
+";
+        let map = PromptMap::from_bindings(bindings, true);
+        assert_eq!(map.icon_art(&[C::RightTrigger]), Some(IconArt::Mouse(MouseIcon::Left)));
+        assert_eq!(map.icon_art(&[C::LeftTrigger]), Some(IconArt::Mouse(MouseIcon::Right)));
+        assert_eq!(map.icon_art(&[C::A]), Some(IconArt::Keys(vec!["Shift"])));
+        assert_eq!(map.icon_art(&[C::B]), Some(IconArt::Keys(vec!["R"])));
+        assert_eq!(map.icon_art(&[C::X]), Some(IconArt::Keys(vec!["Space"])));
+        assert_eq!(map.icon_art(&[C::Y]), Some(IconArt::Keys(vec!["F"])));
+        assert_eq!(map.icon_art(&[C::LeftStick]), Some(IconArt::Keys(vec!["Ctrl"])));
+        assert_eq!(map.icon_art(&[C::RightStick]), Some(IconArt::Keys(vec!["C"])));
+        assert_eq!(
+            map.icon_art(&[C::LeftStickUp, C::LeftStickLeft, C::LeftStickDown, C::LeftStickRight]),
+            Some(IconArt::Keys(vec!["W", "A", "S", "D"]))
+        );
+        assert_eq!(
+            map.icon_art(&[C::RightStickUp, C::RightStickLeft, C::RightStickDown, C::RightStickRight]),
+            Some(IconArt::Mouse(MouseIcon::Move))
+        );
+        assert_eq!(map.icon_art(&[C::RightStickUp]), Some(IconArt::Mouse(MouseIcon::Move)));
+
+        let wheel_map = PromptMap::from_bindings("DpadUp = WheelUp\nDpadDown = WheelDown\nRS = Mouse3\n", true);
+        assert_eq!(wheel_map.icon_art(&[C::Up]), Some(IconArt::Mouse(MouseIcon::WheelUp)));
+        assert_eq!(wheel_map.icon_art(&[C::Down]), Some(IconArt::Mouse(MouseIcon::WheelDown)));
+        assert_eq!(wheel_map.icon_art(&[C::RightStick]), Some(IconArt::Mouse(MouseIcon::Middle)));
+    }
+
+    #[test]
+    fn mouse_icon_contours_are_closed_and_render_into_movie() {
+        use super::{BLACK, MouseIcon, PromptMap, WHITE, key_caps_with, mouse_body, mouse_details};
+        use sixmoon_formats::gfx;
+
+        assert!(gfx::shape(1, WHITE, &[mouse_body()]).is_some());
+        for kind in [
+            MouseIcon::Left,
+            MouseIcon::Right,
+            MouseIcon::Middle,
+            MouseIcon::WheelUp,
+            MouseIcon::WheelDown,
+            MouseIcon::Move,
+        ] {
+            assert!(
+                gfx::shape(2, BLACK, &mouse_details(kind)).is_some(),
+                "invalid contours for {kind:?}"
+            );
+        }
+
+        let bindings = "\
+RT = Mouse1
+LT = Mouse2
+A = Shift, Enter
+B = R, Backspace
+X = Space
+Y = F
+DpadUp = WheelUp
+DpadDown = WheelDown
+RS = Mouse3
+";
+        let map = PromptMap::from_bindings(bindings, true);
+        let redrawn = key_caps_with(&icon_movie(&known_icons()), &map, &square).unwrap();
+        let bodies = shape_bodies(&redrawn);
+        assert!(!bodies.is_empty());
+        for (id, body) in bodies {
+            match id % 100 {
+                0 => assert_eq!(fill(body), WHITE_FILL, "{id}"),
+                1 => assert_eq!(fill(body), BLACK_FILL, "{id}"),
+                _ => assert_eq!(body.len(), 13, "{id}"),
+            }
+        }
     }
 }

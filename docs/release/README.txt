@@ -1,8 +1,24 @@
-sixmoon 1.1.2 (by srmoon)
+sixmoon 1.1.3 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.1.3
+- YOUR KEYS IN THE GAME'S PROMPTS: with mouse and keyboard on, the game's
+  prompts show your keys (the ones in bindings.ini, such as Shift, Space,
+  Tab) and a mouse for the mouse buttons, in place of the pad's buttons.
+  Change a key and the prompt follows. (The mouse pictures and the reading of
+  bindings.ini are from AconteseNvidia, by Rafa23xz.)
+- MODES: picking Quality, Balanced or Performance puts everything in
+  Picture, Light and Speed back to its default before the mode applies, in
+  the launcher and in F1. Nothing changed before stays stuck under the lock
+  (a light filter, a slower setting).
+- RESTARTING FROM F1 no longer opens a command window when "show the command
+  windows" is off.
+- LAUNCHER: a MODS page (turn the mods of the mods folder on and off, add and
+  remove them, and the community's mods with a link to each) and a WHAT'S NEW
+  page (what changed in each version).
 
 NEW IN 1.1.2
 - LESS MEMORY: sixmoon turns on a set of memory switches it already had off

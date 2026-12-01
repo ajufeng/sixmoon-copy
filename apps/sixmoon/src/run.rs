@@ -864,13 +864,11 @@ fn show_keys_in_prompts(
         println!("prompts        gamepad pictures: keyboard prompts require a known build");
         return;
     };
-    if std::env::var_os("SIXMOON_MNK_BINDINGS").is_some() {
-        println!("prompts        gamepad pictures: keyboard prompts use the stock Sixmoon bindings");
-        return;
-    }
     // SAFETY: the original executable's hash matched this build. The mapped
     // image is bound and no title thread is running yet.
     match unsafe { sixmoon_game::prompts::hook::install(image, build.key_prompts) } {
+        // (The keys drawn are the ones bindings.ini binds, `SIXMOON_MNK_BINDINGS`; without one, the
+        // stand-in pad's own.)
         Ok(()) => println!("prompts        keyboard keys: hook placed"),
         Err(refused) => println!("prompts        gamepad pictures: {refused}"),
     }

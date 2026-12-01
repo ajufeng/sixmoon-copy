@@ -23,6 +23,10 @@ use anyhow::{Context, Result};
 const SCRIPT: &str = include_str!("../../../scripts/launcher.ps1");
 /// `scripts\update.ps1`: the updater `sixmoon update` starts.
 const UPDATER: &str = include_str!("../../../scripts/update.ps1");
+/// What is new in each version, for the launcher's What's new page: the release's own
+/// readmes (Portuguese; English, which the Spanish launcher shows too).
+const NOTES_PT: &str = include_str!("../../../docs/release/LEIA-ME.txt");
+const NOTES_EN: &str = include_str!("../../../docs/release/README.txt");
 /// The project's GitHub repository, for the updater.
 const REPO_NAME: &str = "srmooon/sixmoon";
 /// The launcher's pictures: sixmoon's own art (`assets\launcher`).
@@ -185,6 +189,9 @@ pub(crate) fn data() -> String {
         ("bindings", json_path(home.as_ref().map(|h| h.join("bindings.ini")).as_deref())),
         ("data", json_path(home.as_ref().map(|h| h.join("data").join("7952987A")).as_deref())),
         ("logs", json_path(home.as_ref().map(|h| h.join("logs")).as_deref())),
+        ("mods", json_path(home.as_ref().map(|h| h.join("mods")).as_deref())),
+        ("notes_pt", json(NOTES_PT)),
+        ("notes_en", json(NOTES_EN)),
         ("exports", json_path(docs.as_deref())),
         ("game", json_path(game.as_deref())),
         ("build", build.map_or_else(|| "null".to_owned(), |b| json(&b))),
