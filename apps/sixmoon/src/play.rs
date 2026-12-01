@@ -145,6 +145,12 @@ const SETTINGS: &[(&str, &str)] = &[
     ("SIXMOON_STORE_BESIDE", "1"),
     ("SIXMOON_SUBMIT_SPLIT", "1"),
     ("SIXMOON_FRONT_SIFT", "1"),
+    // The submission's one asking of the write watch begun first, and a helper asking every
+    // 2 ms so that the submission finds most pages already asked about: from one frozen save
+    // and walk (2026-11-30, RTX 5090), 24.0 -> 26.6 fps in the middle band and 23.4 -> 23.9 in
+    // the heaviest, 30.1 -> 28.8 ms preparing; the picture unchanged.
+    ("SIXMOON_ASK_FIRST", "1"),
+    ("SIXMOON_ASK_EARLY", "2"),
 ];
 
 /// Settings a start keeps from its surroundings; every other
