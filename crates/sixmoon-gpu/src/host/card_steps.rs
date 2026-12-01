@@ -1183,6 +1183,17 @@ mod late {
         *ON.get_or_init(|| std::env::var_os("SIXMOON_CARD_STEPS_LEARN").is_some_and(|v| v == "1"))
     }
 
+    /// Tests: what was learned of the pages of `[from, to)` forgotten. A test's memory may lie
+    /// where another test's lay and was learned, the table being the process's.
+    #[cfg(test)]
+    pub(super) fn forget(from: usize, to: usize) {
+        if let Some(pages) = PAGES.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            for page in from / PAGE..to.div_ceil(PAGE) {
+                pages.remove(&page);
+            }
+        }
+    }
+
     /// Whether the title was found writing a page of `[from, to)` late.
     pub(super) fn written(from: usize, to: usize) -> bool {
         let pages = PAGES.lock().unwrap_or_else(|e| e.into_inner());
@@ -2111,6 +2122,7 @@ mod tests {
         let memory = vec![0u8; 4 * 4096];
         let page = (memory.as_ptr() as usize).next_multiple_of(4096);
         let (kept, changed) = (page, page + 4096 + 64);
+        late::forget(page, page + 3 * 4096);
         // What the card read: the bytes as they were, at 0 and 256 of the
         // buffer between.
         let sent = [(kept, 32, 0), (changed, 240, 256)];

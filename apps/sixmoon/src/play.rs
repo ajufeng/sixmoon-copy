@@ -135,6 +135,16 @@ const SETTINGS: &[(&str, &str)] = &[
     ("SIXMOON_SAMPLED_EVICT", "0"),
     ("SIXMOON_ALLOCATOR_TRIM", "1"),
     ("SIXMOON_BUDGET_PACK", "1"),
+    // The submitting thread's work, measured with scripts\bench.ps1 on an RTX 5090 at the same
+    // walk (2026-11-30): blocks guarded with the guards' lock let go (renderer port 6, from
+    // VIctory-NVIDIA ca21195), the title's stores beside the guards, the sending on a thread of
+    // its own and the refreshes in front of submissions sifted on all threads. Light places
+    // 23.6 -> 27.2 fps (33.8 -> 27.8 ms preparing), heavy ones 17.9 -> 19.9 (44.5 -> 37.1 ms);
+    // SIXMOON_REFRESH_CHECK=1 found no copy left stale in 3 minutes with them.
+    ("SIXMOON_PORT_GUARD", "1"),
+    ("SIXMOON_STORE_BESIDE", "1"),
+    ("SIXMOON_SUBMIT_SPLIT", "1"),
+    ("SIXMOON_FRONT_SIFT", "1"),
 ];
 
 /// Settings a start keeps from its surroundings; every other

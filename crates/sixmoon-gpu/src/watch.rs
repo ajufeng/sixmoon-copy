@@ -7090,7 +7090,7 @@ mod many_askers_tests {
         let after = [super::PG_BLOCKS, super::PG_ALIASES].map(count);
         assert!(after[0] > before[0], "no block was made read-only outside the lock");
         assert!(after[1] > before[1], "no other view was made read-only outside the lock");
-        assert!(!super::BUSY.any(0, 1 << 31), "a claim was left");
+        assert!(no_claim_left(), "a claim was left");
     }
 
     /// Two views of one section, two blocks each, guarded once: the first and
@@ -7460,13 +7460,27 @@ mod many_askers_tests {
         mappings_are_not_lost(false);
     }
 
+    /// Whether no block is claimed (`BUSY`), within two seconds: the other tests of the
+    /// crate run beside these, and a fault of theirs claims the block it opens for a moment,
+    /// so a look at one instant saw their claims; a claim left for good is still seen.
+    fn no_claim_left() -> bool {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+        while super::BUSY.any(0, 1 << 31) {
+            if std::time::Instant::now() > until {
+                return false;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        true
+    }
+
     /// The same with renderer port #6: refreshes guard outside the lock while
     /// the runtime maps and unmaps (the askers all, the mappers every other).
     #[test]
     fn no_mapping_is_lost_when_refreshes_guard_outside_the_lock() {
         let _one = crate::watch::one_view_test();
         mappings_are_not_lost(true);
-        assert!(!super::BUSY.any(0, 1 << 31), "a claim was left");
+        assert!(no_claim_left(), "a claim was left");
     }
 
     fn mappings_are_not_lost(port: bool) {
@@ -7584,7 +7598,7 @@ mod many_askers_tests {
             "no hole was put right"
         );
         super::PORT_GUARD_IN_TEST.set(false);
-        assert!(!super::BUSY.any(0, 1 << 31), "a claim was left");
+        assert!(no_claim_left(), "a claim was left");
     }
 
     /// A block's bit goes with everything that makes it the title's to write,
