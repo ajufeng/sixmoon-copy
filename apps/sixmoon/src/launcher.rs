@@ -429,9 +429,12 @@ pub(crate) fn uninstall(quiet: bool) -> Result<()> {
             return Ok(());
         }
     }
+    // The launcher's shortcut and the launcher's "play straight away" ones, in each language.
     for folder in ["Programs", "Desktop"] {
         if let Some(f) = shell_folder(folder) {
-            let _ = std::fs::remove_file(f.join("sixmoon.lnk"));
+            for name in ["sixmoon", "sixmoon - jogar direto", "sixmoon - play now", "sixmoon - jugar directo"] {
+                let _ = std::fs::remove_file(f.join(format!("{name}.lnk")));
+            }
         }
     }
     let _ = std::process::Command::new("reg").args(["delete", UNINSTALL_KEY, "/f"]).creation_flags_hidden().status();

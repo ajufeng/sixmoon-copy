@@ -124,22 +124,23 @@ $script:Words = @{
     Update        = @('Versão nova disponível: {0}', 'New version available: {0}', 'Nueva versión disponible: {0}')
     Download      = @('Baixar', 'Download', 'Descargar')
     ModeTitle     = @('Modo', 'Mode', 'Modo')
-    ModeText      = @('Os três primeiros escolhem as opções de imagem, luz e velocidade pelo seu PC e as travam. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.', 'The first three pick the picture, light and speed settings for your PC and lock them. Custom lets you change everything. Controls and System are always yours.', 'Los tres primeros eligen los ajustes de imagen, luz y velocidad según tu PC y los bloquean. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.')
+    ModeText      = @('Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Os três travam Imagem, Luz e Velocidade. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.', 'Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. The three lock Picture, Light and Speed. Custom lets you change everything. Controls and System are always yours.', 'Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Los tres bloquean Imagen, Luz y Velocidad. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.')
     ModeQuality   = @('Qualidade', 'Quality', 'Calidad')
     ModeBalanced  = @('Equilibrado', 'Balanced', 'Equilibrado')
     ModePerform   = @('Desempenho', 'Performance', 'Rendimiento')
     ModeCustom    = @('Personalizado', 'Custom', 'Personalizado')
-    ModeQualityAbout  = @('A imagem mais nítida que o PC aguenta (DLAA ou um passo acima).', 'The sharpest picture the PC can take (DLAA or a step up).', 'La imagen más nítida que aguanta el PC (DLAA o un paso arriba).')
+    ModeQualityAbout  = @('O máximo de imagem do sixmoon, em qualquer PC: saída 4K com DLAA, Series X, sem economizar memória. Pesado.', 'sixmoon''s best picture, on any PC: 4K output with DLAA, Series X, no memory saving. Heavy.', 'La mejor imagen de sixmoon, en cualquier PC: salida 4K con DLAA, Series X, sin ahorrar memoria. Pesado.')
     ModeBalancedAbout = @('A configuração recomendada para este PC.', 'The settings recommended for this PC.', 'Los ajustes recomendados para este PC.')
-    ModePerformAbout  = @('Tudo pelo fps: perfil Series S, DLSS Desempenho e economia de memória.', 'All for frame rate: the Series S profile, DLSS Performance and memory saving.', 'Todo por los fps: perfil Series S, DLSS Rendimiento y ahorro de memoria.')
+    ModePerformAbout  = @('Tudo pelo fps, em qualquer PC: perfil Series S (540p por dentro), DLSS Desempenho, economia de memória e geração de quadros.', 'All for frame rate, on any PC: the Series S profile (540p inside), DLSS Performance, memory saving and frame generation.', 'Todo por los fps, en cualquier PC: perfil Series S (540p por dentro), DLSS Rendimiento, ahorro de memoria y generación de fotogramas.')
     ModeCustomAbout   = @('Você escolhe cada opção abaixo, por sua conta.', 'You pick every setting below, at your own risk.', 'Eliges cada ajuste abajo, por tu cuenta.')
-    ModeQualityFps    = @('~17-27 fps nativo · ~70-110 na tela com 4x', '~17-27 fps native · ~70-110 shown with 4x', '~17-27 fps nativos · ~70-110 en pantalla con 4x')
-    ModeBalancedFps   = @('~19-28 fps nativo · ~80-110 na tela com 4x', '~19-28 fps native · ~80-110 shown with 4x', '~19-28 fps nativos · ~80-110 en pantalla con 4x')
+    ModeQualityFps    = @('~11-23 fps nativo · ~45-90 na tela com 4x', '~11-23 fps native · ~45-90 shown with 4x', '~11-23 fps nativos · ~45-90 en pantalla con 4x')
+    ModeBalancedFps   = @('~16-28 fps nativo · ~65-110 na tela com 4x', '~16-28 fps native · ~65-110 shown with 4x', '~16-28 fps nativos · ~65-110 en pantalla con 4x')
     ModePerformFps    = @('~23-30 fps nativo · ~90-120 na tela com 4x', '~23-30 fps native · ~90-120 shown with 4x', '~23-30 fps nativos · ~90-120 en pantalla con 4x')
     ModeCustomFps     = @('depende do que você escolher', 'depends on what you pick', 'depende de lo que elijas')
     ModeMeasured  = @('fps medidos num PC com RTX 5090 e Ryzen 9 9950X3D, andando na cidade; em lugares cheios cai uns 3-4, e PCs mais fracos dão menos.', 'fps measured on a PC with an RTX 5090 and a Ryzen 9 9950X3D, walking in the city; crowded places take 3-4 off, and weaker PCs give less.', 'fps medidos en un PC con RTX 5090 y Ryzen 9 9950X3D, andando por la ciudad; en lugares llenos bajan unos 3-4, y los PC más débiles dan menos.')
     ModeUse       = @('Usar', 'Use', 'Usar')
     ModeInUse     = @('Em uso', 'In use', 'En uso')
+    RtConfirm     = @('O ray tracing nativo do jogo já está ligado.`n`nEste ray tracing completo é um extra EXPERIMENTAL, só para testar: monta a cena para os raios a cada quadro, custa muitos fps e a luz pode atrasar em giros rápidos da câmera.`n`nLigar mesmo assim?', 'The game''s native ray tracing is already on.`n`nThis full ray tracing is an EXPERIMENTAL extra, only to try: it builds the scene for the rays every frame, costs a lot of fps and the light may lag behind fast camera turns.`n`nTurn it on anyway?', 'El ray tracing nativo del juego ya está activado.`n`nEste ray tracing completo es un extra EXPERIMENTAL, solo para probar: monta la escena para los rayos en cada fotograma, cuesta muchos fps y la luz puede retrasarse en giros rápidos de la cámara.`n`n¿Activarlo de todos modos?')
     ModeLocked    = @('Travado pelo modo {0}. Para mexer, escolha Personalizado.', 'Locked by the {0} mode. To change it, pick Custom.', 'Bloqueado por el modo {0}. Para cambiarlo, elige Personalizado.')
     UpdateNow     = @('Atualizar agora', 'Update now', 'Actualizar ahora')
     UpdateText    = @('O sixmoon fecha, baixa a versão nova do GitHub, troca o programa e abre de novo. Saves, configurações e teclas ficam como estão.', 'sixmoon closes, downloads the new version from GitHub, replaces the program and opens again. Saves, settings and keys stay as they are.', 'sixmoon se cierra, descarga la versión nueva de GitHub, cambia el programa y se abre de nuevo. Las partidas, los ajustes y las teclas quedan como están.')
@@ -195,6 +196,11 @@ $script:Words = @{
     Language      = @('Idioma do launcher e do menu F1', 'Language of the launcher and the F1 menu', 'Idioma del launcher y del menú F1')
     Auto          = @('Automático (o do Windows)', 'Automatic (Windows'')', 'Automático (el de Windows)')
     Shortcut      = @('Criar atalho na área de trabalho', 'Make a desktop shortcut', 'Crear acceso directo en el escritorio')
+    ShortcutMenu  = @('Criar atalho no menu Iniciar', 'Make a Start menu shortcut', 'Crear acceso directo en el menú Inicio')
+    PlayLinks     = @('Jogar direto, sem o launcher', 'Play straight away, without the launcher', 'Jugar directo, sin el launcher')
+    PlayLinksText = @('Atalhos que abrem o jogo na hora, com as configurações que você salvou aqui (o mesmo que "sixmoon.exe play"). Não fazem o backup automático do save antes de jogar.', 'Shortcuts that open the game at once, with the settings you saved here (the same as "sixmoon.exe play"). They do not make the automatic save backup before playing.', 'Accesos directos que abren el juego al instante, con los ajustes que guardaste aquí (lo mismo que "sixmoon.exe play"). No hacen la copia automática de la partida antes de jugar.')
+    PlayLinksLater = @('Disponível depois de pré-traduzir os shaders (na Início ou aqui em cima).', 'There once the shaders are preloaded (on Home or above here).', 'Disponible después de pretraducir los shaders (en Inicio o aquí arriba).')
+    PlayLinkName  = @('sixmoon - jogar direto', 'sixmoon - play now', 'sixmoon - jugar directo')
     ShortcutDone  = @('Atalho criado.', 'Shortcut made.', 'Acceso directo creado.')
     AboutText     = @('O sixmoon roda o executável do próprio jogo do seu dump de Xbox Series direto no Windows, sem emular processador: os pedidos do console viram os do Windows e os shaders da placa do console são traduzidos para a do PC. Código aberto (GPL-3.0). Nada do jogo vem junto: você usa a sua cópia.', 'sixmoon runs the game''s own executable from your Xbox Series dump straight on Windows, with no CPU emulation: the console''s calls become Windows'' and the console GPU''s shaders are translated for the PC''s. Open source (GPL-3.0). Nothing of the game comes with it: you use your own copy.', 'sixmoon ejecuta el ejecutable del propio juego de tu dump de Xbox Series directamente en Windows, sin emular el procesador: las llamadas de la consola se vuelven las de Windows y los shaders de la GPU de la consola se traducen a la del PC. Código abierto (GPL-3.0). Nada del juego viene incluido: usas tu propia copia.')
     Credits       = @('Feito por srmoon. Base: foxhound / VIctory e seus colaboradores (GPL-3.0).', 'Made by srmoon. Based on foxhound / VIctory and their contributors (GPL-3.0).', 'Hecho por srmoon. Basado en foxhound / VIctory y sus colaboradores (GPL-3.0).')
@@ -495,6 +501,22 @@ function Set-Recommended {
 
 function Get-ItemLabel($Item) { return [string]$Item.label[$Lang] }
 
+# One step of a setting row's value. The full ray tracing asks first: the native one is on
+# already, and this one is an experimental extra that costs most of the frame rate.
+function Step-Setting($State, [int]$Delta) {
+    $n = $State.Values.Count
+    $next = ($State.Index + $Delta + $n) % $n
+    $value = [string]$State.Values[$next][0]
+    if ($State.Var -eq 'SIXMOON_BVH_BUILDER' -and $value -eq '1') {
+        $r = [Windows.MessageBox]::Show($Win, ((Tx 'RtConfirm') -replace '`n', [Environment]::NewLine), 'sixmoon', 'YesNo', 'Warning')
+        if ($r -ne 'Yes') { return }
+    }
+    $State.Index = $next
+    $State.Label.Text = [string]$State.Values[$next][1][$Lang]
+    Write-Setting $State.Var $value
+    if ($State.Changed) { & $State.Changed }
+}
+
 function New-SettingRow($Item, [scriptblock]$Changed = $null, [bool]$Locked = $false) {
     $settings = Read-Settings
     $values = @($Item.values)
@@ -534,8 +556,8 @@ function New-SettingRow($Item, [scriptblock]$Changed = $null, [bool]$Locked = $f
     }
     $less = New-Object Windows.Controls.Button; $less.Content = '‹'; $less.Style = $Win.Resources['Arrow']; $less.Tag = $state
     $more = New-Object Windows.Controls.Button; $more.Content = '›'; $more.Style = $Win.Resources['Arrow']; $more.Tag = $state
-    $less.Add_Click({ $s = $this.Tag; $n = $s.Values.Count; $s.Index = ($s.Index - 1 + $n) % $n; $s.Label.Text = [string]$s.Values[$s.Index][1][$Lang]; Write-Setting $s.Var ([string]$s.Values[$s.Index][0]); if ($s.Changed) { & $s.Changed } })
-    $more.Add_Click({ $s = $this.Tag; $n = $s.Values.Count; $s.Index = ($s.Index + 1) % $n; $s.Label.Text = [string]$s.Values[$s.Index][1][$Lang]; Write-Setting $s.Var ([string]$s.Values[$s.Index][0]); if ($s.Changed) { & $s.Changed } })
+    $less.Add_Click({ Step-Setting $this.Tag -1 })
+    $more.Add_Click({ Step-Setting $this.Tag 1 })
     if ($Locked) { $less.IsEnabled = $false; $more.IsEnabled = $false; $less.Opacity = 0.35; $more.Opacity = 0.35; $label.Opacity = 0.6 }
     $right.Children.Add($less) | Out-Null
     $right.Children.Add($label) | Out-Null
@@ -1019,14 +1041,37 @@ function Show-Tools {
             $script:Data = Get-LauncherData; Show-Page 'tools'
         })) | Out-Null
     }
-    $r.Children.Add((New-Button (Tx 'Shortcut') {
-        $desk = [Environment]::GetFolderPath('Desktop')
-        $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $desk 'sixmoon.lnk'))
-        $s.TargetPath = $Exe; $s.WorkingDirectory = (Split-Path -Parent $Exe); $s.IconLocation = "$Exe,0"; $s.Save()
-        Show-Toast (Tx 'ShortcutDone')
-    })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'Shortcut') { New-Shortcut 'Desktop' 'sixmoon' '' })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'ShortcutMenu') { New-Shortcut 'Programs' 'sixmoon' '' })) | Out-Null
     $c.Child.Children.Add($r) | Out-Null
     $Page.Children.Add($c) | Out-Null
+
+    # Straight into the game: `sixmoon.exe play`, once the shaders are preloaded (a first start
+    # without them would preload by itself, for 15 to 20 minutes, with no launcher to say so).
+    $Page.Children.Add((New-Sub (Tx 'PlayLinks'))) | Out-Null
+    $c = New-Card
+    $c.Child.Children.Add((New-Dim (Tx 'PlayLinksText'))) | Out-Null
+    $r = New-Row
+    $desk = New-Button (Tx 'Shortcut') { New-Shortcut 'Desktop' (Tx 'PlayLinkName') 'play' }
+    $menu = New-Button (Tx 'ShortcutMenu') { New-Shortcut 'Programs' (Tx 'PlayLinkName') 'play' }
+    $desk.IsEnabled = [bool]$Data.preloaded; $menu.IsEnabled = [bool]$Data.preloaded
+    $r.Children.Add($desk) | Out-Null
+    $r.Children.Add($menu) | Out-Null
+    $c.Child.Children.Add($r) | Out-Null
+    if (-not $Data.preloaded) { $c.Child.Children.Add((New-Dim (Tx 'PlayLinksLater'))) | Out-Null }
+    $Page.Children.Add($c) | Out-Null
+}
+
+# A shortcut to this sixmoon.exe in one of Windows' folders ('Desktop', or 'Programs': the Start
+# menu's), started with $Arguments ('' for the launcher, 'play' straight into the game).
+function New-Shortcut([string]$Folder, [string]$Name, [string]$Arguments) {
+    try {
+        $dir = [Environment]::GetFolderPath($Folder)
+        $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $dir "$Name.lnk"))
+        $s.TargetPath = $Exe; $s.Arguments = $Arguments; $s.WorkingDirectory = (Split-Path -Parent $Exe)
+        $s.IconLocation = "$Exe,0"; $s.Description = 'sixmoon'; $s.Save()
+        Show-Toast (Tx 'ShortcutDone')
+    } catch { Show-Toast $_.Exception.Message }
 }
 
 function Show-About {

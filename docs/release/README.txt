@@ -1,8 +1,21 @@
-sixmoon 1.1.0 (by srmoon)
+sixmoon 1.1.1 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.1.1
+- Quality and Performance no longer depend on the PC: Quality is the most
+  picture (4K with DLAA, Series X) and Performance the most frame rate
+  (Series S at 540p inside, DLSS Performance, memory saving, frame
+  generation). Balanced still picks for your PC.
+- The modes lock Picture, Light and Speed: only Custom lets you change them.
+- Turning on full ray tracing (experimental) now asks first and says the
+  game's native ray tracing is already on.
+- SHORTCUTS (Tools): the launcher's shortcut on the desktop or in the Start
+  menu, and, once the shaders are preloaded, "sixmoon - play now" shortcuts
+  that open the game without the launcher (the same as "sixmoon.exe play";
+  they do not make the automatic save backup).
 
 NEW IN 1.1.0
 - MORE NATIVE FPS: sixmoon prepares each frame faster (memory guards without
@@ -10,13 +23,17 @@ NEW IN 1.1.0
   (RTX 5090, Ryzen 9 9950X3D): light places 23.6 -> 27.2 fps, a crowded bar at
   night 17.9 -> 19.9, the street 24 -> 26.6.
 - MODES: in the launcher (Settings) and in F1 (PICTURE > Mode):
-  . Quality: the sharpest picture the PC can take (~17-27 fps native);
-  . Balanced: the recommended settings (~19-28 fps native);
-  . Performance: all for frame rate, the Series S profile (~23-30 fps native);
+  . Quality: the most picture, on any PC: 4K output with DLAA, Series X
+    (~11-23 fps native, heavy);
+  . Balanced: the settings recommended for your PC (~16-28 fps native);
+  . Performance: the most frame rate, on any PC: Series S at 540p inside,
+    DLSS Performance, memory saving and frame generation (~23-30 fps);
   . Custom: you change everything.
-  The first three pick the settings for your PC and lock Picture, Light and
-  Speed; Controls and System are always yours. (fps measured on the test PC,
-  walking in the city; with 4x frame generation, about 4 times that shown.)
+  The first three lock Picture, Light and Speed; Controls and System are
+  always yours. Full ray tracing (experimental) stays out of the modes and
+  asks before it turns on: the game's native ray tracing is always on.
+  (fps measured on the test PC, walking in the city; with 4x frame
+  generation, about 4 times that shown.)
 - CRASH FIXED: the game sometimes closed with "a host command list did not
   close" (a BC3 to BC7 texture copy the PC's card refuses). It now goes
   through a buffer and the game goes on.

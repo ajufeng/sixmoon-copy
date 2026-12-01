@@ -4,7 +4,7 @@
 
 On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
 
-**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats).
+**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats). **1.1.1** makes Quality the most picture and Performance the most frame rate on any PC, asks before full ray tracing turns on, and makes shortcuts in the Start menu and ones that play straight away, without the launcher.
 
 ## What you need
 
@@ -28,16 +28,16 @@ sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launche
 
 ## Modes
 
-In the launcher (Settings) and in F1 (PICTURE > Mode). The first three pick the picture, light and speed settings for the PC they run on (from the recommended settings) and lock them; Custom lets you change everything. Controls and System are always yours. Measured on srmoon's PC (RTX 5090, Ryzen 9 9950X3D, 64 GB), walking in the city, frames the game renders:
+In the launcher (Settings) and in F1 (PICTURE > Mode). Quality and Performance set the most picture and the most frame rate on any PC, Balanced the recommended settings for the PC it runs on; the three lock the picture, light and speed settings, and Custom lets you change everything. Controls and System are always yours. Measured on srmoon's PC (RTX 5090, Ryzen 9 9950X3D, 64 GB), walking in the city, frames the game renders:
 
 | Mode | What it sets | fps native (low - median - high) |
 |---|---|---|
-| Quality | the DLSS step above the recommended one (DLAA here), no memory saving from 30 GB | 17.5 - 22.5 - 27.7 |
+| Quality | 4K output with DLAA, the Series X profile, no memory saving | 10.7 - 21.6 - 22.9 |
 | Balanced | the recommended settings | 15.6 - 24.8 - 28.5 |
-| Performance | the step below, the Series S profile, memory saving | 23.3 - 28.0 - 30.0 |
+| Performance | the Series S profile at 540 lines, DLSS Performance, memory saving, frame generation (4x on an RTX 50) | 23.3 - 28.0 - 30.0 |
 | Custom | what you pick | |
 
-Frame generation (4x where the card has it) multiplies what is shown, not what is rendered: 2x, 4x and off render the same. Ray tracing stays off in the three modes.
+Frame generation (4x where the card has it) multiplies what is shown, not what is rendered: 2x, 4x and off render the same. Full ray tracing (experimental) stays out of the modes and asks before it turns on; the game's native ray tracing is always on.
 
 ## The launcher
 
@@ -48,7 +48,7 @@ Frame generation (4x where the card has it) multiplies what is shown, not what i
 | Controls | mouse and keyboard on or off, the mouse sensitivity, and every key (click it, press the new key or mouse button) |
 | Saves | a backup of the save now, a backup before every start (the last 10 are kept), and putting a backup back (the current save is backed up first) |
 | Requirements | what your PC needs, what this PC has, and the optional downloads: NVIDIA DLSS and frame generation (Streamline), AMD FSR 3, Microsoft's newer Direct3D 12 (Agility SDK, for Windows 10), MFG Unlocker |
-| Tools | preload, clear the translated shaders, open the logs, report a bug, show the command windows, the language, install or uninstall, a desktop shortcut |
+| Tools | preload, clear the translated shaders, open the logs, report a bug, show the command windows, the language, install or uninstall, a shortcut on the desktop or in the Start menu, and (once the shaders are preloaded) shortcuts that play straight away (`sixmoon.exe play`, without the launcher and its save backup) |
 | About | version, the project's page, releases, credits |
 
 The launcher is in **Portuguese (Brazil), English and Spanish** (Windows' language by default). The command windows stay hidden unless "Show the command windows" is ticked in Tools.

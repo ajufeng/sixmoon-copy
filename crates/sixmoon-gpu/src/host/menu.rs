@@ -114,6 +114,7 @@ struct Texts {
     no_bindings: L3,
     keys_need_mnk: L3,
     preset_locked: L3,
+    rt_confirm: L3,
     more: L3,
     mouse_buttons: [L3; 5],
     help_pick: L3,
@@ -178,6 +179,7 @@ const T: Texts = Texts {
     about_head: L3("Escolha uma linha para ver o que ela faz.", "Pick a line to see what it does.", "Elige una línea para ver qué hace."),
     press_key: L3("APERTE UMA TECLA...", "PRESS A KEY...", "PULSA UNA TECLA..."),
     key_changed: L3("Tecla trocada e salva", "Key changed and saved", "Tecla cambiada y guardada"),
+    rt_confirm: L3("O ray tracing nativo do jogo já está ligado. Este é um extra EXPERIMENTAL, só para testar: custa muitos fps e a luz pode atrasar. Aperte de novo para ligar", "The game's native ray tracing is already on. This is an EXPERIMENTAL extra, only to try: it costs a lot of fps and the light may lag. Press again to turn it on", "El ray tracing nativo del juego ya está activado. Esto es un extra EXPERIMENTAL, solo para probar: cuesta muchos fps y la luz puede retrasarse. Pulsa otra vez para activarlo"),
     preset_locked: L3("Travado pelo modo: escolha Modo > Personalizado para mexer", "Locked by the mode: pick Mode > Custom to change it", "Bloqueado por el modo: elige Modo > Personalizado para cambiarlo"),
     keys_need_mnk: L3("Teclas e sensibilidade do mouse: só com Teclado e mouse ligado", "Keys and mouse sensitivity: only with Mouse and keyboard on", "Teclas y sensibilidad del ratón: solo con Teclado y ratón activado"),
     no_bindings: L3("Ligue Teclado e mouse (acima) e reinicie: o arquivo de teclas é criado então", "Turn Mouse and keyboard on (above) and restart: the key file is made then", "Activa Teclado y ratón (arriba) y reinicia: el archivo de teclas se crea entonces"),
@@ -285,7 +287,7 @@ const fn same(s: &'static str) -> L3 {
 const ITEMS: &[Item] = &[
     // ---- Imagem ----
     Item { var: PRESET, tab: 0, label: L3("Modo", "Mode", "Modo"), values: &[("", L3("Personalizado", "Custom", "Personalizado")), ("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento"))], live: false,
-        about: L3("Qualidade, Equilibrado e Desempenho escolhem as opções de imagem, luz e velocidade pelo seu PC e as travam. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.", "Quality, Balanced and Performance pick the picture, light and speed settings for your PC and lock them. Custom lets you change everything. Controls and System are always yours.", "Calidad, Equilibrado y Rendimiento eligen los ajustes de imagen, luz y velocidad según tu PC y los bloquean. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.") },
+        about: L3("Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Os três travam Imagem, Luz e Velocidade. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.", "Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. The three lock Picture, Light and Speed. Custom lets you change everything. Controls and System are always yours.", "Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Los tres bloquean Imagen, Luz y Velocidad. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.") },
     Item { var: "SIXMOON_MENU_DLSS", tab: 0, label: L3("DLSS", "DLSS", "DLSS"), values: &[("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("ultraperformance", L3("Ultra desempenho", "Ultra performance", "Ultra rendimiento")), ("dlaa", L3("DLAA (nativo)", "DLAA (native)", "DLAA (nativo)")), ("off", OFF)], live: false,
         about: L3("O upscaler da NVIDIA (só placas RTX) no lugar do do jogo. Qualidade = melhor imagem; Desempenho = mais fps; Ultra desempenho = o mais leve, para placa fraca (imagem mais mole; use com o modelo L); DLAA = sem upscale, mais pesado; Desligado = o upscaler do próprio jogo.", "NVIDIA's upscaler (RTX cards only) in place of the game's. Quality = best picture; Performance = more fps; Ultra performance = the lightest, for a weak card (softer picture; use it with model L); DLAA = no upscale, heavier; Off = the game's own upscaler.", "El upscaler de NVIDIA en lugar del del juego. Calidad = mejor imagen; Rendimiento = más fps; DLAA = sin upscale, más pesado; Desactivado = el del propio juego.") },
     Item { var: "SIXMOON_MENU_FRAMEGEN", tab: 0, label: L3("Geração de quadros", "Frame generation", "Generación de cuadros"), values: &[("0", OFF), ("2", same("2x")), ("3", same("3x")), ("4", same("4x")), ("5", same("5x")), ("6", L3("6x (máximo)", "6x (most)", "6x (máximo)")), ("7", L3("Dinâmico (RTX 50)", "Dynamic (RTX 50)", "Dinámico (RTX 50)"))], live: false,
@@ -478,39 +480,33 @@ const PRESET: &str = "SIXMOON_PRESET";
 /// stay the player's: keys, language, full screen and panels change no frame rate).
 const LOCKED_TABS: [usize; 3] = [0, 1, 2];
 
-/// The modes' settings for `pc` (`SIXMOON_PRESET`), from the recommended ones
-/// ([`recommend`]): Balanced is them; Quality the DLSS step above them (DLAA on an
-/// 80-class card with 15 GB or more) and no memory saving from 30 GB of RAM; Performance the
-/// step below, the Series S profile and memory saved. The title's own ray tracing off in
-/// all three (experimental, and it costs most of the frame rate). The layer's time is the
-/// CPU's, so the three differ less in frames rendered than in sharpness; frame generation is
-/// the recommended one in all three.
+/// The modes' settings (`SIXMOON_PRESET`): Balanced is the recommended ones for `pc`
+/// ([`recommend`]); Quality and Performance are the two ends sixmoon has, whatever the PC
+/// (the player's choice, 2026-11-30): Quality the 3840x2160 output with DLAA, the Series X
+/// profile and no memory saving; Performance the Series S profile at 540 lines, memory saved
+/// and frame generation (4x on an RTX 50, 2x on the others, where FSR 3 makes it on cards
+/// without DLSS frame generation). Frame generation
+/// follows the card in all three: a factor it cannot make is refused. The title's own full
+/// ray tracing off in all three (experimental, and it costs most of the frame rate).
 fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 3] {
     const KEYS: [&str; 6] =
         ["SIXMOON_MENU_CONSOLE", "SIXMOON_MENU_RES", "SIXMOON_MENU_DLSS", "SIXMOON_MENU_FRAMEGEN", "SIXMOON_MENU_FG_TYPE", "SIXMOON_LEAN"];
     let rec = recommend(pc);
     let get = |key: &str| -> &'static str { rec.iter().find(|(k, _)| *k == key).map_or("", |(_, v)| *v) };
-    let class = rtx_model(&pc.gpu).map_or(0, |m| m % 100);
-    let dlss = get("SIXMOON_MENU_DLSS");
-    let up = match dlss {
-        "performance" => "balanced",
-        "balanced" => "quality",
-        "quality" if class >= 80 && pc.vram_mb >= 15 * 1024 => "dlaa",
-        other => other,
-    };
-    let down = match dlss {
-        "quality" | "balanced" => "performance",
-        "performance" => "ultraperformance",
-        other => other,
-    };
-    let mode = |dlss: &'static str, console: &'static str, lean: &'static str| -> Vec<(&'static str, &'static str)> {
+    // 4x on an RTX 50, not its 6x: from the frozen save, 6x rendered 23.2 fps in the middle and
+    // 4x 28.0 (making five frames for each costs the card); 2x and FSR 3's on the others.
+    let most_frames = if rtx_model(&pc.gpu).is_some_and(|m| m / 100 == 50) { "4" } else { "2" };
+    // (console, picture, DLSS, frame generation, memory saving)
+    let mode = |set: [&'static str; 5]| -> Vec<(&'static str, &'static str)> {
         let mut values: Vec<(&'static str, &'static str)> = KEYS
             .iter()
             .map(|&key| {
                 let value = match key {
-                    "SIXMOON_MENU_DLSS" => dlss,
-                    "SIXMOON_MENU_CONSOLE" => console,
-                    "SIXMOON_LEAN" => lean,
+                    "SIXMOON_MENU_CONSOLE" => set[0],
+                    "SIXMOON_MENU_RES" => set[1],
+                    "SIXMOON_MENU_DLSS" => set[2],
+                    "SIXMOON_MENU_FRAMEGEN" => set[3],
+                    "SIXMOON_LEAN" => set[4],
                     _ => get(key),
                 };
                 (key, value)
@@ -519,11 +515,17 @@ fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 3] {
         values.push(("SIXMOON_BVH_BUILDER", ""));
         values
     };
-    let console = get("SIXMOON_MENU_CONSOLE");
+    let framegen = get("SIXMOON_MENU_FRAMEGEN");
     [
-        ("quality", mode(up, console, if pc.ram_mb >= 30 * 1024 { "" } else { "1" })),
-        ("balanced", mode(dlss, console, get("SIXMOON_LEAN"))),
-        ("performance", mode(down, "series-s", "1")),
+        ("quality", mode(["series-x", "4k", "dlaa", framegen, ""])),
+        (
+            "balanced",
+            mode([get("SIXMOON_MENU_CONSOLE"), get("SIXMOON_MENU_RES"), get("SIXMOON_MENU_DLSS"), framegen, get("SIXMOON_LEAN")]),
+        ),
+        // (DLSS Performance: the Series S scene at 540 lines, 23.3-28.0-30.0 fps; at 720 it was
+        // 24.9 in the middle, and Ultra performance's 360 lines made the character flicker, as
+        // the title's people do in scenes drawn that small.)
+        ("performance", mode(["series-s", "1440", "performance", most_frames, "1"])),
     ]
 }
 
@@ -1203,6 +1205,8 @@ pub(super) struct Menu {
     capturing: Option<usize>,
     /// Bindings changed in this run, saved with the settings.
     bindings: Vec<(String, String)>,
+    /// The full ray tracing's warning was said ([`T`]'s `rt_confirm`): the next press turns it on.
+    rt_asked: bool,
 }
 
 impl Menu {
@@ -1216,7 +1220,7 @@ impl Menu {
         let values: Vec<String> = ITEMS.iter().map(|i| get(i.var)).collect();
         note_mnk(&values);
         let notice = start_notice();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), rt_asked: false }
     }
 
     fn open() -> bool {
@@ -1242,6 +1246,11 @@ impl Menu {
         let n = item.values.len() as isize;
         let now = index_of(item, &self.values[i]).map_or(-1, |x| x as isize);
         let next = if now < 0 { if step > 0 { 0 } else { n - 1 } } else { (now + step).rem_euclid(n) };
+        // The full ray tracing: said what it is first, on at the next press.
+        if item.var == "SIXMOON_BVH_BUILDER" && item.values[next as usize].0 == "1" && !std::mem::replace(&mut self.rt_asked, true) {
+            self.note = T.rt_confirm.get(lang()).to_owned();
+            return;
+        }
         self.values[i] = item.values[next as usize].0.to_owned();
         if live(item) {
             self.apply_live(i);
@@ -2354,7 +2363,7 @@ mod tests {
 
     fn menu() -> Menu {
         let values: Vec<String> = ITEMS.iter().map(|_| String::new()).collect();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), rt_asked: false }
     }
 
     #[test]
@@ -2461,7 +2470,14 @@ mod tests {
             m.1.iter().find(|(k, _)| *k == "SIXMOON_MENU_DLSS").map(|(_, v)| *v)
         }
         assert_eq!((dlss(&quality), dlss(&balanced), dlss(&performance)), (Some("dlaa"), Some("quality"), Some("performance")));
+        assert!(quality.1.contains(&("SIXMOON_MENU_RES", "4k")) && quality.1.contains(&("SIXMOON_MENU_CONSOLE", "series-x")));
         assert!(performance.1.contains(&("SIXMOON_MENU_CONSOLE", "series-s")) && performance.1.contains(&("SIXMOON_LEAN", "1")));
+        assert!(performance.1.contains(&("SIXMOON_MENU_FRAMEGEN", "4")), "4x on an RTX 50: its 6x renders fewer frames");
+        // The ends do not follow the PC: a small one gets the same Quality and Performance.
+        let small = Pc { gpu: "NVIDIA GeForce RTX 3060".into(), ram_mb: 16 * 1024, vram_mb: 8 * 1024, ..Default::default() };
+        let [q2, _, p2] = presets(&small);
+        assert_eq!((dlss(&q2), dlss(&p2)), (Some("dlaa"), Some("performance")));
+        assert!(q2.1.contains(&("SIXMOON_MENU_RES", "4k")) && p2.1.contains(&("SIXMOON_MENU_FRAMEGEN", "2")));
         for (_, values) in [&quality, &balanced, &performance] {
             assert!(values.contains(&("SIXMOON_BVH_BUILDER", "")), "ray tracing off in every mode");
             assert!(values.iter().all(|(k, _)| *k != "SIXMOON_MNK" && *k != "SIXMOON_FULLSCREEN"), "controls and the screen are the player's");
@@ -2485,6 +2501,18 @@ mod tests {
         assert_eq!(menu.values[mode], "");
         menu.change(dlss_at, 1);
         assert_ne!(menu.values[dlss_at], "dlaa", "free again");
+    }
+
+    #[test]
+    fn full_ray_tracing_asks_first() {
+        let mut menu = menu();
+        menu.values = ITEMS.iter().map(|i| i.values[0].0.to_owned()).collect();
+        let rt = ITEMS.iter().position(|i| i.var == "SIXMOON_BVH_BUILDER").expect("listed");
+        menu.change(rt, 1);
+        assert_eq!(menu.values[rt], "", "the first press only warns");
+        assert_eq!(menu.note, T.rt_confirm.get(lang()));
+        menu.change(rt, 1);
+        assert_eq!(menu.values[rt], "1", "the second turns it on");
     }
 
     #[test]

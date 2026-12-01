@@ -1,9 +1,22 @@
-sixmoon 1.1.0 (do srmoon)
+sixmoon 1.1.1 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.1.1
+- Qualidade e Desempenho não dependem mais do PC: Qualidade é o máximo de
+  imagem (4K com DLAA, Series X) e Desempenho o máximo de fps (Series S a 540p
+  por dentro, DLSS Desempenho, economia de memória, geração de quadros).
+  Equilibrado continua escolhendo pelo seu PC.
+- Os modos travam Imagem, Luz e Velocidade: só Personalizado deixa mexer.
+- Ligar o ray tracing completo (experimental) agora pede confirmação e explica
+  que o ray tracing nativo do jogo já está ligado.
+- ATALHOS (Ferramentas): atalho do launcher na área de trabalho ou no menu
+  Iniciar, e, depois de pré-traduzir os shaders, atalhos "sixmoon - jogar
+  direto" que abrem o jogo sem passar pelo launcher (o mesmo que
+  "sixmoon.exe play"; não fazem o backup automático do save).
 
 O QUE HÁ DE NOVO NA 1.1.0
 - MAIS FPS NATIVO: o sixmoon prepara cada quadro mais rápido (as marcações de
@@ -11,13 +24,17 @@ O QUE HÁ DE NOVO NA 1.1.0
   antes). No PC de teste (RTX 5090, Ryzen 9 9950X3D): lugares leves 23,6 -> 27,2
   fps, um bar cheio à noite 17,9 -> 19,9, a rua 24 -> 26,6.
 - MODOS: no launcher (Configurações) e no F1 (IMAGEM > Modo):
-  . Qualidade: a imagem mais nítida que o PC aguenta (~17-27 fps nativo);
-  . Equilibrado: a configuração recomendada (~19-28 fps nativo);
-  . Desempenho: tudo pelo fps, perfil Series S (~23-30 fps nativo);
+  . Qualidade: o máximo de imagem, em qualquer PC: saída 4K com DLAA, Series X
+    (~11-23 fps nativo, pesado);
+  . Equilibrado: a configuração recomendada para o seu PC (~16-28 fps nativo);
+  . Desempenho: o máximo de fps, em qualquer PC: Series S a 540p por dentro,
+    DLSS Desempenho, economia de memória e geração de quadros (~23-30 fps);
   . Personalizado: você mexe em tudo.
-  Os três primeiros escolhem as opções pelo seu PC e travam Imagem, Luz e
-  Velocidade; Controles e Sistema ficam sempre livres. (fps medidos no PC de
-  teste, andando na cidade, com geração de quadros 4x na tela: uns 4 vezes isso.)
+  Os três primeiros travam Imagem, Luz e Velocidade; Controles e Sistema ficam
+  sempre livres. O ray tracing completo (experimental) fica fora dos modos e
+  pede confirmação ao ligar: o ray tracing nativo do jogo já vem ligado.
+  (fps medidos no PC de teste, andando na cidade; com geração de quadros 4x,
+  uns 4 vezes isso na tela.)
 - CRASH CORRIGIDO: o jogo fechava às vezes com "a host command list did not
   close" (uma cópia de textura BC3 para BC7 que a placa do PC recusa). Agora
   ela passa por um buffer e o jogo segue.
