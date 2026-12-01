@@ -68,7 +68,8 @@ const SETTINGS: &[(&str, &str)] = &[
     ("SIXMOON_CARD_BUFFERS_MIN_KB", "64"),
     ("SIXMOON_INDIRECT_WINDOW", "1"),
     ("SIXMOON_INDIRECT_BATCH", "2"),
-    ("SIXMOON_UPLOAD_AHEAD", "1"),
+    // Off with the memory set below (see SIXMOON_SAMPLED_EVICT): textures go up when drawn.
+    ("SIXMOON_UPLOAD_AHEAD", "0"),
     ("SIXMOON_SHOW_AFTER", "1"),
     ("SIXMOON_MAP_THREADS", "1"),
     // A frame's texture passes within 8 ms together; helpers woken at each submission's start
@@ -96,8 +97,9 @@ const SETTINGS: &[(&str, &str)] = &[
     // Small textures at 4 KiB in the pool. One switch, RTX 2060, Series S:
     // about 10 fps to 13, about 800 MB less on the card (2026-11-28).
     // The device losses that kept this off are where the switch is read.
-    // Off again (2026-11-28): with it on, trees flashed in and out in play.
-    ("SIXMOON_POOL_SMALL", "0"),
+    // Off on 2026-11-28 (trees flashed in and out in play); on again with the memory set below,
+    // where a playtest of 2026-12-01 saw no flashing (and the build without it did).
+    ("SIXMOON_POOL_SMALL", "1"),
     ("SIXMOON_TABLED_REREAD", "1"),
     ("SIXMOON_QUEUE_HOST_TEXTURES", "0"),
     // Descriptor heaps' records
@@ -131,10 +133,27 @@ const SETTINGS: &[(&str, &str)] = &[
     // are taken anew, small buffers share card memory (off since .8; on again 2026-11-28)
     ("SIXMOON_SLOT_EVICT", "1"),
     ("SIXMOON_SAMPLED_MARKS", "1"),
-    // Off (2026-11-28): textures it let go flickered on foliage in play.
-    ("SIXMOON_SAMPLED_EVICT", "0"),
     ("SIXMOON_ALLOCATOR_TRIM", "1"),
     ("SIXMOON_BUDGET_PACK", "1"),
+    // The memory set AconteseNvidia v1.0.0 (Rafa23xz) turns on, all of these switches already
+    // here and off: textures no shader read for a while let go, the copies of title memory's
+    // windows on the card's side through the BAR (4 GB) and none on its own, idle texture copies
+    // let go past 5 GB, the texture hashing spread over the frames, waits only for texture blocks,
+    // texture landings put only the bytes that differ, and 70 % of the card's budget for textures
+    // with frame generation (below). Measured with scripts\bench.ps1 on an RTX 5090, the same walk
+    // (2026-12-01): 37 GB of RAM in use down to 29.7 and 20.3 GB on the card down to 15.7, the
+    // same draws and frame rate (24.4-24.6 fps against 24.7, 27.5 in the middle band). A playtest
+    // saw no flicker with it; textures flickered on the build without it, the same evening.
+    // (Their submission switches drew a thousand fewer draws a frame and stuttered more, and
+    // their thread counts were slower: not taken. Nor SIXMOON_LIBRARY_KEEP_MB=0, disk only.)
+    ("SIXMOON_SAMPLED_EVICT", "1"),
+    ("SIXMOON_WINDOWS_BAR_MB", "4096"),
+    ("SIXMOON_CARD_WINDOWS_MB", "0"),
+    ("SIXMOON_UPLOAD_LOW", "0"),
+    ("SIXMOON_TEXTURE_TURN_SPREAD", "1"),
+    ("SIXMOON_TEXTURE_SOFT_MB", "5120"),
+    ("SIXMOON_WAIT_RESIDENT", "textures"),
+    ("SIXMOON_TEXBACK_SAME", "1"),
     // The submitting thread's work, measured with scripts\bench.ps1 on an RTX 5090 at the same
     // walk (2026-11-30): blocks guarded with the guards' lock let go (renderer port 6, from
     // VIctory-NVIDIA ca21195), the title's stores beside the guards, the sending on a thread of
@@ -698,9 +717,9 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
             set("SIXMOON_FRAMEGEN", "1");
             set("SIXMOON_FRAMEGEN_X", &x.to_string());
             // Frame generation takes 1.5 to 2 GB of the card's memory, which the layer
-            // otherwise fills with textures: on from the start it is left a fifth of the
-            // budget; ready but off, a little less is held back.
-            set("SIXMOON_TEXTURE_ROOM_PERCENT", if framegen { "80" } else { "86" });
+            // otherwise fills with textures: on from the start it is left 30 % of the
+            // budget (the memory set above); ready but off, 14 % is held back.
+            set("SIXMOON_TEXTURE_ROOM_PERCENT", if framegen { "70" } else { "86" });
             set("SIXMOON_FRAMEGEN_ROOM_RESERVE", "1");
         }
     }
@@ -721,7 +740,7 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
         let x = *framegen_x.get_or_insert(if framegen { times } else { 0 });
         set("SIXMOON_FRAMEGEN_X", &x.to_string());
         if !s.contains_key("SIXMOON_TEXTURE_ROOM_PERCENT") {
-            s.insert("SIXMOON_TEXTURE_ROOM_PERCENT".to_owned(), if framegen { "80" } else { "86" }.to_owned());
+            s.insert("SIXMOON_TEXTURE_ROOM_PERCENT".to_owned(), if framegen { "70" } else { "86" }.to_owned());
             s.insert("SIXMOON_FRAMEGEN_ROOM_RESERVE".to_owned(), "1".to_owned());
         }
     }
@@ -744,8 +763,12 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
     // smaller host copies, spares trimmed, and the copies of windows of title memory in the card's
     // memory where the card maps it for the CPU (measured: 21 GB of RAM in use down to 16-17 GB).
     if menu.iter().any(|(k, v)| k == "SIXMOON_LEAN" && v == "1") {
-        for (k, v) in [("SIXMOON_ALLOCATOR_TRIM", "1"), ("SIXMOON_WINDOW_KB", "1024"), ("SIXMOON_KEEP_FREED", "0"), ("SIXMOON_WINDOWS_BAR_MB", "6144")] {
+        for (k, v) in [("SIXMOON_ALLOCATOR_TRIM", "1"), ("SIXMOON_WINDOW_KB", "1024"), ("SIXMOON_KEEP_FREED", "0")] {
             s.entry(k.to_owned()).or_insert_with(|| v.to_owned());
+        }
+        // (Over the default's 4 GB, unless the file sets its own: more windows on the card's side.)
+        if !menu.iter().any(|(k, _)| k == "SIXMOON_WINDOWS_BAR_MB") {
+            s.insert("SIXMOON_WINDOWS_BAR_MB".to_owned(), "6144".to_owned());
         }
     }
     for (k, v) in o.more.iter().filter_map(|m| m.split_once('=')) {
@@ -2012,7 +2035,7 @@ mod tests {
         // the Series S profile has no picture size of its own
         assert_eq!(get("SIXMOON_NATIVE_1440P"), None);
         assert_eq!((get("SIXMOON_DLSS_MODE"), get("SIXMOON_FRAMEGEN_X")), (Some("performance"), Some("6")));
-        assert_eq!(get("SIXMOON_TEXTURE_ROOM_PERCENT"), Some("80"));
+        assert_eq!(get("SIXMOON_TEXTURE_ROOM_PERCENT"), Some("70"));
         assert_eq!(get("SIXMOON_FRAME_INTERVAL_US"), Some("16667"));
         // a switch with a value is set, an empty one unset; the menu's own choices are not switches
         assert_eq!((get("SIXMOON_AMBIENT"), get("SIXMOON_EARLY_DEPTH")), (Some("0.5"), None));

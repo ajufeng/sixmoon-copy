@@ -4,7 +4,7 @@
 
 On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
 
-**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats). **1.1.1** makes Quality the most picture and Performance the most frame rate on any PC, asks before full ray tracing turns on, and makes shortcuts in the Start menu and ones that play straight away, without the launcher.
+**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats). **1.1.1** makes Quality the most picture and Performance the most frame rate on any PC, asks before full ray tracing turns on, and makes shortcuts in the Start menu and ones that play straight away, without the launcher. **1.1.2** uses about 7 GB less RAM and 4.6 GB less of the card's memory (a set of memory switches AconteseNvidia, by Rafa23xz, also turns on).
 
 ## What you need
 
@@ -111,6 +111,8 @@ Measured on srmoon's PC (Ryzen 9 9950X3D, RTX 5090, 64 GB), in the city:
 | Save memory | 16 to 17 GB | 22 to 34 |
 
 "Save memory" makes fewer copies of the game's memory, frees what is left over, and keeps the remaining copies in the graphics card's memory (with Resizable BAR).
+
+Since 1.1.2 a set of memory switches is on in every mode: textures no shader read for a while are let go, copies of the game's memory sit on the card's side, and texture landings write back only the bytes that differ. Measured with the bench script on the same walk (memory committed to the process, not the table's "in use"): 37 GB down to 29.7 GB, and the card's memory 20.3 GB down to 15.7 GB, at the same frame rate.
 
 ## Where it stands
 

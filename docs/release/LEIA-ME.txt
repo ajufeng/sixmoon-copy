@@ -1,9 +1,19 @@
-sixmoon 1.1.1 (do srmoon)
+sixmoon 1.1.2 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.1.2
+- MENOS MEMÓRIA: o sixmoon liga um pacote de ajustes de memória que ele já
+  tinha desligado (o mesmo que o AconteseNvidia, de Rafa23xz, liga): texturas
+  sem uso soltas, cópias da memória do jogo do lado da placa, só as diferenças
+  das texturas escritas de volta. No PC de teste (RTX 5090), andando na
+  cidade: RAM em uso de 37 GB para 29,7 GB e memória da placa de 20,3 GB para
+  15,7 GB, com os mesmos fps. Num jogo de teste as árvores e a folhagem não
+  piscaram.
+- Os shaders pré-traduzidos continuam valendo.
 
 O QUE HÁ DE NOVO NA 1.1.1
 - Qualidade e Desempenho não dependem mais do PC: Qualidade é o máximo de

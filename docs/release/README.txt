@@ -1,8 +1,18 @@
-sixmoon 1.1.1 (by srmoon)
+sixmoon 1.1.2 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.1.2
+- LESS MEMORY: sixmoon turns on a set of memory switches it already had off
+  (the ones AconteseNvidia, by Rafa23xz, turns on): textures no shader read
+  for a while let go, copies of the game's memory on the card's side, only
+  the bytes that differ written back for textures. On the test PC (RTX 5090),
+  walking in the city: RAM in use 37 GB down to 29.7 GB and the card's memory
+  20.3 GB down to 15.7 GB, at the same frame rate. In a playtest trees and
+  foliage did not flicker.
+- The preloaded shaders stay good.
 
 NEW IN 1.1.1
 - Quality and Performance no longer depend on the PC: Quality is the most
