@@ -1,8 +1,8 @@
 //! The layer's own picture over the game's: a canvas painted on the CPU
 //! (boxes and text with the system's fonts, through GDI) and drawn over the
 //! swap chain's buffer with alpha blending by a small pixel shader. The F1
-//! settings menu (`menu.rs`) is drawn with it; the stats panel and the
-//! start's notice still use the dot font (`panel.rs`).
+//! settings menu (`menu.rs`) and the F3 stats panel are drawn with it; the
+//! start's notice and the F2 explainer still use the dot font (`panel.rs`).
 //!
 //! The canvas is RGBA8 with premultiplied alpha, the size of the picture;
 //! it is uploaded only when something changed, and drawn every frame while

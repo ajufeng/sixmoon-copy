@@ -1,8 +1,16 @@
-sixmoon 1.1.4 (by srmoon)
+sixmoon 1.1.5 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.1.5
+- A NEW F3 PANEL: in the F1 menu's style (purple box, pink headings,
+  Windows' fonts, in the menu's language): the frame rate big, the time a
+  frame and the worst one, frame generation with how many are shown, the
+  Picture, Graphics card and Processor and RAM numbers (red when memory runs
+  short) and the last 2 minutes as coloured graphs (fps, CPU, RAM and the
+  card's memory).
 
 NEW IN 1.1.4
 - BEFORE YOU PLAY: on Play, the launcher checks what makes the game run

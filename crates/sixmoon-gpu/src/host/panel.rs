@@ -1,10 +1,11 @@
 //! The run's numbers on the picture, in every build (`SIXMOON_PANEL=1`; off
 //! by default; F3 or the settings menu shows and hides it while our window
 //! has the focus; the time spent recording is counted in diagnostics builds
-//! only): white
-//! text on a black box in the upper left corner of what is shown, so that a
-//! screenshot carries them, with what it costs itself on the submitting
-//! thread. Made again twice a second from the counters of
+//! only): since 1.1.5 in the F1 menu's style (`ui.rs`: the system's fonts on
+//! a see-through box, in the menu's language, with coloured graphs) in the
+//! upper left corner of what is shown, so that a screenshot carries them,
+//! with what it costs itself on the submitting thread. The start's notice and
+//! the F2 explainer still use the dot font. Made again twice a second from the counters of
 //! the frame-rate line, memory and textures; a frame itself only copies the
 //! box out of a buffer in the card's memory. Copied onto the swap chain's
 //! buffer, behind the title's picture: saved frames and the frame recorder
@@ -20,6 +21,7 @@ use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_F3, V
 use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
 
 use super::font::{colours, glyph};
+use super::ui::{Align, Canvas, Face, Overlay, Rgba, Style};
 use super::{Host, HostList, transition};
 
 /// How often the numbers change.
@@ -30,6 +32,7 @@ const GLYPH: (u32, u32) = (5, 7);
 const CELL: (u32, u32) = (6, 9);
 /// Characters in a line, lines, and the box's rim in dots.
 const COLUMNS: u32 = 40;
+#[cfg(test)]
 const LINES: u32 = 13;
 const RIM: u32 = 3;
 
@@ -102,7 +105,8 @@ pub(super) struct Shape {
     graphs: u32,
 }
 
-/// The numbers panel's box.
+/// The numbers panel's box in dots (before 1.1.5; its painting is still tested).
+#[cfg(test)]
 const PANEL: Shape = Shape { columns: COLUMNS, lines: LINES, graphs: GRAPHS };
 
 /// The box's size in pixels, a dot being `scale` of them each way.
@@ -284,7 +288,8 @@ struct Pc {
     commit_left: u64,
 }
 
-/// The lines of [`Pc`].
+/// The lines of [`Pc`] (the dot panel's; tested).
+#[cfg(test)]
 fn pc_lines(pc: Pc) -> [String; 2] {
     let gb = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
     [
@@ -293,10 +298,12 @@ fn pc_lines(pc: Pc) -> [String; 2] {
     ]
 }
 
-/// The line that names the graphs, top to bottom.
+/// The line that names the graphs, top to bottom (the dot panel's; tested).
+#[cfg(test)]
 const LEGEND: &str = "GRAPHS 2 MIN: FPS/60 CPU RAM/PC VRAM";
 
 /// Show the applied mode and, when the backend reports it, the last present count.
+#[cfg(test)]
 fn generated(fps: f64, reading: crate::streamline::FramegenReading) -> String {
     use crate::streamline::FramegenReading;
     match reading {
@@ -311,6 +318,7 @@ fn generated(fps: f64, reading: crate::streamline::FramegenReading) -> String {
 
 /// The upscaling line: DLSS's mode and preset, or that the title's own
 /// upscaling runs.
+#[cfg(test)]
 fn upscaler(dlss: Option<(&str, Option<char>)>) -> String {
     match dlss {
         Some((mode, Some(preset))) => format!("DLSS {mode}  PRESET {preset}").to_uppercase(),
@@ -319,44 +327,200 @@ fn upscaler(dlss: Option<(&str, Option<char>)>) -> String {
     }
 }
 
-/// The text. `c`: [`Counters`] per frame, `ms` a frame's time, `worst` the
-/// longest frame's, `cost` what this takes of a frame, in microseconds,
-/// `output` the picture's size.
-fn text(c: &[f64; COUNTERS], ms: f64, worst: f64, cost: f64, pc: Pc, output: (u32, u32), host: &Host) -> Vec<String> {
+/// What the panel shows, read twice a second.
+#[derive(Clone, Debug, Default)]
+struct Readout {
+    fps: f64,
+    ms: f64,
+    worst: f64,
+    series_s: bool,
+    /// The scene's size when DLSS upscales it, and the picture's.
+    scene: Option<[u32; 2]>,
+    output: [u32; 2],
+    /// DLSS's mode and model letter; `None`: the title's own upscaling.
+    dlss: Option<(String, Option<char>)>,
+    /// Frames shown for each rendered (0 off, 1 waiting for the first present); FSR 3 is 2.
+    framegen: u32,
+    fsr: bool,
+    rays: bool,
+    gpu_busy: f64,
+    gpu_wait: f64,
+    draws: f64,
+    dropped: f64,
+    ram: f64,
+    vram: f64,
+    vram_budget: f64,
+    cpu_game: f64,
+    cpu_pc: f64,
+    free: f64,
+    total: f64,
+    commit_left: f64,
+    cost: f64,
+}
+
+/// The numbers of a look. `c`: [`Counters`] per frame, `ms` a frame's time, `worst` the
+/// longest frame's, `cost` what this takes of a frame in microseconds, `output` the picture's
+/// size.
+fn readout(c: &[f64; COUNTERS], ms: f64, worst: f64, cost: f64, pc: Pc, output: (u32, u32), host: &Host) -> Readout {
+    use crate::streamline::FramegenReading;
     let gb = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
     let (_, private) = process_memory();
-    let [budget, used, _, shared] = host.video_memory().unwrap_or_default();
+    let [budget, used, ..] = host.video_memory().unwrap_or_default();
     let idle = (c[1] / 1e3).min(ms);
-    let fps = 1e3 / ms.max(0.001);
-    let console = match crate::console::current() {
-        crate::console::Console::SeriesS => "SERIES S",
-        crate::console::Console::SeriesX => "SERIES X",
-    };
     let dlss = crate::streamline::upscaled_lately();
-    let size = |[w, h]: [u32; 2]| format!("{w}X{h}");
-    let picture = match dlss {
-        Some((_, scene, out, _)) => format!("SCENE {}  OUTPUT {}", size(scene), size(out)),
-        None => format!("OUTPUT {}", size([output.0, output.1])),
+    let (framegen, fsr) = match crate::streamline::framegen_reading() {
+        FramegenReading::Off => (0, false),
+        FramegenReading::Dlss(None) => (1, false),
+        FramegenReading::Dlss(Some(per)) => (per.max(1), false),
+        FramegenReading::Fsr => (2, true),
     };
-    let rays = if std::env::var_os("SIXMOON_BVH_BUILDER").is_some_and(|v| v == "1") { "RAY TRACING ON" } else { "RAY TRACING OFF" };
-    let [cpu, free] = pc_lines(pc);
-    vec![
-        format!("FPS {fps:.1}  FRAME {ms:.1} MS  LONGEST {worst:.0}"),
-        format!("{console}  BUILD {}", env!("SIXMOON_BUILD")).to_uppercase(),
-        picture,
-        upscaler(dlss.map(|(mode, _, _, preset)| (mode, preset))),
-        generated(fps, crate::streamline::framegen_reading()),
-        rays.to_owned(),
-        format!("GPU BUSY {:.1} MS  WAITS FOR GPU {:.1}", ms - idle, c[3] / 1e3),
-        format!("DRAWS {:.0}  DROPPED {:.0}", c[10], c[8]),
-        format!("RAM {:.1} GB", gb(private)),
-        format!("VRAM {:.1}/{:.1} GB  SHARED {:.1}", gb(used), gb(budget), gb(shared)),
-        cpu,
-        free,
-        format!("THIS PANEL {:.0} US A FRAME", cost),
-        LEGEND.to_owned(),
-    ]
+    Readout {
+        fps: 1e3 / ms.max(0.001),
+        ms,
+        worst,
+        series_s: matches!(crate::console::current(), crate::console::Console::SeriesS),
+        scene: dlss.map(|(_, scene, _, _)| scene),
+        output: dlss.map_or([output.0, output.1], |(_, _, out, _)| out),
+        dlss: dlss.map(|(mode, _, _, preset)| (mode.to_owned(), preset)),
+        framegen,
+        fsr,
+        rays: std::env::var_os("SIXMOON_BVH_BUILDER").is_some_and(|v| v == "1"),
+        gpu_busy: ms - idle,
+        gpu_wait: c[3] / 1e3,
+        draws: c[10],
+        dropped: c[8],
+        ram: gb(private),
+        vram: gb(used),
+        vram_budget: gb(budget),
+        cpu_game: pc.cpu_game,
+        cpu_pc: pc.cpu_pc,
+        free: gb(pc.free),
+        total: gb(pc.total),
+        commit_left: gb(pc.commit_left),
+        cost,
+    }
 }
+
+/// The panel's words in the menu's language.
+fn tr(pt: &'static str, en: &'static str, es: &'static str) -> &'static str {
+    super::menu::L3(pt, en, es).get(super::menu::ui_lang())
+}
+
+/// The panel painted for a picture `height` lines high, in the F1 menu's style: the system's
+/// fonts on a see-through dark box with a pink edge, the numbers in two columns and the
+/// last two minutes as coloured graphs (`history`: FPS/60, the game's CPU, its memory of the
+/// PC's, the card's memory of its budget).
+fn paint(r: &Readout, history: &[Vec<f32>], height: u32) -> Canvas {
+    let k = height.max(720) as f32 / 1080.0;
+    let s = |v: f32| (v * k).round() as i32;
+    let (w, h) = (s(600.0), s(400.0));
+    let mut c = Canvas::new(w as u32, h as u32);
+    const BACK: Rgba = Rgba(16, 10, 32, 222);
+    const PINK: Rgba = Rgba(243, 93, 170, 255);
+    const WHITE: Rgba = Rgba(255, 255, 255, 255);
+    const DIM: Rgba = Rgba(190, 176, 214, 255);
+    const CYAN: Rgba = Rgba(120, 228, 255, 255);
+    const ORANGE: Rgba = Rgba(255, 172, 92, 255);
+    const RED: Rgba = Rgba(255, 96, 110, 255);
+    const VIOLET: Rgba = Rgba(176, 140, 255, 255);
+    const LINE: Rgba = Rgba(255, 255, 255, 36);
+    let style = |face: Face, size: f32, colour: Rgba, align: Align| Style { face, size: s(size).max(9) as u32, colour, align, upper: false };
+    c.rect(0, 0, w, h, BACK);
+    c.rect(0, 0, s(4.0).max(2), h, PINK);
+    let (left, right) = (s(22.0), w - s(18.0));
+    // The head: the name, and the frame rate big.
+    c.text("SIXMOON", left, s(14.0), Style { upper: true, ..style(Face::Heading, 20.0, PINK, Align::Left) });
+    c.text(tr("F3 fecha", "F3 closes", "F3 cierra"), right, s(16.0), style(Face::Light, 14.0, DIM, Align::Right));
+    let rate = if r.fps < 20.0 { ORANGE } else { WHITE };
+    let (fw, _) = c.text(&format!("{:.1}", r.fps), left, s(40.0), style(Face::Heading, 52.0, rate, Align::Left));
+    c.text(tr("FPS de verdade", "FPS rendered", "FPS reales"), left + fw + s(10.0), s(56.0), style(Face::Heading, 18.0, DIM, Align::Left));
+    c.text(&format!("{:.1} ms {}", r.ms, tr("por quadro", "a frame", "por cuadro")), right, s(46.0), style(Face::Body, 15.0, WHITE, Align::Right));
+    let worst = if r.worst > 100.0 { ORANGE } else { DIM };
+    c.text(&format!("{} {:.0} ms", tr("pior", "worst", "peor"), r.worst), right, s(68.0), style(Face::Light, 14.0, worst, Align::Right));
+    let fg = match (r.framegen, r.fsr) {
+        (0, _) => (tr("Geração de quadros desligada", "Frame generation off", "Generación de cuadros desactivada").to_owned(), DIM),
+        (1, _) => (tr("Geração de quadros: esperando", "Frame generation: waiting", "Generación de cuadros: esperando").to_owned(), DIM),
+        (n, fsr) => (
+            format!("{} {n}x  ·  {:.0} {}", if fsr { "FSR 3" } else { tr("Geração DLSS", "DLSS frame gen", "Generación DLSS") }, r.fps * f64::from(n), tr("na tela", "shown", "en pantalla")),
+            CYAN,
+        ),
+    };
+    c.text(&fg.0, left, s(98.0), style(Face::Body, 16.0, fg.1, Align::Left));
+    c.hline(left, s(126.0), right - left, LINE);
+    // Two columns of sections: a heading, then a label and its value a row.
+    let col = (right - left - s(24.0)) / 2;
+    let row = s(21.0);
+    let section = |c: &mut Canvas, x: i32, y: &mut i32, title: &str, rows: &[(&str, String, Rgba)]| {
+        c.text(title, x, *y, Style { upper: true, ..style(Face::Heading, 14.0, PINK, Align::Left) });
+        *y += s(20.0);
+        for (label, value, colour) in rows {
+            c.text(label, x, *y, style(Face::Light, 14.0, DIM, Align::Left));
+            c.text(value, x + col, *y, style(Face::Body, 14.0, *colour, Align::Right));
+            *y += row;
+        }
+        *y += s(8.0);
+    };
+    let size = |[a, b]: [u32; 2]| format!("{a}x{b}");
+    let picture = match r.scene {
+        Some(scene) => format!("{} → {}", size(scene), size(r.output)),
+        None => size(r.output),
+    };
+    let upscale = match &r.dlss {
+        Some((mode, Some(model))) => format!("DLSS {mode} · {model}"),
+        Some((mode, None)) => format!("DLSS {mode}"),
+        None => tr("o do jogo", "the game's", "el del juego").to_owned(),
+    };
+    let on_off = |on: bool| if on { tr("ligado", "on", "activado") } else { tr("desligado", "off", "desactivado") }.to_owned();
+    let (mut y1, mut y2) = (s(138.0), s(138.0));
+    let x2 = left + col + s(24.0);
+    section(&mut c, left, &mut y1, tr("Imagem", "Picture", "Imagen"), &[
+        (tr("Console", "Console", "Consola"), if r.series_s { "Series S" } else { "Series X" }.to_owned(), WHITE),
+        (tr("Cena", "Scene", "Escena"), picture, WHITE),
+        ("Upscaler", upscale, WHITE),
+        (tr("Ray tracing completo", "Full ray tracing", "Ray tracing completo"), on_off(r.rays), if r.rays { ORANGE } else { WHITE }),
+    ]);
+    let vram_full = r.vram_budget > 0.0 && r.vram / r.vram_budget > 0.92;
+    section(&mut c, left, &mut y1, tr("Placa de vídeo", "Graphics card", "Tarjeta gráfica"), &[
+        (tr("Ocupada", "Busy", "Ocupada"), format!("{:.1} ms", r.gpu_busy), WHITE),
+        (tr("Esperando a placa", "Waiting for it", "Esperando la tarjeta"), format!("{:.1} ms", r.gpu_wait), WHITE),
+        (tr("Desenhos", "Draws", "Dibujos"), format!("{:.0} ({:.0} {})", r.draws, r.dropped, tr("fora", "out", "fuera")), WHITE),
+        (tr("Memória", "Memory", "Memoria"), format!("{:.1} / {:.1} GB", r.vram, r.vram_budget), if vram_full { RED } else { WHITE }),
+    ]);
+    section(&mut c, x2, &mut y2, tr("Processador e RAM", "Processor and RAM", "Procesador y RAM"), &[
+        ("CPU", format!("{} {:.0}% · PC {:.0}%", tr("jogo", "game", "juego"), r.cpu_game, r.cpu_pc), WHITE),
+        (tr("RAM do jogo", "Game's RAM", "RAM del juego"), format!("{:.1} GB", r.ram), WHITE),
+        (tr("RAM livre", "Free RAM", "RAM libre"), format!("{:.1} / {:.0} GB", r.free, r.total), if r.free < 2.0 { RED } else { WHITE }),
+        (tr("Ainda dá para usar", "Commit left", "Aún disponible"), format!("{:.1} GB", r.commit_left), if r.commit_left < 4.0 { ORANGE } else { WHITE }),
+    ]);
+    // The last two minutes, newest on the right.
+    c.text(tr("Últimos 2 minutos", "Last 2 minutes", "Últimos 2 minutos"), x2, y2, Style { upper: true, ..style(Face::Heading, 14.0, PINK, Align::Left) });
+    y2 += s(20.0);
+    let graphs: [(&str, Rgba); 4] = [("FPS", CYAN), ("CPU", PINK), ("RAM", ORANGE), ("VRAM", VIOLET)];
+    let (gx, gw, gh) = (x2 + s(44.0), col - s(44.0), s(16.0));
+    for (i, (name, colour)) in graphs.iter().enumerate() {
+        let top = y2 + i as i32 * (gh + s(7.0));
+        c.text(name, x2, top + gh / 2 - s(8.0), style(Face::Heading, 13.0, *colour, Align::Left));
+        c.rect(gx, top, gw, gh, Rgba(255, 255, 255, 14));
+        if let Some(samples) = history.get(i) {
+            for x in 0..gw {
+                let back = (gw - 1 - x) as usize * samples.len().max(1) / gw.max(1) as usize;
+                let Some(&value) = samples.len().checked_sub(1 + back).and_then(|at| samples.get(at)) else { continue };
+                let tall = (value.clamp(0.0, 1.0) * gh as f32).round() as i32;
+                c.rect(gx + x, top + gh - tall, 1, tall, *colour);
+            }
+        }
+    }
+    let foot = h - s(24.0);
+    c.hline(left, foot - s(6.0), right - left, LINE);
+    c.text(
+        &format!("{} {:.0} µs  ·  {}", tr("este painel", "this panel", "este panel"), r.cost, env!("SIXMOON_BUILD")),
+        left,
+        foot,
+        style(Face::Light, 12.0, DIM, Align::Left),
+    );
+    c
+}
+
 
 /// The buffers of a box that size and format.
 struct Buffers {
@@ -463,9 +627,10 @@ pub(super) struct Panel {
     /// What this took since the last text.
     cost: Duration,
     before: Counters,
-    lines: Vec<String>,
+    readout: Option<Readout>,
     changed: bool,
-    buffers: Option<Buffers>,
+    /// Its picture on the card, the size of the box.
+    overlay: Option<Overlay>,
     failed: bool,
     /// The picture's size, as the last draw had it.
     output: (u32, u32),
@@ -485,9 +650,9 @@ impl Panel {
             worst: 0.0,
             cost: Duration::ZERO,
             before: Counters::default(),
-            lines: Vec::new(),
+            readout: None,
             changed: false,
-            buffers: None,
+            overlay: None,
             failed: false,
             output: (0, 0),
             history: vec![Vec::new(); GRAPHS as usize],
@@ -552,7 +717,7 @@ impl Panel {
         let cost = self.cost.as_secs_f64() * 1e6 / frames;
         let ms = elapsed.as_secs_f64() * 1e3 / frames;
         let pc = self.sample(1e3 / ms.max(0.001), host);
-        self.lines = text(&c, ms, self.worst, cost, pc, self.output, host);
+        self.readout = Some(readout(&c, ms, self.worst, cost, pc, self.output, host));
         self.changed = true;
         (self.since, self.frames, self.worst) = (now, 0, 0.0);
         self.cost = now.elapsed();
@@ -568,27 +733,35 @@ impl Panel {
         (width, height): (u32, u32),
         format: DXGI_FORMAT,
     ) {
-        if !shown().load(Ordering::Relaxed) || self.lines.is_empty() || self.failed {
+        if !shown().load(Ordering::Relaxed) || self.failed {
             return;
         }
+        let Some(readout) = &self.readout else { return };
         let began = Instant::now();
         self.output = (width, height);
         // Not the title's: the frame recorder leaves it out.
         #[cfg(feature = "diagnostics")]
         let _ours = crate::replay::record::unrecorded();
-        let scale = scale(height);
-        if self.buffers.as_ref().is_none_or(|b| (b.format, b.scale) != (format, scale)) {
+        let canvas = std::mem::take(&mut self.changed).then(|| paint(readout, &self.history, height));
+        if let Some(canvas) = &canvas
+            && self.overlay.as_ref().is_none_or(|o| !o.fits(format, canvas.w, canvas.h))
+        {
             // (What the card may still read stays: a picture's size changes once or twice in a run.)
-            std::mem::forget(self.buffers.take());
-            self.buffers = Buffers::new(host, PANEL, format, scale);
-            self.failed = self.buffers.is_none();
-            self.changed = true;
+            std::mem::forget(self.overlay.take());
+            match Overlay::new(host, format, canvas.w, canvas.h) {
+                Ok(overlay) => self.overlay = Some(overlay),
+                Err(e) => {
+                    tracing::warn!(error = %e, "stats panel: no overlay");
+                    self.failed = true;
+                    return;
+                }
+            }
         }
-        let Some(buffers) = &mut self.buffers else { return };
-        if std::mem::take(&mut self.changed) {
-            buffers.write(&self.lines, &self.history);
+        let Some(overlay) = &mut self.overlay else { return };
+        if let Some(canvas) = &canvas {
+            overlay.upload(list, canvas);
         }
-        buffers.copy(&list.list, back, (0, 0), (width, height));
+        overlay.draw(host, list, back);
         self.cost += began.elapsed();
     }
 }
@@ -1101,4 +1274,25 @@ mod tests {
             assert!(line.bytes().all(|b| b == b' ' || glyph(b) != glyph(b'~')), "{line}");
         }
     }
+
+    #[test]
+    fn the_panel_is_painted_in_the_menus_style() {
+        let r = Readout {
+            fps: 26.4, ms: 37.9, worst: 82.0, series_s: false, scene: Some([1706, 960]), output: [2560, 1440],
+            dlss: Some(("quality".to_owned(), Some('K'))), framegen: 4, fsr: false, rays: false, gpu_busy: 4.1,
+            gpu_wait: 0.6, draws: 6749.0, dropped: 201.0, ram: 28.6, vram: 15.4, vram_budget: 30.2, cpu_game: 48.0,
+            cpu_pc: 51.0, free: 30.1, total: 63.6, commit_left: 41.2, cost: 52.0,
+        };
+        let history: Vec<Vec<f32>> = (0..GRAPHS)
+            .map(|g| (0..HISTORY).map(|i| (0.3 + 0.25 * ((i as f32 / 17.0 + g as f32).sin() + 1.0) / 2.0).min(1.0)).collect())
+            .collect();
+        let canvas = paint(&r, &history, 1440);
+        assert!(canvas.w > 600 && canvas.h > 400, "{}x{}", canvas.w, canvas.h);
+        assert!(canvas.pixels().chunks(4).filter(|p| p[3] != 0).count() > (canvas.w * canvas.h / 2) as usize);
+        if let Some(path) = std::env::var_os("SIXMOON_PANEL_PICTURE") {
+            std::fs::write(&path, canvas.pixels()).expect("written");
+            std::fs::write(format!("{}.size", path.to_string_lossy()), format!("{} {}", canvas.w, canvas.h)).expect("written");
+        }
+    }
+
 }

@@ -1,9 +1,16 @@
-sixmoon 1.1.4 (do srmoon)
+sixmoon 1.1.5 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.1.5
+- PAINEL F3 NOVO: no estilo do menu F1 (fundo roxo, títulos rosa, fontes do
+  Windows, no idioma do menu): fps grande, ms por quadro e o pior quadro, a
+  geração de quadros com quantos aparecem na tela, Imagem, Placa de vídeo e
+  Processador e RAM (em vermelho quando a memória aperta) e os últimos 2
+  minutos em gráficos coloridos (fps, CPU, RAM e memória da placa).
 
 O QUE HÁ DE NOVO NA 1.1.4
 - ANTES DE JOGAR: ao apertar Jogar, o launcher confere o que deixa o jogo

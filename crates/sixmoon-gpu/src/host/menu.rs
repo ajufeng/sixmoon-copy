@@ -572,6 +572,11 @@ fn recommended_mark() -> Option<std::path::PathBuf> {
     Some(home.join("recommended"))
 }
 
+/// The menu's language, for the layer's other pictures (the F3 panel).
+pub(super) fn ui_lang() -> Lang {
+    lang()
+}
+
 /// The language the menu shows in now: its own setting, else the game's.
 fn lang() -> Lang {
     let own = get(UI_LANG_VAR);
