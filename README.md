@@ -4,7 +4,7 @@
 
 On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
 
-**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats). **1.1.1** makes Quality the most picture and Performance the most frame rate on any PC, asks before full ray tracing turns on, and makes shortcuts in the Start menu and ones that play straight away, without the launcher. **1.1.2** uses about 7 GB less RAM and 4.6 GB less of the card's memory (a set of memory switches AconteseNvidia, by Rafa23xz, also turns on). **1.1.3** shows your own keys and the mouse in the game's prompts, makes the modes put their tabs back to the defaults first, and adds the launcher's Mods and What's new pages.
+**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats). **1.1.1** makes Quality the most picture and Performance the most frame rate on any PC, asks before full ray tracing turns on, and makes shortcuts in the Start menu and ones that play straight away, without the launcher. **1.1.2** uses about 7 GB less RAM and 4.6 GB less of the card's memory (a set of memory switches AconteseNvidia, by Rafa23xz, also turns on). **1.1.3** shows your own keys and the mouse in the game's prompts, makes the modes put their tabs back to the defaults first, and adds the launcher's Mods and What's new pages. **1.1.4** checks, on Play, what would make the game run better and says where to sort it out, and moves the controls from F1 to the launcher's Controls page (main and second keys, the mouse wheel, keys used twice, inverting the mouse).
 
 ## What you need
 
@@ -45,7 +45,7 @@ Frame generation (4x where the card has it) multiplies what is shown, not what i
 |---|---|
 | Home | Play, the recommended settings, your copy of the game (verified or not), preloading the shaders, installing, and a new version: "Update now" downloads it from GitHub, checks it and replaces the program (saves, settings and keys stay) |
 | Settings | every setting of the F1 menu, with what each one does |
-| Controls | mouse and keyboard on or off, the mouse sensitivity, and every key (click it, press the new key or mouse button) |
+| Controls | mouse and keyboard on or off, the prompts, the vehicle camera, inverting and capturing the mouse, the mouse sensitivity, and every key with a main and a second one (click it, press the new key, a mouse button or turn the wheel; a key used for two actions shows in yellow) |
 | Saves | a backup of the save now, a backup before every start (the last 10 are kept), and putting a backup back (the current save is backed up first) |
 | Requirements | what your PC needs, what this PC has, and the optional downloads: NVIDIA DLSS and frame generation (Streamline), AMD FSR 3, Microsoft's newer Direct3D 12 (Agility SDK, for Windows 10), MFG Unlocker |
 | Mods | the mods of `%LOCALAPPDATA%\sixmoon\mods` (DLLs sixmoon loads at the start): turn each on or off, add or remove it; and mods others made for sixmoon's base, with a link to each (nothing is downloaded from the launcher) |
@@ -55,7 +55,7 @@ Frame generation (4x where the card has it) multiplies what is shown, not what i
 
 The launcher is in **Portuguese (Brazil), English and Spanish** (Windows' language by default). The command windows stay hidden unless "Show the command windows" is ticked in Tools.
 
-Key editing and the mouse sensitivity are only there with **Mouse and keyboard** on, in the launcher and in the F1 menu.
+Key editing and the mouse sensitivity are only there with **Mouse and keyboard** on, in the launcher's Controls page (F1 has no controls tab since 1.1.4).
 
 ### RecompLauncher
 
@@ -70,7 +70,6 @@ F1 opens and closes it in the game. **View + Menu** together on a pad open it to
 | PICTURE | DLSS, frame generation, frame rate cap, console (Series X or S), picture size, DLSS model |
 | LIGHT | sixmoon's light and reflection estimates, fog, full ray tracing (experimental), water light, passes that smear the picture |
 | SPEED | Save memory and the layer's performance switches |
-| CONTROLS | mouse and keyboard, the mouse sensitivity and every key (with mouse and keyboard on), button prompts, the vehicle camera |
 | SYSTEM | the game's and the menu's language, FPS in the corner, start notice, the F3 panel, full screen |
 | ACTIONS | save, preload shaders, recommended settings, reset to defaults |
 
@@ -101,7 +100,7 @@ The game only understands a pad. With **Mouse and keyboard** on, sixmoon turns t
 | Arrows | ↑ phone, ↓ objective, ← radio / left signal, → right signal / partner | d-pad |
 | F1 / F3 | the sixmoon menu / the stats panel | |
 
-Every key can be changed in the launcher (Controls) or in F1, CONTROLS. They are kept in `%LOCALAPPDATA%\sixmoon\bindings.ini`.
+Every key can be changed in the launcher (Controls), with a main and a second key for each action. They are kept in `%LOCALAPPDATA%\sixmoon\bindings.ini`.
 
 ## Memory
 

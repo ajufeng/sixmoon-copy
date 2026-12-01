@@ -1,9 +1,20 @@
-sixmoon 1.1.3 (do srmoon)
+sixmoon 1.1.4 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.1.4
+- ANTES DE JOGAR: ao apertar Jogar, o launcher confere o que deixa o jogo
+  melhor neste PC (versão nova, shaders pré-traduzidos, downloads que
+  faltam, a sua cópia do jogo, memória, modo, ray tracing completo, mouse e
+  teclado, mods ligados) e mostra uma lista com onde resolver cada coisa e
+  um botão "Ir para lá". Dá para jogar assim mesmo ou cancelar e resolver.
+- CONTROLES SÓ NO LAUNCHER: a aba CONTROLES saiu do F1. Tudo dela fica na
+  página Controles do launcher, agora com tecla principal e alternativa em
+  cada ação, a rodinha do mouse como tecla, aviso em amarelo de tecla usada
+  em duas ações e a opção de inverter o mouse (cima e baixo).
 
 O QUE HÁ DE NOVO NA 1.1.3
 - TECLAS NOS AVISOS DO JOGO: com mouse e teclado ligados, os avisos do jogo
@@ -141,7 +152,7 @@ NO JOGO
   atira, direito mira/interage, Shift corre, Espaço pula (carro: freio de mão),
   C agacha, R soco, F (ou E) interage / sai do veículo, Q cobertura, Tab armas,
   botão do meio (ou X) olha para trás, M mapa, Esc pausa, setas: celular,
-  objetivo, rádio, parceiro. Tudo pode ser trocado no launcher ou no F1.
+  objetivo, rádio, parceiro. Tudo pode ser trocado no launcher (Controles).
 
 PIPELINES
 pipelines\known-pipelines.bin é só uma lista: para cada pipeline, a impressão

@@ -1,8 +1,19 @@
-sixmoon 1.1.3 (by srmoon)
+sixmoon 1.1.4 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.1.4
+- BEFORE YOU PLAY: on Play, the launcher checks what makes the game run
+  better on this PC (a new version, preloaded shaders, missing downloads,
+  your copy of the game, memory, the mode, full ray tracing, mouse and
+  keyboard, mods on) and shows a list with where to sort each one out and a
+  "Go there" button. Play anyway, or cancel and sort it out.
+- CONTROLS IN THE LAUNCHER ONLY: the CONTROLS tab left F1. All of it is on
+  the launcher's Controls page, now with a main and a second key for each
+  action, the mouse wheel as a key, a yellow warning for a key used for two
+  actions, and inverting the mouse (up and down).
 
 NEW IN 1.1.3
 - YOUR KEYS IN THE GAME'S PROMPTS: with mouse and keyboard on, the game's
@@ -138,7 +149,7 @@ IN THE GAME
   handbrake), C crouches, R melee, F (or E) interacts / leaves the vehicle,
   Q cover, Tab weapons, middle button (or X) looks behind, M map, Esc pause,
   arrows: phone, objective, radio, partner. Every key can be changed in the
-  launcher or in F1.
+  launcher (Controls).
 
 PIPELINES
 pipelines\known-pipelines.bin is only a list: for each pipeline, the BLAKE3

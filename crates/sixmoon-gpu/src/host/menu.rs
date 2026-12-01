@@ -248,8 +248,18 @@ const T: Texts = Texts {
 };
 
 /// The tabs, in order; the last one holds the actions.
+#[cfg(test)]
 const TABS: usize = 6;
 const CONTROLS_TAB: usize = 3;
+/// The tabs F1 shows: not CONTROLS, whose settings and keys are the launcher's Controls page
+/// (2026-12-01: one place for them). Its items stay listed for the launcher (`launcher_json`).
+const F1_TABS: [usize; 5] = [0, 1, 2, 4, 5];
+
+/// The tab `step` places from `tab` among [`F1_TABS`].
+fn f1_tab_after(tab: usize, step: isize) -> usize {
+    let at = F1_TABS.iter().position(|&t| t == tab).unwrap_or(0) as isize;
+    F1_TABS[(at + step).rem_euclid(F1_TABS.len() as isize) as usize]
+}
 const ACTIONS_TAB: usize = 5;
 /// The action that preloads shaders.
 const PRELOAD: usize = 1;
@@ -361,6 +371,8 @@ const ITEMS: &[Item] = &[
         about: L3("Auto: ícones de controle, ou de teclado com Teclado e mouse ligado. Controle ou DualSense: só controle. Teclado: o jogo sempre vê teclado e mouse.", "Auto: controller prompts, keyboard ones with mouse and keyboard on. Gamepad, DualSense: controllers only. Keyboard: the game always sees the keyboard and mouse.", "Auto: iconos de mando, o de teclado con teclado y ratón activado. Mando o DualSense: solo mando. Teclado: el juego siempre ve teclado y ratón.") },
     Item { var: "SIXMOON_VEHICLE_AUTO_CENTER", tab: CONTROLS_TAB, label: L3("Câmera volta atrás do veículo", "Vehicle auto-center", "Cámara vuelve tras el vehículo"), values: UNSET_ON, live: true,
         about: L3("Ligado: o jogo traz a câmera de volta para trás do veículo que você dirige. Desligado: a câmera fica onde você virou. Ao vivo.", "On: the game swings the camera back behind a vehicle you drive. Off: the camera stays where you turned it. Live.", "Activado: el juego vuelve la cámara detrás del vehículo que conduces. Desactivado: la cámara queda donde la giraste. En vivo.") },
+    Item { var: "SIXMOON_MOUSE_INVERT_Y", tab: CONTROLS_TAB, label: L3("Inverter o mouse (cima e baixo)", "Invert the mouse (up and down)", "Invertir el ratón (arriba y abajo)"), values: UNSET_ON, live: false,
+        about: L3("Mover o mouse para cima olha para baixo, como em alguns jogos de avião.", "Moving the mouse up looks down, as in some flying games.", "Mover el ratón hacia arriba mira hacia abajo, como en algunos juegos de aviones.") },
     Item { var: "SIXMOON_MOUSE_CAPTURE", tab: CONTROLS_TAB, label: L3("Prender o mouse", "Mouse capture", "Capturar el ratón"), values: UNSET_ON, live: false,
         about: L3("O mouse fica preso e escondido na janela do jogo (Mouse na câmera já faz isso).", "The mouse stays hidden inside the game's window (mouse look does this by itself).", "El ratón queda oculto dentro de la ventana del juego (el ratón en la cámara ya lo hace).") },
     Item { var: "SIXMOON_ADVISOR", tab: 4, label: L3("O que limita o fps (F2)", "What limits fps (F2)", "Qué limita los fps (F2)"), values: &[("0", OFF), ("1", ON)], live: true,
@@ -1753,8 +1765,8 @@ impl Menu {
         match vk {
             VK_UP => self.at = step_rows(&rows, self.at, -1),
             VK_DOWN => self.at = step_rows(&rows, self.at, 1),
-            VK_TAB | VK_NEXT => self.go_tab((self.tab + 1) % TABS),
-            VK_PRIOR => self.go_tab((self.tab + TABS - 1) % TABS),
+            VK_TAB | VK_NEXT => self.go_tab(f1_tab_after(self.tab, 1)),
+            VK_PRIOR => self.go_tab(f1_tab_after(self.tab, -1)),
             VK_LEFT => self.act(rows[self.at], -1),
             VK_RIGHT | VK_RETURN => self.act(rows[self.at], 1),
             _ => {}
@@ -1918,7 +1930,7 @@ impl Menu {
         let mut x = left;
         let tab_y = s(78.0);
         let tab_h = s(46.0);
-        for (t, name) in T.tabs.iter().enumerate() {
+        for (t, name) in T.tabs.iter().enumerate().filter(|(t, _)| F1_TABS.contains(t)) {
             let text = name.get(lang).to_uppercase();
             let (tw, _) = Canvas::measure(&text, heading(26.0, WHITE, Align::Left));
             let box_w = tw + s(44.0);
@@ -2581,18 +2593,20 @@ mod tests {
             let h = menu.hits.iter().find(|h| h.click == click).expect("painted");
             (h.x + h.w / 2, h.y + h.h / 2)
         };
-        // The second tab's middle: its tab.
-        let p = at(Click::Tab(CONTROLS_TAB));
+        // CONTROLS is the launcher's: no tab of it in F1.
+        assert!(!menu.hits.iter().any(|h| h.click == Click::Tab(CONTROLS_TAB)));
+        // The SYSTEM tab's middle: its tab.
+        let p = at(Click::Tab(4));
         let click = menu.hits.iter().find(|h| h.holds(p)).map(|h| h.click);
-        assert_eq!(click, Some(Click::Tab(CONTROLS_TAB)));
-        menu.click(Click::Tab(CONTROLS_TAB));
-        assert_eq!(menu.tab, CONTROLS_TAB);
-        assert!(rows_of(CONTROLS_TAB)[menu.at].pickable());
+        assert_eq!(click, Some(Click::Tab(4)));
+        menu.click(Click::Tab(4));
+        assert_eq!(menu.tab, 4);
+        assert!(rows_of(4)[menu.at].pickable());
         menu.paint(&mut canvas);
         // (The key rows of our own input module are not shown: the keys are in bindings.ini.)
         // The arrows of the first row change its value both ways.
         let before = menu.values.clone();
-        let i = match rows_of(CONTROLS_TAB)[0] {
+        let i = match rows_of(4)[menu.at] {
             Row::Item(i) => i,
             other => panic!("{other:?}"),
         };

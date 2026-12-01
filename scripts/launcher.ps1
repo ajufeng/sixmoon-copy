@@ -108,6 +108,40 @@ $script:Words = @{
     NavRequire    = @('Requisitos', 'Requirements', 'Requisitos')
     NavTools      = @('Ferramentas', 'Tools', 'Herramientas')
     NavAbout      = @('Sobre', 'About', 'Acerca de')
+    KeyMain       = @('Principal', 'Main', 'Principal')
+    KeyAlt        = @('Alternativa', 'Second', 'Alternativa')
+    KeyNone       = @('(nenhuma)', '(none)', '(ninguna)')
+    KeyClear      = @('Tirar a alternativa', 'Clear the second key', 'Quitar la alternativa')
+    KeyClash      = @('Também usada em: {0}', 'Also used for: {0}', 'También usada en: {0}')
+    KeysHelp2     = @('Cada ação tem uma tecla principal e uma alternativa. Clique numa e aperte a nova tecla, um botão do mouse ou gire a rodinha. Esc cancela. Uma tecla usada em duas ações fica em amarelo.', 'Each action has a main key and a second one. Click one and press the new key, a mouse button or turn the wheel. Esc cancels. A key used for two actions shows in yellow.', 'Cada acción tiene una tecla principal y una alternativa. Haz clic en una y pulsa la nueva tecla, un botón del ratón o gira la rueda. Esc cancela. Una tecla usada en dos acciones sale en amarillo.')
+    KeysWhere     = @('As teclas ficam em {0}. Trocar aqui vale na próxima vez que o jogo abrir.', 'The keys are kept in {0}. A change here applies the next time the game starts.', 'Las teclas se guardan en {0}. Un cambio aquí vale la próxima vez que se abra el juego.')
+    MouseTitle    = @('Mouse', 'Mouse', 'Ratón')
+    ChecksTitle   = @('Antes de jogar', 'Before you play', 'Antes de jugar')
+    ChecksText    = @('O sixmoon conferiu o que deixa o jogo melhor neste PC e achou o que está abaixo. Resolva primeiro (cada item diz onde fica) ou jogue assim mesmo.', 'sixmoon checked what makes the game run better on this PC and found what is below. Sort it out first (each item says where) or play anyway.', 'sixmoon revisó lo que hace que el juego vaya mejor en este PC y encontró lo de abajo. Resuélvelo primero (cada punto dice dónde) o juega igual.')
+    ChecksPlay    = @('Jogar mesmo assim', 'Play anyway', 'Jugar igual')
+    ChecksCancel  = @('Cancelar e resolver', 'Cancel and sort it out', 'Cancelar y resolver')
+    ChecksGo      = @('Ir para lá', 'Go there', 'Ir allí')
+    ChecksWhere   = @('Onde: {0}', 'Where: {0}', 'Dónde: {0}')
+    ChecksImportant = @('Importante', 'Important', 'Importante')
+    ChecksTip     = @('Dica', 'Tip', 'Consejo')
+    CkUpdate      = @('Versão nova do sixmoon disponível ({0}): correções e melhorias.', 'A new sixmoon version is out ({0}): fixes and improvements.', 'Hay una versión nueva de sixmoon ({0}): correcciones y mejoras.')
+    CkUpdateWhere = @('Início > Atualizar agora', 'Home > Update now', 'Inicio > Actualizar ahora')
+    CkPreload     = @('Os shaders ainda não foram pré-traduzidos: o jogo vai travar a primeira vez que cada efeito aparecer (uns 15 a 20 minutos, uma vez só).', 'The shaders are not preloaded yet: the game will stutter the first time each effect shows (about 15 to 20 minutes, once).', 'Los shaders aún no están pretraducidos: el juego se trabará la primera vez que aparezca cada efecto (unos 15 a 20 minutos, una sola vez).')
+    CkPreloadWhere = @('Início > Pré-traduzir shaders', 'Home > Preload shaders', 'Inicio > Pretraducir shaders')
+    CkCopy        = @('A sua cópia do jogo não é a versão que o sixmoon conhece (v1.0.2.1): pode não abrir ou ter erros.', 'Your copy of the game is not the build sixmoon knows (v1.0.2.1): it may not start or may have errors.', 'Tu copia del juego no es la versión que sixmoon conoce (v1.0.2.1): puede no abrir o tener errores.')
+    CkCopyWhere   = @('Início > Sua cópia do jogo', 'Home > Your copy of the game', 'Inicio > Tu copia del juego')
+    CkDownload    = @('Falta baixar: {0}.', 'Not downloaded yet: {0}.', 'Falta descargar: {0}.')
+    CkDownloadWhere = @('Requisitos > Downloads', 'Requirements > Downloads', 'Requisitos > Descargas')
+    CkMode        = @('Nenhum modo nem configuração recomendada escolhidos: o sixmoon pode estar com opções que não combinam com este PC.', 'No mode and no recommended settings picked: sixmoon may be on settings that do not suit this PC.', 'Ningún modo ni ajustes recomendados elegidos: sixmoon puede tener opciones que no van con este PC.')
+    CkModeWhere   = @('Configurações > Modo (Equilibrado é o recomendado)', 'Settings > Mode (Balanced is the recommended one)', 'Ajustes > Modo (Equilibrado es el recomendado)')
+    CkRam         = @('Este PC tem {0} GB de RAM e o sixmoon pede 32: ligue "Economizar memória" ou use o modo Desempenho, e feche outros programas antes de jogar.', 'This PC has {0} GB of RAM and sixmoon asks for 32: turn on "Save memory" or use the Performance mode, and close other programs before playing.', 'Este PC tiene {0} GB de RAM y sixmoon pide 32: activa "Ahorrar memoria" o usa el modo Rendimiento, y cierra otros programas antes de jugar.')
+    CkRamWhere    = @('Configurações > Modo > Desempenho', 'Settings > Mode > Performance', 'Ajustes > Modo > Rendimiento')
+    CkRt          = @('O ray tracing completo (experimental) está ligado: custa muitos fps.', 'Full ray tracing (experimental) is on: it costs a lot of frame rate.', 'El ray tracing completo (experimental) está activado: cuesta muchos fps.')
+    CkRtWhere     = @('Configurações > Luz > Ray tracing completo', 'Settings > Light > Full ray tracing', 'Ajustes > Luz > Ray tracing completo')
+    CkMods        = @('{0} mod(s) ligado(s): {1}. Confira na página de cada um se há versão nova, e desligue se o jogo der problema.', '{0} mod(s) on: {1}. Check each one''s page for a new version, and turn it off if the game misbehaves.', '{0} mod(s) activado(s): {1}. Mira en la página de cada uno si hay versión nueva, y desactívalo si el juego falla.')
+    CkModsWhere   = @('Mods', 'Mods', 'Mods')
+    CkKeys        = @('Mouse e teclado desligados: o jogo só vai aceitar controle.', 'Mouse and keyboard are off: the game will only take a pad.', 'Ratón y teclado desactivados: el juego solo aceptará mando.')
+    CkKeysWhere   = @('Controles > Teclado e mouse', 'Controls > Mouse and keyboard', 'Controles > Teclado y ratón')
     NavMods       = @('Mods', 'Mods', 'Mods')
     NavNews       = @('Novidades', 'What''s new', 'Novedades')
     ModsText      = @('Mods são arquivos .dll que o sixmoon carrega ao abrir o jogo, da pasta de mods. Aqui você liga, desliga, adiciona ou tira cada um; vale na próxima vez que o jogo abrir.', 'Mods are .dll files sixmoon loads when the game starts, from the mods folder. Turn each one on or off, add or remove it here; it applies the next time the game starts.', 'Los mods son archivos .dll que sixmoon carga al abrir el juego, desde la carpeta de mods. Aquí activas, desactivas, añades o quitas cada uno; vale la próxima vez que se abra el juego.')
@@ -506,8 +540,13 @@ function Get-Backups {
     return @(Get-ChildItem -LiteralPath $root -Directory | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'saves') } | Sort-Object LastWriteTime -Descending)
 }
 
-function Invoke-Play {
+function Invoke-Play([switch]$Anyway) {
     if ($script:Running) { return }
+    # What would make it run better, first: a list to sort out or play past.
+    if (-not $Anyway) {
+        $checks = @(Get-PlayChecks)
+        if ($checks.Count -gt 0) { $script:Checks = $checks; Show-Page 'checks'; return }
+    }
     if ((Get-Setting 'SIXMOON_LAUNCHER_BACKUP') -eq '1') {
         Backup-Save 'auto' | Out-Null
         $autos = @(Get-Backups | Where-Object { $_.Name -like 'auto-*' })
@@ -834,6 +873,59 @@ function Get-BoundKey([string]$Name, [string]$Default) {
     return $Default
 }
 
+# The keys bound to `$Name`, in their order (main first).
+function Get-BoundKeys([string]$Name) {
+    foreach ($line in (Get-Bindings)) {
+        $body = ($line -split '#')[0]
+        $i = $body.IndexOf('=')
+        if ($i -gt 0 -and $body.Substring(0, $i).Trim() -eq $Name) {
+            return @($body.Substring($i + 1).Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        }
+    }
+    return @()
+}
+
+# `$Key` in slot `$Slot` (0 main, 1 second) of `$Name`, the others kept; an empty `$Key` takes
+# the slot out. The rest of the file stays as it is.
+function Set-BoundKeyAt([string]$Name, [string]$Key, [int]$Slot, [string]$Default) {
+    $keys = New-Object System.Collections.Generic.List[string]
+    $now = @(Get-BoundKeys $Name)
+    if (-not $now) { $now = @($Default.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+    foreach ($k in $now) { $keys.Add($k) }
+    while ($keys.Count -le $Slot) { $keys.Add('') }
+    $keys[$Slot] = $Key
+    $kept = @($keys | Where-Object { $_ } | Select-Object -Unique)
+    if (-not $kept) { return }
+    $lines = New-Object System.Collections.Generic.List[string]
+    $found = $false
+    foreach ($line in (Get-Bindings)) {
+        $body = ($line -split '#')[0]
+        $i = $body.IndexOf('=')
+        if (-not $found -and $i -gt 0 -and $body.Substring(0, $i).Trim() -eq $Name) {
+            $lines.Add(("{0} = {1}" -f $Name, ($kept -join ', '))); $found = $true
+        } else { $lines.Add($line) }
+    }
+    if (-not $found) { $lines.Add(("{0} = {1}" -f $Name, ($kept -join ', '))) }
+    [IO.File]::WriteAllLines($Data.bindings, $lines, [Text.UTF8Encoding]::new($false))
+}
+
+# Every key and the actions it is bound to (for the keys used twice).
+function Get-KeyUses {
+    $uses = @{}
+    foreach ($line in (Get-Bindings)) {
+        $body = ($line -split '#')[0]
+        $i = $body.IndexOf('=')
+        if ($i -le 0) { continue }
+        $name = $body.Substring(0, $i).Trim()
+        if ($name -eq 'Sensitivity') { continue }
+        foreach ($k in ($body.Substring($i + 1).Split(',') | ForEach-Object { $_.Trim().ToUpperInvariant() } | Where-Object { $_ })) {
+            if (-not $uses.ContainsKey($k)) { $uses[$k] = New-Object System.Collections.Generic.List[string] }
+            $uses[$k].Add($name)
+        }
+    }
+    return $uses
+}
+
 function Set-BoundKey([string]$Name, [string]$Key) {
     $lines = New-Object System.Collections.Generic.List[string]
     $found = $false
@@ -872,7 +964,16 @@ $Win.Add_PreviewKeyDown({
     $script:Capture = $null
     $e.Handled = $true
     if ($vk -eq 27 -and $cap.Name -ne 'Menu') { Show-Page 'controls'; return }
-    Set-BoundKey $cap.Name (Get-KeyName $vk)
+    Set-BoundKeyAt $cap.Name (Get-KeyName $vk) $cap.Slot $cap.Default
+    Show-Page 'controls'
+})
+$Win.Add_PreviewMouseWheel({
+    param($s, $e)
+    if (-not $script:Capture) { return }
+    $cap = $script:Capture
+    $script:Capture = $null
+    $e.Handled = $true
+    Set-BoundKeyAt $cap.Name $(if ($e.Delta -gt 0) { 'WheelUp' } else { 'WheelDown' }) $cap.Slot $cap.Default
     Show-Page 'controls'
 })
 $Win.Add_PreviewMouseDown({
@@ -883,7 +984,7 @@ $Win.Add_PreviewMouseDown({
     $cap = $script:Capture
     $script:Capture = $null
     $e.Handled = $true
-    Set-BoundKey $cap.Name $name
+    Set-BoundKeyAt $cap.Name $name $cap.Slot $cap.Default
     Show-Page 'controls'
 })
 
@@ -915,7 +1016,9 @@ function Show-Controls {
         $Page.Children.Add($c) | Out-Null
     }
     $Page.Children.Add((New-Sub (Tx 'KeysTitle'))) | Out-Null
-    $Page.Children.Add((New-Dim (Tx 'KeysHelp'))) | Out-Null
+    $Page.Children.Add((New-Dim (Tx 'KeysHelp2'))) | Out-Null
+    $Page.Children.Add((New-Dim ((Tx 'KeysWhere') -f [string]$Data.bindings))) | Out-Null
+    $uses = Get-KeyUses
     $r = New-Row; $r.Margin = '0,8,0,8'
     $r.Children.Add((New-Button (Tx 'KeysReset') {
         [IO.File]::WriteAllText($Data.bindings, [string]$Data.default_bindings, [Text.UTF8Encoding]::new($false)); Show-Page 'controls'
@@ -932,12 +1035,35 @@ function Show-Controls {
             $what = New-Text ([string]$row.what[$Lang]) 14; $what.VerticalAlignment = 'Center'; $what.Margin = '0,0,16,0'
             $g.Children.Add($what) | Out-Null
             if ($row.action) {
-                $bound = Get-BoundKey ([string]$row.action) ([string]$row.default)
-                $kb = New-Button $bound {
-                    $script:Capture = @{ Name = [string]$this.Tag; Armed = 0 }
-                    $this.Content = Tx 'PressKey'
+                $action = [string]$row.action
+                $keys = @(Get-BoundKeys $action)
+                if (-not $keys) { $keys = @(([string]$row.default).Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+                $kb = New-Object Windows.Controls.StackPanel; $kb.Orientation = 'Horizontal'; $kb.VerticalAlignment = 'Center'
+                $clash = New-Object System.Collections.Generic.List[string]
+                foreach ($slot in 0, 1) {
+                    $key = if ($slot -lt $keys.Count) { [string]$keys[$slot] } else { '' }
+                    $b = New-Button $(if ($key) { $key } else { Tx 'KeyNone' }) {
+                        $script:Capture = @{ Name = [string]$this.Tag[0]; Slot = [int]$this.Tag[1]; Default = [string]$this.Tag[2]; Armed = 0 }
+                        $this.Content = Tx 'PressKey'
+                    }
+                    $b.Tag = @($action, $slot, [string]$row.default); $b.MinWidth = 130; $b.Margin = '6,0,0,0'
+                    $b.ToolTip = if ($slot -eq 0) { Tx 'KeyMain' } else { Tx 'KeyAlt' }
+                    if ($key -and $uses.ContainsKey($key.ToUpperInvariant())) {
+                        $others = @($uses[$key.ToUpperInvariant()] | Where-Object { $_ -ne $action } | Select-Object -Unique)
+                        if ($others) { $b.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#FCD34D'); foreach ($o in $others) { $clash.Add("$key → $o") } }
+                    }
+                    $kb.Children.Add($b) | Out-Null
                 }
-                $kb.Tag = [string]$row.action; $kb.MinWidth = 170; $kb.Margin = '0'
+                # (Its place kept when there is no second key: the key columns line up.)
+                $x = New-Button '×' { Set-BoundKeyAt ([string]$this.Tag[0]) '' 1 ([string]$this.Tag[1]); Show-Page 'controls' }
+                $x.Tag = @($action, [string]$row.default); $x.ToolTip = Tx 'KeyClear'; $x.Margin = '6,0,0,0'
+                if ($keys.Count -lt 2) { $x.Visibility = 'Hidden' }
+                $kb.Children.Add($x) | Out-Null
+                if ($clash.Count -gt 0) {
+                    $what.Inlines.Add((New-Object Windows.Documents.LineBreak))
+                    $run = New-Object Windows.Documents.Run ((Tx 'KeyClash') -f ($clash -join ', ')); $run.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#FCD34D'); $run.FontSize = 12
+                    $what.Inlines.Add($run)
+                }
             } else {
                 $kb = New-Text ([string]$row.key) 14 'SemiBold' '#A79CC9'; $kb.VerticalAlignment = 'Center'
             }
@@ -1294,6 +1420,59 @@ function Show-News {
     $Page.Children.Add($r) | Out-Null
 }
 
+# ---------------------------------------------------------------- before playing -----------------
+# What would make the game run better on this PC and is not done yet, each with where to do it.
+# Asked at every Play; nothing found, the game starts at once.
+
+function Get-PlayChecks {
+    $checks = New-Object System.Collections.Generic.List[object]
+    $add = { param($Important, $Text, $Where, $Page) $checks.Add([pscustomobject]@{ Important = $Important; Text = $Text; Where = $Where; Page = $Page }) }
+    if ($script:Update) { & $add $true ((Tx 'CkUpdate') -f $script:Update) (Tx 'CkUpdateWhere') 'home' }
+    if ($Data.build -and [string]$Data.build -eq 'unknown') { & $add $true (Tx 'CkCopy') (Tx 'CkCopyWhere') 'home' }
+    if (-not $Data.preloaded) { & $add $true (Tx 'CkPreload') (Tx 'CkPreloadWhere') 'home' }
+    $names = @{ dlss = 'DlDlss'; fsr = 'DlFsr'; d3d12 = 'DlD3d'; mfg = 'DlMfg' }
+    $missing = @($Data.downloads | Where-Object { $_.wanted -and -not $_.have } | ForEach-Object { if ($names[[string]$_.id]) { Tx $names[[string]$_.id] } else { [string]$_.id } })
+    if ($missing) { & $add $true ((Tx 'CkDownload') -f ($missing -join ', ')) (Tx 'CkDownloadWhere') 'require' }
+    $ramGb = [math]::Round([double]$Data.menu.pc.ram_mb / 1024)
+    if ($ramGb -gt 0 -and $ramGb -lt 30 -and (Get-Setting 'SIXMOON_LEAN') -ne '1') { & $add $true ((Tx 'CkRam') -f $ramGb) (Tx 'CkRamWhere') 'settings' }
+    if (-not (Get-Setting 'SIXMOON_PRESET') -and -not $Data.recommended_offered) { & $add $false (Tx 'CkMode') (Tx 'CkModeWhere') 'settings' }
+    if ((Get-Setting 'SIXMOON_BVH_BUILDER') -eq '1') { & $add $false (Tx 'CkRt') (Tx 'CkRtWhere') 'settings' }
+    if ((Get-Setting 'SIXMOON_MNK') -ne '1') { & $add $false (Tx 'CkKeys') (Tx 'CkKeysWhere') 'controls' }
+    $mods = @(Get-Mods | Where-Object { $_.Name -notmatch '\.off$' })
+    if ($mods) { & $add $false ((Tx 'CkMods') -f $mods.Count, (($mods | ForEach-Object { $_.Name -replace '\.dll$', '' }) -join ', ')) (Tx 'CkModsWhere') 'mods' }
+    return $checks
+}
+
+function Show-Checks {
+    $Page.Children.Add((New-Title (Tx 'ChecksTitle'))) | Out-Null
+    $d = New-Dim (Tx 'ChecksText'); $d.Margin = '0,0,0,14'
+    $Page.Children.Add($d) | Out-Null
+    foreach ($ck in @($script:Checks | Sort-Object { -not $_.Important })) {
+        $c = New-Card $(if ($ck.Important) { '#F472B6' } else { '' })
+        $g = New-Object Windows.Controls.Grid
+        $x = New-Object Windows.Controls.ColumnDefinition; $x.Width = '*'
+        $y = New-Object Windows.Controls.ColumnDefinition; $y.Width = 'Auto'
+        $g.ColumnDefinitions.Add($x); $g.ColumnDefinitions.Add($y)
+        $left = New-Object Windows.Controls.StackPanel
+        $tag = if ($ck.Important) { Tx 'ChecksImportant' } else { Tx 'ChecksTip' }
+        $left.Children.Add((New-Text $tag 12 'SemiBold' $(if ($ck.Important) { '#F9A8D4' } else { '#A79CC9' }))) | Out-Null
+        $t = New-Text $ck.Text 14; $t.Margin = '0,2,16,0'
+        $left.Children.Add($t) | Out-Null
+        $where = New-Text ((Tx 'ChecksWhere') -f $ck.Where) 13 'SemiBold' '#FCD34D'; $where.Margin = '0,4,16,0'
+        $left.Children.Add($where) | Out-Null
+        [Windows.Controls.Grid]::SetColumn($left, 0); $g.Children.Add($left) | Out-Null
+        $go = New-Button (Tx 'ChecksGo') { $script:Checks = $null; Show-Page ([string]$this.Tag[0]); Show-Toast ((Tx 'ChecksWhere') -f [string]$this.Tag[1]) }
+        $go.Tag = @($ck.Page, $ck.Where); $go.VerticalAlignment = 'Center'
+        [Windows.Controls.Grid]::SetColumn($go, 1); $g.Children.Add($go) | Out-Null
+        $c.Child.Children.Add($g) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+    $r = New-Row; $r.Margin = '0,16,0,0'
+    $r.Children.Add((New-Button (Tx 'ChecksPlay') { $script:Checks = $null; Show-Page 'home'; Invoke-Play -Anyway } 'Primary')) | Out-Null
+    $r.Children.Add((New-Button (Tx 'ChecksCancel') { $script:Checks = $null; Show-Page 'home' })) | Out-Null
+    $Page.Children.Add($r) | Out-Null
+}
+
 # ---------------------------------------------------------------- navigation ---------------------
 
 $script:Current = 'home'
@@ -1318,6 +1497,7 @@ function Show-Page([string]$Name) {
         switch ($Name) {
             'home' { Show-Home } 'settings' { Show-Settings } 'controls' { Show-Controls } 'saves' { Show-Saves }
             'require' { Show-Require } 'tools' { Show-Tools } 'mods' { Show-Mods } 'news' { Show-News } 'about' { Show-About }
+            'checks' { Show-Checks }
         }
     } catch {
         $Page.Children.Add((New-Text ("{0}`n{1}" -f $_.Exception.Message, $_.ScriptStackTrace) 13 'Normal' '#FCA5A5')) | Out-Null
