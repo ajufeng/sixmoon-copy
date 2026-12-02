@@ -35,6 +35,14 @@ const PICTURES: [(&str, &[u8]); 3] = [
     ("logo.png", include_bytes!("../../../assets/launcher/logo.png")),
     ("backdrop.jpg", include_bytes!("../../../assets/launcher/backdrop.jpg")),
 ];
+/// Where the launcher's "Send the log" sends a log the player agreed to send (a Discord
+/// webhook of the project's own channel), set when a release is built
+/// (`SIXMOON_LOG_HOOK`) and never kept in the repository. Empty: the launcher saves the
+/// cleaned log on the desktop for the player to send.
+const LOG_HOOK: &str = match option_env!("SIXMOON_LOG_HOOK") {
+    Some(hook) => hook,
+    None => "",
+};
 /// The project's page.
 pub(crate) const REPO: &str = "https://github.com/srmooon/sixmoon";
 /// Where `sixmoon install` puts the program.
@@ -189,6 +197,7 @@ pub(crate) fn data() -> String {
         ("bindings", json_path(home.as_ref().map(|h| h.join("bindings.ini")).as_deref())),
         ("data", json_path(home.as_ref().map(|h| h.join("data").join("7952987A")).as_deref())),
         ("logs", json_path(home.as_ref().map(|h| h.join("logs")).as_deref())),
+        ("log_hook", json(LOG_HOOK)),
         ("mods", json_path(home.as_ref().map(|h| h.join("mods")).as_deref())),
         ("notes_pt", json(NOTES_PT)),
         ("notes_en", json(NOTES_EN)),

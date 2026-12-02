@@ -1,9 +1,25 @@
-sixmoon 1.1.6 (do srmoon)
+sixmoon 1.1.7 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.1.7
+- ENVIAR LOG: quando o jogo fecha com um erro, o launcher abre a página
+  "Enviar log para o srmoon" (também em Ferramentas e em Sobre). Ela diz o
+  que provavelmente aconteceu, quando o log deixa claro (a placa de vídeo
+  parou de responder, o Windows ficou sem memória, a RAM encheu, outros
+  programas ocupando a memória da placa) e o que fazer. Com um clique, o log
+  da última vez que o jogo rodou vai para o canal do projeto, sem o seu nome
+  de usuário do Windows e sem o nome do PC, com o que você quiser escrever.
+  Nada sai do PC sem o clique em Enviar; sem internet, o log é salvo na área
+  de trabalho.
+- AVISOS NO JOGO: quando o problema é claro, um cartão amarelo no topo da
+  tela diz o que é e o que fazer, por 15 segundos: o Windows sem memória
+  livre, a RAM cheia (o Windows usando o disco no lugar) ou outros programas
+  usando muita memória da placa de vídeo (OBS, navegador, Discord com vídeo).
+  O mesmo aviso volta no máximo a cada 10 minutos.
 
 O QUE HÁ DE NOVO NA 1.1.6
 - PCS COM POUCA MEMÓRIA: a trava de memória não segura mais o jogo para

@@ -15576,6 +15576,19 @@ impl Host {
         if PRESSED.load(Ordering::Relaxed) { PRESSED_MS } else { every }
     }
 
+    /// The card's own memory and Windows' budget of it for this game, in bytes (for
+    /// `crate::alert`).
+    pub(crate) fn card_memory(&self) -> Option<(u64, u64)> {
+        let adapter = self.adapter.as_ref()?;
+        let mut own = DXGI_QUERY_VIDEO_MEMORY_INFO::default();
+        // SAFETY: plain queries that fill our structures.
+        let desc = unsafe {
+            adapter.QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &mut own).ok()?;
+            adapter.GetDesc2().ok()?
+        };
+        Some((desc.DedicatedVideoMemory as u64, own.Budget))
+    }
+
     pub(crate) fn video_memory(&self) -> Option<[u64; 4]> {
         let adapter = self.adapter.as_ref()?;
         let mut own = DXGI_QUERY_VIDEO_MEMORY_INFO::default();

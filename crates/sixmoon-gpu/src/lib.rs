@@ -18,6 +18,8 @@
 #[cfg(windows)]
 mod ahead;
 #[cfg(windows)]
+mod alert;
+#[cfg(windows)]
 mod alias_rt;
 #[cfg(windows)]
 mod barstat;

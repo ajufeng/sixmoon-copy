@@ -1223,6 +1223,9 @@ pub(super) struct Menu {
     notice: Vec<String>,
     notice_since: Option<std::time::Instant>,
     notice_painted: bool,
+    /// The alert shown now (`crate::alert`) and since when, and whether the canvas holds it.
+    alert: Option<(crate::alert::Kind, std::time::Instant)>,
+    alert_painted: bool,
     /// The question "restart now?" is shown (after a save that needs one).
     asking: bool,
     /// The question at the start "preload the shaders?" is shown, or was asked already.
@@ -1254,7 +1257,7 @@ impl Menu {
         let values: Vec<String> = ITEMS.iter().map(|i| get(i.var)).collect();
         note_mnk(&values);
         let notice = start_notice();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), rt_asked: false }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, alert: None, alert_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), rt_asked: false }
     }
 
     fn open() -> bool {
@@ -2219,7 +2222,20 @@ impl Menu {
         // The start's notice, for its first seconds on the picture (not over the menu).
         let since = *self.notice_since.get_or_insert_with(std::time::Instant::now);
         let notice_on = !self.notice.is_empty() && !open && since.elapsed() < NOTICE_FOR;
-        if !open && line.is_none() && cursor.is_none() && !notice_on {
+        // A clear problem (`crate::alert`), after the start's notice and never over the menu.
+        crate::alert::poll(|| host.card_memory());
+        if self.alert.is_some_and(|(_, at)| at.elapsed() >= crate::alert::SHOWN_FOR) {
+            self.alert = None;
+        }
+        if self.alert.is_none() && !open && !notice_on && let Some(kind) = crate::alert::take() {
+            self.alert = Some((kind, std::time::Instant::now()));
+        }
+        let alert_on = self.alert.filter(|_| !open);
+        if !open && line.is_none() && cursor.is_none() && !notice_on && alert_on.is_none() {
+            if self.alert_painted {
+                self.alert_painted = false;
+                self.changed = true;
+            }
             if self.notice_painted {
                 // (Gone: the next paint is the menu's or the line's, which clears it.)
                 self.notice_painted = false;
@@ -2260,6 +2276,10 @@ impl Menu {
             self.notice_painted = notice_on;
             self.changed = true;
         }
+        if self.alert_painted != alert_on.is_some() {
+            self.alert_painted = alert_on.is_some();
+            self.changed = true;
+        }
         if self.changed {
             self.changed = false;
             let Some(mut canvas) = self.canvas.take() else { return };
@@ -2279,6 +2299,8 @@ impl Menu {
                 }
                 if notice_on {
                     paint_notice(&mut canvas, &self.notice);
+                } else if let Some((kind, _)) = alert_on {
+                    paint_alert(&mut canvas, kind, lang());
                 }
             }
             if let Some(overlay) = &mut self.overlay {
@@ -2289,6 +2311,81 @@ impl Menu {
         if let Some(overlay) = &self.overlay {
             overlay.draw(host, list, back);
         }
+    }
+}
+
+/// What an alert (`crate::alert`) says: its heading and its lines.
+fn alert_text(kind: crate::alert::Kind, lang: Lang) -> (&'static str, Vec<String>) {
+    use crate::alert::Kind;
+    match kind {
+        Kind::Commit => (
+            L3("Pouca memória no Windows", "Windows is short of memory", "Poca memoria en Windows").get(lang),
+            vec![
+                L3(
+                    "O Windows está quase sem memória livre, por isso o jogo fica lento ou parado.",
+                    "Windows has almost no free memory left, so the game runs slow or stops.",
+                    "Windows casi no tiene memoria libre, por eso el juego va lento o se detiene.",
+                ).get(lang).to_owned(),
+                L3(
+                    "Feche programas pesados (navegador com muitas abas, outros jogos). Se continuar, aumente a memória virtual do Windows.",
+                    "Close heavy programs (a browser with many tabs, other games). If it goes on, make Windows' virtual memory bigger.",
+                    "Cierra programas pesados (navegador con muchas pestañas, otros juegos). Si sigue, aumenta la memoria virtual de Windows.",
+                ).get(lang).to_owned(),
+            ],
+        ),
+        Kind::Ram => (
+            L3("A memória RAM está cheia", "The RAM is full", "La memoria RAM está llena").get(lang),
+            vec![
+                L3(
+                    "O Windows está usando o disco no lugar da RAM, e é isso que trava o jogo.",
+                    "Windows is using the disk in place of RAM, and that is what makes the game stutter.",
+                    "Windows está usando el disco en lugar de la RAM, y eso es lo que traba el juego.",
+                ).get(lang).to_owned(),
+                L3(
+                    "Feche programas pesados, ou no launcher ligue \"Economizar memória\" no Alto (com o Resizable BAR ligado).",
+                    "Close heavy programs, or in the launcher set \"Save memory\" to High (with Resizable BAR on).",
+                    "Cierra programas pesados, o en el launcher pon \"Ahorrar memoria\" en Alto (con Resizable BAR activado).",
+                ).get(lang).to_owned(),
+            ],
+        ),
+        Kind::Card => (
+            L3("Memória da placa de vídeo ocupada", "The graphics card's memory is taken", "Memoria de la tarjeta gráfica ocupada").get(lang),
+            vec![
+                L3(
+                    "Outros programas estão usando uns {gb} GB da memória da placa de vídeo, e o jogo fica com menos.",
+                    "Other programs are using about {gb} GB of the graphics card's memory, and the game gets less.",
+                    "Otros programas están usando unos {gb} GB de la memoria de la tarjeta gráfica, y el juego tiene menos.",
+                ).get(lang).replace("{gb}", &format!("{:.1}", crate::alert::card_taken_gb())),
+                L3(
+                    "Feche o que não precisa (OBS, navegador, Discord com vídeo, outros jogos) para o FPS ficar estável.",
+                    "Close what you don't need (OBS, a browser, Discord with video, other games) for a steady frame rate.",
+                    "Cierra lo que no necesites (OBS, navegador, Discord con video, otros juegos) para que el FPS sea estable.",
+                ).get(lang).to_owned(),
+            ],
+        ),
+    }
+}
+
+/// An alert as a card at the top of the picture, as the start's notice, with a yellow edge.
+fn paint_alert(canvas: &mut Canvas, kind: crate::alert::Kind, lang: Lang) {
+    const AMBER: Rgba = Rgba(252, 211, 77, 255);
+    let (heading, lines) = alert_text(kind, lang);
+    let (w, h) = (canvas.w as i32, canvas.h as i32);
+    let s = |v: f32| (v * h as f32 / 1080.0).round() as i32;
+    let body = Style { face: Face::Body, size: s(22.0) as u32, colour: WHITE, align: Align::Left, upper: false };
+    let head = Style { face: Face::Heading, size: s(20.0) as u32, colour: AMBER, align: Align::Left, upper: true };
+    let box_w = s(860.0).min(w - s(40.0));
+    let wrapped: Vec<String> = lines.iter().flat_map(|l| Canvas::wrap(l, box_w - s(56.0), body)).collect();
+    let line_h = s(30.0);
+    let box_h = s(70.0) + line_h * wrapped.len() as i32 + s(14.0);
+    let (x, y) = ((w - box_w) / 2, s(36.0));
+    canvas.rect(x, y, box_w, box_h, PANEL_DARK);
+    canvas.rect(x, y, box_w, s(5.0), AMBER);
+    canvas.text(&format!("SIXMOON: {heading}"), x + s(28.0), y + s(22.0), head);
+    let mut yy = y + s(58.0);
+    for line in &wrapped {
+        canvas.text(line, x + s(28.0), yy, body);
+        yy += line_h;
     }
 }
 
@@ -2411,7 +2508,7 @@ mod tests {
 
     fn menu() -> Menu {
         let values: Vec<String> = ITEMS.iter().map(|_| String::new()).collect();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), rt_asked: false }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, alert: None, alert_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), rt_asked: false }
     }
 
     #[test]

@@ -25,7 +25,10 @@
 //!   `h` leaves `saturate((200 - h) / 60)` of the light (nearer occluders are the cascades');
 //! - the texel is `history << 8 | round(sqrt(visibility) * 255)`.
 //!
-//! - the rays take only instances whose mask has bit 5 or 7 (0xa0);
+//! - the rays take only instances whose mask has bit 5 or 7 (0xa0); bit 5 (0x20) is the far
+//!   trees' cards, single quads the title tests against their leaves' picture (not read here
+//!   yet: a card leaves half the shade, `LEAVES`; traced as solid boards they darkened every
+//!   street and roof of the distance, 43 % of the rays shaded against 1 % without them);
 //!
 //! shortcut: of the 2x2 pixels a texel covers the title picks one by a checkerboard that moves
 //! every frame, and traces a second where its threads disagree; here the first one alone. Every
@@ -81,6 +84,15 @@ pub(crate) struct Inputs {
 }
 
 const SOURCE: &str = r#"
+#ifndef MASK
+#define MASK 0xa0
+#endif
+// The instances of mask bit 5 (0x20) are the far trees' cards: single quads the title
+// alpha-tests against their leaves' picture. Not read here yet, a card met leaves LEAVES of
+// the shade a solid occluder does.
+#ifndef LEAVES
+#define LEAVES 0.5
+#endif
 #define RS "DescriptorTable(SRV(t0)), DescriptorTable(SRV(t1)), DescriptorTable(UAV(u0)), SRV(t2), SRV(t3), SRV(t4), SRV(t5), SRV(t6), UAV(u1), SRV(t7), UAV(u2)"
 Texture2D<float> depthTex : register(t0);
 Texture2D<float4> normalTex : register(t1);
@@ -211,12 +223,45 @@ void main(uint3 g : SV_GroupID, uint3 l : SV_GroupThreadID) {
     RayQuery<RAY_FLAG_FORCE_OPAQUE> q;
     // The title's rays take instances whose mask has bit 5 or 7 (its native code tests the
     // instance word's top byte against 0xa0).
-    q.TraceRayInline(scene, 0, 0xa0, ray);
+    q.TraceRayInline(scene, 0, MASK & ~0x20u, ray);
     q.Proceed();
     float seen = 1;
+#ifndef SHOW
+    if ((MASK & 0x20) && q.CommittedStatus() != COMMITTED_TRIANGLE_HIT) {
+        RayQuery<RAY_FLAG_FORCE_OPAQUE> leaves;
+        leaves.TraceRayInline(scene, 0, 0x20, ray);
+        leaves.Proceed();
+        bool met = leaves.CommittedStatus() == COMMITTED_TRIANGLE_HIT;
+        count(25, met);
+        if (met) {
+            float lh = length(ray.Origin + leaves.CommittedRayT() * light);
+            seen = 1 - LEAVES * (1 - saturate((200 - lh) / 60));
+        }
+    }
+#endif
     count(3, q.CommittedStatus() == COMMITTED_TRIANGLE_HIT);
     if (q.CommittedStatus() == COMMITTED_TRIANGLE_HIT) {
         float h = length(ray.Origin + q.CommittedRayT() * light);
+        // For the log: how far before the point the ray met something (8 bands), whether that
+        // shades (past 140 m from the camera), which instance, and the first samples whole.
+        float before = 4096 - q.CommittedRayT();
+        uint band = before < 5 ? 0 : before < 15 ? 1 : before < 50 ? 2 : before < 150 ? 3 : before < 500 ? 4 : before < 1500 ? 5 : before < 3500 ? 6 : 7;
+        counts.InterlockedAdd((16 + band) * 4, 1);
+        count(24, h > 140);
+        if (h > 140) {
+            counts.InterlockedAdd((64 + (q.CommittedInstanceIndex() & 8191)) * 4, 1);
+            uint slot;
+            counts.InterlockedAdd(60 * 4, 1, slot);
+            if (slot < 32 && (slot & 1) == 0) {
+                uint at = (64 + 8192 + (slot >> 1) * 13) * 4;
+                float3 o = q.CommittedObjectRayOrigin();
+                float3 od = q.CommittedObjectRayDirection();
+                counts.Store4(at, uint4(q.CommittedInstanceIndex(), q.CommittedInstanceID(), q.CommittedGeometryIndex(), q.CommittedPrimitiveIndex()));
+                counts.Store4(at + 16, uint4(asuint(before), asuint(o.x), asuint(o.y), asuint(o.z)));
+                counts.Store4(at + 32, uint4(asuint(od.x), asuint(od.y), asuint(od.z), asuint(k)));
+                counts.Store(at + 48, asuint(dot(n, light)));
+            }
+        }
 #ifdef SHOW
         seen = 0;
 #else
@@ -251,6 +296,19 @@ fn make(device: &ID3D12Device) -> Option<Pass> {
 {SOURCE}")
     } else {
         SOURCE.to_owned()
+    };
+    // `SIXMOON_DXR_SHADOW_MASK`: the instance mask the shadow rays take in place of the title's
+    // 0xa0 (to see which kinds of instance shade what).
+    let source = match std::env::var("SIXMOON_DXR_SHADOW_MASK").ok().and_then(|v| u32::from_str_radix(v.trim().trim_start_matches("0x"), 16).ok()) {
+        Some(mask) => format!("#define MASK {mask:#x}
+{source}"),
+        None => source,
+    };
+    // `SIXMOON_DXR_SHADOW_LEAVES`: the share of the shade a tree card leaves (0 to 1; 0.5).
+    let source = match std::env::var("SIXMOON_DXR_SHADOW_LEAVES").ok().and_then(|v| v.trim().parse::<f32>().ok()).filter(|v| (0.0..=1.0).contains(v)) {
+        Some(leaves) => format!("#define LEAVES {leaves:?}
+{source}"),
+        None => source,
     };
     let code = crate::hlsl::dxc_compile_for("dxr far shadows", &source, "main", "cs_6_5")
         .inspect_err(|e| tracing::warn!(error = %e, "dxr shadows: the pass did not compile (DXC with shader model 6.5)"))
@@ -421,7 +479,17 @@ fn report(list: &crate::host::HostList, p: &Pass) {
                 }
                 tracing::info!(texels = d[0], sky = d[1], traced = d[2], hit = d[3], at_depth = d[4], nearer_within_1m = d[5], nearer = d[6], farther = d[7], "dxr shadows: rays from the camera against the depth (about the last 10 s)");
             } else {
-                tracing::info!(texels = d[0], sky = d[1], traced = d[2], hit = d[3], "dxr shadows: what the pass did (about the last 10 s)");
+                let all = std::slice::from_raw_parts(at as *const u32, 32);
+                static BANDS_BEFORE: std::sync::Mutex<[u32; 10]> = std::sync::Mutex::new([0; 10]);
+                let mut bb = BANDS_BEFORE.lock().unwrap_or_else(|e| e.into_inner());
+                let bands: [u32; 10] = std::array::from_fn(|i| all[16 + i].wrapping_sub(bb[i]));
+                bb.copy_from_slice(&all[16..26]);
+                tracing::info!(
+                    texels = d[0], sky = d[1], traced = d[2], hit = d[3], shading = bands[8], leaves = bands[9],
+                    before_point_m = ?["<5", "5-15", "15-50", "50-150", "150-500", "500-1500", "1500-3500", ">3500"].iter().zip(bands.iter()).map(|(l, n)| format!("{l}:{n}")).collect::<Vec<_>>(),
+                    "dxr shadows: what the pass did (about the last 10 s)"
+                );
+                diagnose(at as *const u32);
             }
         }
         let l = &list.list;
@@ -429,6 +497,38 @@ fn report(list: &crate::host::HostList, p: &Pass) {
         l.ResourceBarrier(&[to(D3D12_RESOURCE_STATE_UNORDERED_ACCESS, D3D12_RESOURCE_STATE_COPY_SOURCE)]);
         l.CopyBufferRegion(&p.back, 0, &p.counts, 0, 256 + 8192 * 4 + 32 * 52);
         l.ResourceBarrier(&[to(D3D12_RESOURCE_STATE_COPY_SOURCE, D3D12_RESOURCE_STATE_UNORDERED_ACCESS)]);
+    }
+}
+
+/// The instances that shade the most (since the start) and, once, sixteen shading rays whole:
+/// what they met, how far before the point, the point's distance from the camera and the sun's
+/// slope on it.
+///
+/// # Safety
+/// `at` is the mapped read back of the counts.
+unsafe fn diagnose(at: *const u32) {
+    // SAFETY: the caller's mapped words, the whole read back.
+    let (hist, words, taken) = unsafe { (std::slice::from_raw_parts(at.add(64), 8192), std::slice::from_raw_parts(at.add(64 + 8192), 16 * 13), *at.add(60)) };
+    let mut top: Vec<(u32, usize)> = hist.iter().copied().enumerate().filter(|p| p.1 > 0).map(|(i, n)| (n, i)).collect();
+    top.sort_unstable_by(|a, b| b.cmp(a));
+    let all: u64 = top.iter().map(|t| u64::from(t.0)).sum();
+    for &(n, i) in top.iter().take(8) {
+        let info = super::mirror::top_instance(scene_title(), i);
+        let kind = info.and_then(|(b, ..)| super::mirror::bottom_kind(b));
+        tracing::info!(instance = i, hits = n, of_all = all, bottom = ?info.map(|(b, ..)| format!("{b:#x}")), rows = ?info.map(|i| i.1), id_mask = ?info.map(|i| format!("{:#x}", i.2)), kind = ?kind, "dxr shadows: an instance that shades far texels");
+    }
+    static SAMPLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if taken < 32 || SAMPLED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        return;
+    }
+    for w in words.chunks_exact(13) {
+        let f = |i: usize| f32::from_bits(w[i]);
+        tracing::info!(
+            index = w[0], id = format_args!("{:#x}", w[1]), geometry = w[2], triangle = w[3],
+            before_point_m = f(4), object_origin = ?[f(5), f(6), f(7)], object_dir = ?[f(8), f(9), f(10)],
+            point_from_camera_m = f(11), n_dot_l = f(12),
+            "dxr shadows: a ray that shaded a far texel"
+        );
     }
 }
 

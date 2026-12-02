@@ -17,6 +17,7 @@
 //! there: loaded before `main`, it reads the 614 the static starts with, which
 //! is the version the `D3D12` folder holds.
 fn main() {
+    log_hook();
     match std::env::var("CARGO_CFG_TARGET_ENV").as_deref() {
         Ok("msvc") => {
             icon_and_version();
@@ -70,5 +71,22 @@ fn icon_and_version() {
     match status {
         Ok(s) if s.success() => println!("cargo:rustc-link-arg-bins={}", res.display()),
         other => println!("cargo:warning=rc.exe did not compile sixmoon.rc ({other:?}): no icon"),
+    }
+}
+
+/// Where the launcher's "Send the log" posts (`SIXMOON_LOG_HOOK`, `launcher.rs`): the variable
+/// if set, else the first line of `sixmoon-private\log-hook.txt` beside the repository, a file
+/// never in it. Neither: the launcher saves the log on the desktop instead.
+fn log_hook() {
+    println!("cargo:rerun-if-env-changed=SIXMOON_LOG_HOOK");
+    let Ok(dir) = std::env::var("CARGO_MANIFEST_DIR") else { return };
+    let file = std::path::Path::new(&dir).join("..").join("..").join("..").join("sixmoon-private").join("log-hook.txt");
+    println!("cargo:rerun-if-changed={}", file.display());
+    if std::env::var_os("SIXMOON_LOG_HOOK").is_some() {
+        return;
+    }
+    let hook = std::fs::read_to_string(&file).ok().and_then(|t| t.lines().next().map(|l| l.trim().to_owned())).unwrap_or_default();
+    if hook.starts_with("https://") {
+        println!("cargo:rustc-env=SIXMOON_LOG_HOOK={hook}");
     }
 }

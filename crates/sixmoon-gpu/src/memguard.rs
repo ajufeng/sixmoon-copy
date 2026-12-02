@@ -147,6 +147,9 @@ pub(crate) fn starved() -> bool {
     };
     let go = starved_after(since, now);
     static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if go {
+        crate::alert::raise(crate::alert::Kind::Commit);
+    }
     if go && !SAID.swap(true, Ordering::Relaxed) {
         tracing::warn!(
             waited_ms = now.saturating_sub(since),

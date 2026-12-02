@@ -1,8 +1,24 @@
-sixmoon 1.1.6 (by srmoon)
+sixmoon 1.1.7 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.1.7
+- SEND THE LOG: when the game closes with an error, the launcher opens the
+  "Send the log to srmoon" page (also in Tools and About). It says what most
+  likely happened when the log makes it clear (the graphics card stopped
+  responding, Windows ran out of memory, the RAM filled up, other programs
+  holding the card's memory) and what to do. One click sends the log of the
+  last time the game ran to the project's channel, without your Windows user
+  name or the PC's name, with whatever you write. Nothing leaves the PC
+  without the click on Send; with no internet the log is saved on the
+  desktop.
+- ALERTS IN THE GAME: when the problem is clear, a yellow card at the top of
+  the picture says what it is and what to do, for 15 seconds: Windows out of
+  free memory, the RAM full (Windows using the disk in its place) or other
+  programs using much of the graphics card's memory (OBS, a browser, Discord
+  with video). The same alert comes back at most every 10 minutes.
 
 NEW IN 1.1.6
 - PCS SHORT OF MEMORY: the memory guard no longer holds the game back for

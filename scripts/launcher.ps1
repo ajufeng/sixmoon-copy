@@ -280,6 +280,34 @@ $script:Words = @{
     Version       = @('Versão {0}', 'Version {0}', 'Versión {0}')
     Releases      = @('Versões e novidades', 'Releases and news', 'Versiones y novedades')
     GameClosed    = @('O jogo fechou com um erro (código {0}). Os logs mostram o motivo.', 'The game closed with an error (code {0}). The logs say why.', 'El juego se cerró con un error (código {0}). Los logs dicen por qué.')
+    SendLog       = @('Enviar log para o srmoon', 'Send the log to srmoon', 'Enviar el log a srmoon')
+    RepTitle      = @('Enviar log para o srmoon', 'Send the log to srmoon', 'Enviar el log a srmoon')
+    RepCrash      = @('O jogo fechou com um erro (código {0}).', 'The game closed with an error (code {0}).', 'El juego se cerró con un error (código {0}).')
+    RepIntro      = @('Mandar o log ajuda a achar e corrigir o problema. Você escolhe: nada sai do seu PC sem você clicar em Enviar.', 'Sending the log helps find and fix the problem. Your call: nothing leaves your PC until you click Send.', 'Enviar el log ayuda a encontrar y corregir el problema. Tú decides: nada sale de tu PC hasta que hagas clic en Enviar.')
+    RepWhy        = @('O QUE PROVAVELMENTE ACONTECEU', 'WHAT MOST LIKELY HAPPENED', 'LO QUE PROBABLEMENTE PASÓ')
+    RepUnknown    = @('O log não diz claramente o motivo. Mandando o log, o srmoon consegue ver o que houve.', 'The log does not say clearly why. With the log, srmoon can see what happened.', 'El log no dice claramente el motivo. Con el log, srmoon puede ver qué pasó.')
+    CauseGpu      = @('A placa de vídeo parou de responder (o driver reiniciou ela). Atualize o driver da placa, tire overclock se tiver e, se acontecer de novo, mande o log.', 'The graphics card stopped responding (the driver reset it). Update the card''s driver, remove any overclock and, if it happens again, send the log.', 'La tarjeta gráfica dejó de responder (el driver la reinició). Actualiza el driver de la tarjeta, quita el overclock si tienes y, si vuelve a pasar, envía el log.')
+    CauseCommit   = @('O Windows ficou sem memória livre. Feche programas pesados antes de jogar (navegador com muitas abas, outros jogos) e aumente a memória virtual do Windows.', 'Windows ran out of free memory. Close heavy programs before playing (a browser with many tabs, other games) and make Windows'' virtual memory bigger.', 'Windows se quedó sin memoria libre. Cierra programas pesados antes de jugar (navegador con muchas pestañas, otros juegos) y aumenta la memoria virtual de Windows.')
+    CauseRam      = @('A memória RAM encheu e o Windows passou a usar o disco no lugar. Feche programas pesados, ou em Configurações ligue "Economizar memória" no Alto (com o Resizable BAR ligado).', 'The RAM filled up and Windows used the disk in its place. Close heavy programs, or in Settings set "Save memory" to High (with Resizable BAR on).', 'La RAM se llenó y Windows usó el disco en su lugar. Cierra programas pesados, o en Ajustes pon "Ahorrar memoria" en Alto (con Resizable BAR activado).')
+    CauseCard     = @('Outros programas estavam usando muita memória da placa de vídeo (OBS, navegador, Discord com vídeo). Feche o que não precisa enquanto joga.', 'Other programs were using a lot of the graphics card''s memory (OBS, a browser, Discord with video). Close what you don''t need while you play.', 'Otros programas usaban mucha memoria de la tarjeta gráfica (OBS, navegador, Discord con video). Cierra lo que no necesites mientras juegas.')
+    RepWhat       = @('O QUE VAI JUNTO', 'WHAT IS SENT', 'QUÉ SE ENVÍA')
+    RepWhat1      = @('O log da última vez que o jogo rodou: o que o sixmoon fez, a placa de vídeo, a memória e a versão do Windows.', 'The log of the last time the game ran: what sixmoon did, the graphics card, the memory and the Windows version.', 'El log de la última vez que se ejecutó el juego: qué hizo sixmoon, la tarjeta gráfica, la memoria y la versión de Windows.')
+    RepWhat2      = @('Seu nome de usuário do Windows e o nome do PC são tirados do log antes de sair.', 'Your Windows user name and the PC''s name are taken out of the log before it leaves.', 'Tu nombre de usuario de Windows y el nombre del PC se quitan del log antes de salir.')
+    RepWhat3      = @('Só o que você escrever abaixo vai junto. Seus saves e arquivos não.', 'Only what you write below goes with it. Not your saves or files.', 'Solo lo que escribas abajo va con él. Tus partidas y archivos no.')
+    RepNote       = @('O que aconteceu? (opcional)', 'What happened? (optional)', '¿Qué pasó? (opcional)')
+    RepContact    = @('Seu nome no Discord, para a gente te responder (opcional)', 'Your Discord name, so we can answer you (optional)', 'Tu nombre en Discord, para poder responderte (opcional)')
+    RepSend       = @('Enviar log', 'Send the log', 'Enviar el log')
+    RepSave       = @('Salvar o log na área de trabalho', 'Save the log on the desktop', 'Guardar el log en el escritorio')
+    RepSaveText   = @('Isso salva o log já limpo na sua área de trabalho. Depois mande o arquivo no Discord do sixmoon.', 'This saves the cleaned log on your desktop. Then send the file on the sixmoon Discord.', 'Esto guarda el log ya limpio en tu escritorio. Luego envía el archivo en el Discord de sixmoon.')
+    RepLater      = @('Agora não', 'Not now', 'Ahora no')
+    RepWorking    = @('Preparando e enviando o log...', 'Getting the log ready and sending it...', 'Preparando y enviando el log...')
+    RepSaving     = @('Preparando o log...', 'Getting the log ready...', 'Preparando el log...')
+    RepSent       = @('Enviado! Obrigado. Código do envio: {0} (se for falar com o srmoon, diga esse código).', 'Sent! Thank you. Report code: {0} (say it if you talk to srmoon).', '¡Enviado! Gracias. Código del envío: {0} (dilo si hablas con srmoon).')
+    RepFailed     = @('Não deu para enviar ({0}). O log foi salvo na área de trabalho: mande o arquivo no Discord do sixmoon.', 'It could not be sent ({0}). The log was saved on the desktop: send the file on the sixmoon Discord.', 'No se pudo enviar ({0}). El log se guardó en el escritorio: envía el archivo en el Discord de sixmoon.')
+    RepSaved      = @('Salvo na área de trabalho: {0}. Mande esse arquivo no Discord do sixmoon.', 'Saved on the desktop: {0}. Send that file on the sixmoon Discord.', 'Guardado en el escritorio: {0}. Envía ese archivo en el Discord de sixmoon.')
+    RepNoNet      = @('sem conexão com a internet', 'no internet connection', 'sin conexión a internet')
+    RepNoLog      = @('Ainda não há log: jogue uma vez primeiro.', 'There is no log yet: play once first.', 'Aún no hay log: juega una vez primero.')
+    RepWhen       = @('Log de {0}', 'Log of {0}', 'Log del {0}')
     Yes           = @('Sim', 'Yes', 'Sí')
     No            = @('Não', 'No', 'No')
 }
@@ -511,14 +539,13 @@ $watch.Add_Tick({
         $kind = $script:RunningKind
         $script:Running = $null
         $script:RunningKind = ''
+        $next = $script:Current
         if ($kind -eq 'play') {
             $Win.WindowState = 'Normal'; $Win.Activate() | Out-Null
-            if ($code -ne 0) {
-                if (Ask ((Tx 'GameClosed') -f $code)) { Open-Path $Data.logs }
-            }
+            if ($code -ne 0) { Open-Report $code; $next = 'report' }
         }
         $script:Data = Get-LauncherData
-        Show-Page $script:Current
+        Show-Page $next
     }
 })
 $watch.Start()
@@ -1184,6 +1211,7 @@ function Show-Tools {
         if (Ask (Tx 'ClearAsk')) { Start-Process -FilePath $Exe -ArgumentList 'clear-shaders' -WindowStyle Hidden -Wait; Show-Toast (Tx 'Cleared') }
     })) | Out-Null
     $r.Children.Add((New-Button (Tx 'OpenLogs') { Open-Path $Data.logs })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'SendLog') { Open-Report $null; Show-Page 'report' })) | Out-Null
     $r.Children.Add((New-Button (Tx 'Report') { Open-Url "$($Data.repo)/issues/new" })) | Out-Null
     $c.Child.Children.Add($r) | Out-Null
     $show = New-Object Windows.Controls.CheckBox; $show.Content = Tx 'ShowConsole'; $show.Margin = '0,14,0,0'
@@ -1263,6 +1291,7 @@ function Show-About {
     $r = New-Row
     $r.Children.Add((New-Button (Tx 'GitHub') { Open-Url $Data.repo })) | Out-Null
     $r.Children.Add((New-Button (Tx 'Releases') { Open-Url "$($Data.repo)/releases" })) | Out-Null
+    $r.Children.Add((New-Button (Tx 'SendLog') { Open-Report $null; Show-Page 'report' })) | Out-Null
     $r.Children.Add((New-Button (Tx 'Report') { Open-Url "$($Data.repo)/issues/new" })) | Out-Null
     $c.Child.Children.Add($r) | Out-Null
     $Page.Children.Add($c) | Out-Null
@@ -1479,6 +1508,261 @@ function Show-Checks {
     $Page.Children.Add($r) | Out-Null
 }
 
+# ---------------------------------------------------------------- sending the log ----------------
+# The player's own choice: the newest log, with the Windows user name and the PC's name taken
+# out, zipped and sent to the project's Discord channel (`log_hook`, set when a release is
+# built), or saved on the desktop when there is none or the sending fails. Nothing is sent
+# without the click on Send.
+
+$script:Report = $null
+
+function Get-NewestLog {
+    if (-not $Data.logs -or -not (Test-Path -LiteralPath $Data.logs)) { return $null }
+    return Get-ChildItem -LiteralPath $Data.logs -Filter 'sixmoon-*.log' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+}
+
+# The last `$Bytes` of a log, read while the game may still hold it open.
+function Read-LogTail([string]$Path, [long]$Bytes) {
+    $fs = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+    try {
+        $start = [math]::Max([long]0, $fs.Length - $Bytes)
+        $null = $fs.Seek($start, 'Begin')
+        $sr = New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8)
+        return $sr.ReadToEnd()
+    } finally { $fs.Close() }
+}
+
+# What the log says went wrong, as the words' keys: the card's driver reset (a device removal),
+# and the game's own in-game alerts (`crate::alert`: Windows' memory, the RAM, the card's).
+function Get-LogCauses([string]$Path) {
+    $causes = @()
+    try { $text = Read-LogTail $Path (6MB) } catch { return $causes }
+    if ($text -match '0x887A000[5-7]|0x887A0020|DEVICE_HUNG|device removed|DeviceRemoved') { $causes += 'CauseGpu' }
+    if ($text -match 'in-game alert: commit|short of committed memory') { $causes += 'CauseCommit' }
+    if ($text -match 'in-game alert: ram') { $causes += 'CauseRam' }
+    if ($text -match 'in-game alert: card') { $causes += 'CauseCard' }
+    return $causes
+}
+
+function Open-Report($Code) {
+    $log = Get-NewestLog
+    $causes = if ($log) { @(Get-LogCauses $log.FullName) } else { @() }
+    $script:Report = @{ Code = $Code; Log = $log; Causes = $causes; Note = ''; Contact = ''; State = ''; Message = ''; Id = '' }
+}
+
+# The background work: the log cleaned and zipped (small enough for Discord), then sent or
+# saved. Runs in its own runspace so the window stays alive; returns 'sent|<zip>' or
+# 'saved|<zip>' or 'failed|<zip>|<why>'.
+$ReportWork = {
+    param($LogPath, $Hook, $Message, $Desktop, $Id)
+    $ErrorActionPreference = 'Stop'
+    function Read-Part([string]$Path, [long]$Head, [long]$Tail) {
+        $fs = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+        try {
+            $len = $fs.Length
+            $read = {
+                param([long]$From, [long]$Count)
+                $null = $fs.Seek($From, 'Begin')
+                $buf = New-Object byte[] $Count
+                $got = 0
+                while ($got -lt $Count) { $n = $fs.Read($buf, $got, $Count - $got); if ($n -le 0) { break }; $got += $n }
+                return [Text.Encoding]::UTF8.GetString($buf, 0, $got)
+            }
+            if ($len -le ($Head + $Tail)) { return (& $read 0 $len) }
+            return (& $read 0 $Head) + "`n`n[... " + [math]::Round(($len - $Head - $Tail) / 1MB) + " MB cut here to fit ...]`n`n" + (& $read ($len - $Tail) $Tail)
+        } finally { $fs.Close() }
+    }
+    function Clean([string]$Text) {
+        $userDir = [Environment]::GetFolderPath('UserProfile')
+        foreach ($p in @($userDir, $userDir.Replace('\', '/'), $userDir.Replace('\', '\\'))) {
+            if ($p) { $Text = [regex]::Replace($Text, [regex]::Escape($p), 'C:\Users\<user>', 'IgnoreCase') }
+        }
+        foreach ($name in @($env:USERNAME, $env:COMPUTERNAME) | Where-Object { $_ -and $_.Length -ge 3 }) {
+            $Text = [regex]::Replace($Text, '(?<![A-Za-z0-9])' + [regex]::Escape($name) + '(?![A-Za-z0-9])', '<user>', 'IgnoreCase')
+        }
+        return $Text
+    }
+    $work = Join-Path ([IO.Path]::GetTempPath()) ('sixmoon-report-' + $Id)
+    New-Item -ItemType Directory -Force -Path $work | Out-Null
+    $name = [IO.Path]::GetFileNameWithoutExtension($LogPath)
+    $zip = Join-Path $work ("sixmoon-log-$Id.zip")
+    # Discord takes files of up to 10 MB: less of the middle of a long log until it fits.
+    foreach ($size in @(@(4MB, 28MB), @(2MB, 12MB), @(1MB, 4MB))) {
+        $text = Clean (Read-Part $LogPath $size[0] $size[1])
+        $txt = Join-Path $work "$name.log"
+        [IO.File]::WriteAllText($txt, $text, (New-Object Text.UTF8Encoding $false))
+        if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
+        Compress-Archive -LiteralPath $txt -DestinationPath $zip -CompressionLevel Optimal
+        Remove-Item -LiteralPath $txt -Force
+        if ((Get-Item -LiteralPath $zip).Length -lt 9.5MB) { break }
+    }
+    $saved = Join-Path $Desktop ([IO.Path]::GetFileName($zip))
+    if (-not $Hook) {
+        Copy-Item -LiteralPath $zip -Destination $saved -Force
+        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+        return "saved|$saved"
+    }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        Add-Type -AssemblyName System.Net.Http
+        $client = New-Object Net.Http.HttpClient
+        $client.Timeout = [TimeSpan]::FromSeconds(120)
+        $form = New-Object Net.Http.MultipartFormDataContent
+        $payload = @{ content = $Message; allowed_mentions = @{ parse = @() } } | ConvertTo-Json -Compress
+        $form.Add((New-Object Net.Http.StringContent($payload, [Text.Encoding]::UTF8, 'application/json')), '"payload_json"')
+        $file = New-Object Net.Http.ByteArrayContent(, [IO.File]::ReadAllBytes($zip))
+        $file.Headers.ContentType = [Net.Http.Headers.MediaTypeHeaderValue]::Parse('application/zip')
+        $form.Add($file, 'files[0]', [IO.Path]::GetFileName($zip))
+        $r = $client.PostAsync($Hook, $form).GetAwaiter().GetResult()
+        if (-not $r.IsSuccessStatusCode) { throw ('HTTP ' + [int]$r.StatusCode) }
+        $client.Dispose()
+        return "sent|$zip"
+    } catch {
+        Copy-Item -LiteralPath $zip -Destination $saved -Force
+        $why = if ($_.Exception.Message -like 'HTTP *') { $_.Exception.Message } else { 'net' }
+        return "failed|$saved|$why"
+    } finally {
+        Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Start-Report {
+    $rep = $script:Report
+    if (-not $rep -or -not $rep.Log -or $rep.State -eq 'working') { return }
+    $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+    $rep.Id = -join (1..6 | ForEach-Object { $chars[(Get-Random -Maximum $chars.Length)] })
+    $lines = @("**sixmoon $($Data.version)** · código ``$($rep.Id)``")
+    if ($null -ne $rep.Code) { $lines += ('fechou com erro: código {0} (0x{1:X8})' -f $rep.Code, ([long]$rep.Code -band 0xFFFFFFFFL)) } else { $lines += 'enviado pelo launcher (sem erro ao fechar)' }
+    if ($rep.Causes.Count -gt 0) { $lines += 'o log aponta: ' + ($rep.Causes -join ', ') }
+    $lines += "log: $($rep.Log.Name)"
+    if ($rep.Note.Trim()) { $lines += 'o que aconteceu: ' + $rep.Note.Trim() }
+    if ($rep.Contact.Trim()) { $lines += 'discord: ' + $rep.Contact.Trim() }
+    $message = ($lines -join "`n")
+    if ($message.Length -gt 1900) { $message = $message.Substring(0, 1900) + '…' }
+    $rep.State = 'working'
+    $rep.Message = ''
+    $ps = [PowerShell]::Create()
+    $null = $ps.AddScript($ReportWork).AddArgument($rep.Log.FullName).AddArgument([string]$Data.log_hook).AddArgument($message).AddArgument([Environment]::GetFolderPath('Desktop')).AddArgument($rep.Id)
+    $rep.Job = @{ Ps = $ps; Async = $ps.BeginInvoke() }
+    $t = New-Object Windows.Threading.DispatcherTimer
+    $t.Interval = [TimeSpan]::FromMilliseconds(400)
+    $t.Add_Tick({
+        $rep = $script:Report
+        if (-not $rep -or -not $rep.Job) { $this.Stop(); return }
+        if (-not $rep.Job.Async.IsCompleted) { return }
+        $this.Stop()
+        $out = ''
+        try { $out = [string](@($rep.Job.Ps.EndInvoke($rep.Job.Async)) | Select-Object -Last 1) } catch { $out = "failed||$($_.Exception.Message)" }
+        $rep.Job.Ps.Dispose(); $rep.Job = $null
+        $parts = $out -split '\|', 3
+        switch ($parts[0]) {
+            'sent' { $rep.State = 'sent'; $rep.Message = (Tx 'RepSent') -f $rep.Id }
+            'saved' { $rep.State = 'saved'; $rep.Message = (Tx 'RepSaved') -f [IO.Path]::GetFileName($parts[1]); Start-Process explorer.exe -ArgumentList "/select,`"$($parts[1])`"" }
+            default {
+                $why = if ($parts.Count -gt 2) { $parts[2] } else { 'net' }
+                if ($why -eq 'net') { $why = Tx 'RepNoNet' }
+                $rep.State = 'failed'; $rep.Message = (Tx 'RepFailed') -f $why
+                if ($parts.Count -gt 1 -and $parts[1]) { Start-Process explorer.exe -ArgumentList "/select,`"$($parts[1])`"" }
+            }
+        }
+        if ($script:Current -eq 'report') { Show-Page 'report' }
+    })
+    $t.Start()
+    Show-Page 'report'
+}
+
+function New-Field([string]$Label, [string]$Value, [bool]$Tall, [scriptblock]$OnChange) {
+    $s = New-Object Windows.Controls.StackPanel; $s.Margin = '0,12,0,0'
+    $s.Children.Add((New-Text $Label 13 'SemiBold' '#CFC5F0')) | Out-Null
+    $box = New-Object Windows.Controls.TextBox
+    $box.Text = $Value
+    $box.Margin = '0,6,0,0'; $box.Padding = '10,8'; $box.FontSize = 14
+    $box.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#130F24')
+    $box.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#EDE7FF')
+    $box.BorderBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#3D3370')
+    $box.CaretBrush = [Windows.Media.BrushConverter]::new().ConvertFromString('#F9A8D4')
+    $box.MaxLength = if ($Tall) { 1200 } else { 60 }
+    if ($Tall) { $box.AcceptsReturn = $true; $box.TextWrapping = 'Wrap'; $box.Height = 96; $box.VerticalScrollBarVisibility = 'Auto' }
+    $box.Add_TextChanged($OnChange)
+    $s.Children.Add($box) | Out-Null
+    return $s
+}
+
+function Show-Report {
+    if (-not $script:Report) { Open-Report $null }
+    $rep = $script:Report
+    $Page.Children.Add((New-Title (Tx 'RepTitle'))) | Out-Null
+    if ($null -ne $rep.Code) {
+        # (Windows' own crash codes, 0xC0000005 and the like, as Windows writes them.)
+        $shown = if ([long]$rep.Code -gt 65535 -or [long]$rep.Code -lt 0) { '0x{0:X8}' -f ([long]$rep.Code -band 0xFFFFFFFFL) } else { [string]$rep.Code }
+        $t = New-Text ((Tx 'RepCrash') -f $shown) 16 'SemiBold' '#FCA5A5'; $t.Margin = '0,-8,0,8'
+        $Page.Children.Add($t) | Out-Null
+    }
+    $d = New-Dim (Tx 'RepIntro'); $d.Margin = '0,0,0,16'
+    $Page.Children.Add($d) | Out-Null
+    if (-not $rep.Log) {
+        $c = New-Card; $c.Child.Children.Add((New-Text (Tx 'RepNoLog') 14)) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+        return
+    }
+
+    if ($null -ne $rep.Code -or $rep.Causes.Count -gt 0) {
+        $c = New-Card '#FCD34D'
+        $c.Child.Children.Add((New-Text (Tx 'RepWhy') 12 'SemiBold' '#FCD34D')) | Out-Null
+        if ($rep.Causes.Count -eq 0) {
+            $t = New-Text (Tx 'RepUnknown') 14; $t.Margin = '0,6,0,0'; $c.Child.Children.Add($t) | Out-Null
+        }
+        foreach ($cause in $rep.Causes) {
+            $t = New-Text ('•  ' + (Tx $cause)) 14; $t.Margin = '0,6,0,0'; $c.Child.Children.Add($t) | Out-Null
+        }
+        $Page.Children.Add($c) | Out-Null
+    }
+
+    $c = New-Card
+    $c.Child.Children.Add((New-Text (Tx 'RepWhat') 12 'SemiBold' '#F9A8D4')) | Out-Null
+    foreach ($k in 'RepWhat1', 'RepWhat2', 'RepWhat3') {
+        $t = New-Text ('•  ' + (Tx $k)) 14; $t.Margin = '0,6,0,0'; $c.Child.Children.Add($t) | Out-Null
+    }
+    $w = New-Dim ((Tx 'RepWhen') -f $rep.Log.LastWriteTime.ToString('g')); $w.Margin = '0,10,0,0'
+    $c.Child.Children.Add($w) | Out-Null
+    $Page.Children.Add($c) | Out-Null
+
+    $busy = $rep.State -eq 'working'
+    $done = $rep.State -eq 'sent' -or $rep.State -eq 'saved'
+    if (-not $done) {
+        $c = New-Card
+        $c.Child.Children.Add((New-Field (Tx 'RepNote') $rep.Note $true { $script:Report.Note = $this.Text })) | Out-Null
+        $c.Child.Children.Add((New-Field (Tx 'RepContact') $rep.Contact $false { $script:Report.Contact = $this.Text })) | Out-Null
+        $c.Child.Children[0].Margin = '0'
+        if ($busy) { foreach ($f in $c.Child.Children) { $f.IsEnabled = $false } }
+        $Page.Children.Add($c) | Out-Null
+    }
+
+    if ($busy -or $rep.Message) {
+        $colour = switch ($rep.State) { 'working' { '#CFC5F0' } 'failed' { '#FCA5A5' } default { '#86EFAC' } }
+        $text = if ($busy) { if ($Data.log_hook) { Tx 'RepWorking' } else { Tx 'RepSaving' } } else { $rep.Message }
+        $c = New-Card $colour
+        $c.Child.Children.Add((New-Text $text 15 'SemiBold' $colour)) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
+
+    $r = New-Row; $r.Margin = '0,6,0,0'
+    if (-not $done) {
+        $label = if ($Data.log_hook) { Tx 'RepSend' } else { Tx 'RepSave' }
+        $send = New-Button $label { Start-Report } 'Primary'
+        $send.IsEnabled = -not $busy
+        $send.Margin = '0,0,14,0'
+        $r.Children.Add($send) | Out-Null
+    }
+    $r.Children.Add((New-Button (Tx 'OpenLogs') { Open-Path $Data.logs })) | Out-Null
+    $r.Children.Add((New-Button $(if ($done) { Tx 'NavHome' } else { Tx 'RepLater' }) { $script:Report = $null; Show-Page 'home' })) | Out-Null
+    $Page.Children.Add($r) | Out-Null
+    if (-not $Data.log_hook -and -not $done) {
+        $d = New-Dim (Tx 'RepSaveText'); $d.Margin = '0,12,0,0'
+        $Page.Children.Add($d) | Out-Null
+    }
+}
+
 # ---------------------------------------------------------------- navigation ---------------------
 
 $script:Current = 'home'
@@ -1503,7 +1787,7 @@ function Show-Page([string]$Name) {
         switch ($Name) {
             'home' { Show-Home } 'settings' { Show-Settings } 'controls' { Show-Controls } 'saves' { Show-Saves }
             'require' { Show-Require } 'tools' { Show-Tools } 'mods' { Show-Mods } 'news' { Show-News } 'about' { Show-About }
-            'checks' { Show-Checks }
+            'checks' { Show-Checks } 'report' { Show-Report }
         }
     } catch {
         $Page.Children.Add((New-Text ("{0}`n{1}" -f $_.Exception.Message, $_.ScriptStackTrace) 13 'Normal' '#FCA5A5')) | Out-Null
@@ -1550,7 +1834,8 @@ if ($Snapshot) {
     New-Item -ItemType Directory -Force -Path $Snapshot | Out-Null
     $Win.WindowStartupLocation = 'Manual'; $Win.Left = -4000; $Win.Top = 0; $Win.ShowActivated = $false
     $Win.Show()
-    foreach ($name in $navs.Keys) {
+    foreach ($name in @($navs.Keys) + 'report') {
+        if ($name -eq 'report') { Open-Report 3221225477 }
         Show-Page $name
         $Win.Dispatcher.Invoke([Action]{}, [Windows.Threading.DispatcherPriority]::ApplicationIdle)
         $w = [int]$Win.ActualWidth; $h = [int]([math]::Max($Win.ActualHeight, $Page.ActualHeight + 80))
