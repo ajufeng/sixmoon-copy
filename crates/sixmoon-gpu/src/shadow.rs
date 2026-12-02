@@ -574,9 +574,9 @@ fn card_room_for(size: u64) -> Option<ID3D12Resource> {
     // shrinks by the copies' bytes, at most `card_limits`' second number.
     // (With `card_room_kept_on` the texture queue kept this copy's room
     // free, and the copy may go up to the queue's own line.)
-    let hundredths = if card_room_kept_on() { 97 } else { 80 };
+    let line = |budget: u64| if card_room_kept_on() { budget / 100 * 97 } else { crate::residency::card_copy_line(budget) };
     if let Some([budget, used, ..]) = host.video_memory()
-        && used + size > budget / 100 * hundredths
+        && used + size > line(budget)
     {
         // Said, with the numbers it was decided by: run 193 made 31 copies
         // of 95 and no line named the others. The first 64, then every
@@ -590,7 +590,7 @@ fn card_room_for(size: u64) -> Option<ID3D12Resource> {
                 size >> 10,
                 used >> 20,
                 budget >> 20,
-                (budget / 100 * hundredths) >> 20,
+                line(budget) >> 20,
                 CARD_BYTES[0].load(Ordering::Relaxed) >> 20,
                 most >> 20,
                 n,
@@ -807,7 +807,7 @@ fn window_mapped_for(size: u64) -> Option<(ID3D12Resource, *mut u8)> {
     }
     let host = host()?;
     if let Some([budget, used, ..]) = host.video_memory()
-        && used + size > budget / 10 * 8
+        && used + size > crate::residency::card_copy_line(budget)
     {
         return None;
     }

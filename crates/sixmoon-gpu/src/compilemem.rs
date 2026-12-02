@@ -165,6 +165,14 @@ impl State {
         if verdict == Verdict::Throttle && self.running.is_empty() {
             verdict = Verdict::Allow;
         }
+        if verdict == Verdict::Allow && gated {
+            crate::memguard::fed();
+        }
+        // Short of commit for long, with nothing compiling: one at a time all the same
+        // (`crate::memguard::starved`).
+        if verdict == Verdict::Commit && self.running.is_empty() && crate::memguard::starved() {
+            verdict = Verdict::Allow;
+        }
         let id = self.next_id;
         if verdict == Verdict::Allow {
             self.next_id += 1;

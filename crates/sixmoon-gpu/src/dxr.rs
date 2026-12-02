@@ -19,6 +19,11 @@
 //! `SIXMOON_BVH_SIZE_ANSWER=0` binds the builder's own methods and leaves
 //! its stores alone.
 
+#[cfg(windows)]
+pub mod mirror;
+#[cfg(windows)]
+pub mod shadow;
+
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::ffi::c_void;
 use std::sync::Mutex;
@@ -274,9 +279,40 @@ static STREAMS: [AtomicU64; 2] = [const { AtomicU64::new(0) }; 2];
 type Prebuild = extern "system" fn(*mut c_void, *const c_void, *const c_void, *mut u64);
 
 /// The real builder methods, where the title's imports pointed.
-static REAL: [AtomicUsize; 2] = [const { AtomicUsize::new(0) }; 2];
+static REAL: [AtomicUsize; 4] = [const { AtomicUsize::new(0) }; 4];
 const BATCHED: usize = 0;
 const PREBUILD: usize = 1;
+/// With the mirror only (`mirror::on`): the builder's copy (compaction and clones) and its
+/// rehydration of structures the title ships pre-built.
+const COPY: usize = 2;
+const REHYDRATE: usize = 3;
+
+/// `XboxBvhBuilder::CopyRaytracingAccelerationStructure`.
+extern "system" fn copy(this: *mut c_void, list: *mut c_void, dest: u64, source: u64, mode: u32) {
+    let real = REAL[COPY].load(Ordering::Relaxed);
+    if real != 0 {
+        // SAFETY: the method the title imported, with the title's arguments.
+        let real: extern "system" fn(*mut c_void, *mut c_void, u64, u64, u32) = unsafe { std::mem::transmute(real) };
+        real(this, list, dest, source, mode);
+    }
+    #[cfg(windows)]
+    mirror::copied(list, dest, source, mode);
+}
+
+/// `XboxBvhBuilder::RehydrateRaytracingAccelerationStructureBatched2X`.
+extern "system" fn rehydrate(this: *mut c_void, list: *mut c_void, n: u32, descs: *const c_void, sizes: *const u64) -> i32 {
+    let real = REAL[REHYDRATE].load(Ordering::Relaxed);
+    let hr = if real != 0 {
+        // SAFETY: the method the title imported, with the title's arguments.
+        let real: extern "system" fn(*mut c_void, *mut c_void, u32, *const c_void, *const u64) -> i32 = unsafe { std::mem::transmute(real) };
+        real(this, list, n, descs, sizes)
+    } else {
+        0
+    };
+    #[cfg(windows)]
+    mirror::rehydrated(list, n, descs as u64, sizes as u64);
+    hr
+}
 
 /// `XboxBvhBuilder::GetRaytracingAccelerationStructurePrebuildInfo`: the
 /// sizes the builder says a structure and its scratch memory need.
@@ -434,6 +470,11 @@ extern "system" fn batched(this: *mut c_void, list: *mut c_void, n: u32, descs: 
         let real: extern "system" fn(*mut c_void, *mut c_void, u32, *const c_void) = unsafe { std::mem::transmute(real) };
         real(this, list, n, descs);
     }
+    // The same structures as the host's own (`SIXMOON_DXR_MIRROR=1`).
+    #[cfg(windows)]
+    if mirror::on() {
+        mirror::record(list, n, descs as u64);
+    }
     // The builder may have recorded a size while it ran; the title needs
     // ours when it reads the slot.
     for (slot, size) in answered {
@@ -444,12 +485,16 @@ extern "system" fn batched(this: *mut c_void, list: *mut c_void, n: u32, descs: 
 }
 
 const BATCHED_SYMBOL: &str = "?BuildRaytracingAccelerationStructureBatched2X@XboxBvhBuilder@@QEAAXPEAUID3D12GraphicsCommandList6@@IPEBUD3D12XBOX_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_BATCHED_DESC2@@@Z";
+const COPY_SYMBOL: &str = "?CopyRaytracingAccelerationStructure@XboxBvhBuilder@@QEAAXPEAUID3D12GraphicsCommandList4@@_K1W4D3D12_RAYTRACING_ACCELERATION_STRUCTURE_COPY_MODE@@@Z";
+const REHYDRATE_SYMBOL: &str = "?RehydrateRaytracingAccelerationStructureBatched2X@XboxBvhBuilder@@QEAAJPEAUID3D12GraphicsCommandList8@@IPEBUD3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_DESC@@PEB_K@Z";
 const PREBUILD_SYMBOL: &str = "?GetRaytracingAccelerationStructurePrebuildInfo@XboxBvhBuilder@@QEAAXPEBUD3D12_BUILD_RAYTRACING_ACCELERATION_STRUCTURE_INPUTS@@PEBUD3D12XBOX_XDXR_STREAM_DESC@@PEAUD3D12_RAYTRACING_ACCELERATION_STRUCTURE_PREBUILD_INFO@@@Z";
 
 fn wrapper_of(symbol: &str) -> Option<(usize, usize)> {
     match symbol {
         BATCHED_SYMBOL => Some((BATCHED, batched as *const () as usize)),
         PREBUILD_SYMBOL => Some((PREBUILD, prebuild as *const () as usize)),
+        COPY_SYMBOL => Some((COPY, copy as *const () as usize)),
+        REHYDRATE_SYMBOL => Some((REHYDRATE, rehydrate as *const () as usize)),
         _ => None,
     }
 }
@@ -457,10 +502,17 @@ fn wrapper_of(symbol: &str) -> Option<(usize, usize)> {
 /// The address to bind instead of the builder's own method, when compacted
 /// sizes are answered and this is one of the two methods involved.
 pub fn hook(symbol: &str, real: usize) -> Option<usize> {
-    if !answers() {
+    #[cfg(windows)]
+    let mirrored = mirror::on();
+    #[cfg(not(windows))]
+    let mirrored = false;
+    if !answers() && !mirrored {
         return None;
     }
     let (which, wrapper) = wrapper_of(symbol)?;
+    if which >= COPY && !mirrored {
+        return None;
+    }
     REAL[which].store(real, Ordering::Relaxed);
     Some(wrapper)
 }
@@ -525,9 +577,11 @@ mod tests {
     }
 
     #[test]
-    fn only_the_two_methods_are_wrapped() {
+    fn only_the_builders_known_methods_are_wrapped() {
         assert_eq!(wrapper_of(BATCHED_SYMBOL).map(|w| w.0), Some(BATCHED));
         assert_eq!(wrapper_of(PREBUILD_SYMBOL).map(|w| w.0), Some(PREBUILD));
+        assert_eq!(wrapper_of(COPY_SYMBOL).map(|w| w.0), Some(COPY));
+        assert_eq!(wrapper_of(REHYDRATE_SYMBOL).map(|w| w.0), Some(REHYDRATE));
         assert_eq!(wrapper_of("?SomethingElse@XboxBvhBuilder@@QEAAXXZ"), None);
     }
 

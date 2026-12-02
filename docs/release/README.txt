@@ -1,8 +1,21 @@
-sixmoon 1.1.5 (by srmoon)
+sixmoon 1.1.6 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.1.6
+- PCS SHORT OF MEMORY: the memory guard no longer holds the game back for
+  good. When Windows has almost no free committed memory (close heavy
+  programs) it waited and the game sat on a black screen at 1 fps; now,
+  after 15 seconds, the graphics go on one at a time and the log says so.
+  The System tab has a "Memory guard" option to turn it off altogether (with
+  a warning of what that means).
+- SAVE MEMORY IN LEVELS: Off, Low (less RAM, nothing more on the graphics
+  card: 8 GB cards), Medium (as before: up to 6 GB of copies on the card) and
+  High (the copies and the textures take all of the card's free memory, with
+  a margin for Windows and other programs: little RAM and a card of 16 GB or
+  more). It needs Resizable BAR on to use the card.
 
 NEW IN 1.1.5
 - A NEW F3 PANEL: in the F1 menu's style (purple box, pink headings,

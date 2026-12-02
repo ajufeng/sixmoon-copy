@@ -121,6 +121,47 @@ pub(crate) fn floors() -> Floors {
     })
 }
 
+/// Since when compiles have been refused for commit with none let through (ms, 0: they are
+/// not). Past [`STARVED_MS`] one compile at a time goes ahead anyway ([`starved`]).
+static STARVED_SINCE: AtomicU64 = AtomicU64::new(0);
+
+/// How long the commit floor may hold every compile back before they go on one at a time.
+/// A PC whose commit was nearly all taken before the game started (a player's five runs of
+/// 1 December 2026: 0.4 to 3.3 GB free of 48 GB) had every pipeline put off for good: a black
+/// screen at a frame a second. Going on risks the driver's own failure for memory; waiting
+/// forever was sure to fail.
+const STARVED_MS: u64 = 15_000;
+
+/// Whether starved compiles should go ahead, from `since` (when refusals began, 0: not) to `now`.
+pub(crate) fn starved_after(since: u64, now: u64) -> bool {
+    since != 0 && now.saturating_sub(since) >= STARVED_MS
+}
+
+/// A compile was refused for commit with none running: whether the PC has been short of it so
+/// long that it goes ahead all the same (one at a time; said once in the log).
+pub(crate) fn starved() -> bool {
+    let now = crate::host::now_ms().max(1);
+    let since = match STARVED_SINCE.compare_exchange(0, now, Ordering::Relaxed, Ordering::Relaxed) {
+        Ok(_) => now,
+        Err(since) => since,
+    };
+    let go = starved_after(since, now);
+    static SAID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if go && !SAID.swap(true, Ordering::Relaxed) {
+        tracing::warn!(
+            waited_ms = now.saturating_sub(since),
+            free_commit_mb = figures_now().map_or(0, |f| f.free_commit >> 20),
+            "memory guard: Windows has been short of committed memory for 15 s with every compile held back; they now go on one at a time (close heavy programs; the launcher's memory guard option turns the check off)"
+        );
+    }
+    go
+}
+
+/// A compile was let through on the PC's own figures: the shortage is over.
+pub(crate) fn fed() {
+    STARVED_SINCE.store(0, Ordering::Relaxed);
+}
+
 /// Compiles refused (put off), since the start.
 static REFUSED: AtomicU64 = AtomicU64::new(0);
 
@@ -180,6 +221,13 @@ mod tests {
 
     fn floors() -> Floors {
         floors_of(None, None)
+    }
+
+    #[test]
+    fn compiles_held_back_15_seconds_go_on() {
+        assert!(!super::starved_after(0, 100_000));
+        assert!(!super::starved_after(1_000, 15_999));
+        assert!(super::starved_after(1_000, 16_000));
     }
 
     #[test]

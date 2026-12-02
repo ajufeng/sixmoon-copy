@@ -241,6 +241,26 @@ fn sample_commit(now: u64) -> u64 {
 /// Whether the shared GPU memory budget is under 10 GiB (7.2 GB on a
 /// 16 GB PC) and card memory can be mapped by the CPU. Then windows and sends
 /// default to card memory (`SIXMOON_WINDOWS_BAR_MB=4096`, `SIXMOON_SEND_BAR=1`).
+/// `SIXMOON_CARD_ROOM_HIGH=1` ("save memory" at its high level, `apps/sixmoon/src/play.rs`):
+/// copies of title memory may take the card's memory up to its budget less a margin for the
+/// PC's other programs and the host's own bursts, instead of four fifths of it. For a PC short
+/// of RAM with a card that has room (a 16 GB RAM, 16 GB card PC of 1 December 2026: RAM full,
+/// the card at 12 of 16 GB and half idle).
+pub(crate) fn card_room_high() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| crate::switch::on("SIXMOON_CARD_ROOM_HIGH"))
+}
+
+/// The most of `budget` the card's copies may bring its use to: four fifths, or with
+/// [`card_room_high`] the budget less a margin (a twelfth of it, at least 1 GiB).
+pub(crate) fn card_copy_line(budget: u64) -> u64 {
+    if card_room_high() {
+        budget.saturating_sub((budget / 12).max(1 << 30))
+    } else {
+        budget / 10 * 8
+    }
+}
+
 pub(crate) fn shared_is_small() -> bool {
     static SMALL: OnceLock<bool> = OnceLock::new();
     *SMALL.get_or_init(|| {

@@ -211,6 +211,7 @@ $script:Words = @{
     ModeMeasured  = @('fps medidos num PC com RTX 5090 e Ryzen 9 9950X3D, andando na cidade; em lugares cheios cai uns 3-4, e PCs mais fracos dão menos.', 'fps measured on a PC with an RTX 5090 and a Ryzen 9 9950X3D, walking in the city; crowded places take 3-4 off, and weaker PCs give less.', 'fps medidos en un PC con RTX 5090 y Ryzen 9 9950X3D, andando por la ciudad; en lugares llenos bajan unos 3-4, y los PC más débiles dan menos.')
     ModeUse       = @('Usar', 'Use', 'Usar')
     ModeInUse     = @('Em uso', 'In use', 'En uso')
+    GuardConfirm  = @('Desligar a trava de memória?`n`nUse só se o jogo fica em tela preta a 1 fps logo ao abrir. Isso acontece quando o Windows está sem memória reservada livre: feche antes os programas pesados (navegador com muitas abas, outros jogos, launchers).`n`nCom a trava desligada o jogo não espera mais, mas pode fechar sozinho se a memória acabar de verdade. Para voltar, ligue de novo aqui.', 'Turn the memory guard off?`n`nUse it only if the game stays on a black screen at 1 fps right after opening. That happens when Windows is short of free committed memory: close heavy programs first (a browser with many tabs, other games, launchers).`n`nWith the guard off the game no longer waits, but it may close by itself if memory really runs out. To go back, turn it on again here.', '¿Desactivar el seguro de memoria?`n`nÚselo solo si el juego queda en pantalla negra a 1 fps al abrir. Eso pasa cuando Windows no tiene memoria reservada libre: cierre antes los programas pesados (navegador con muchas pestañas, otros juegos, launchers).`n`nCon el seguro desactivado el juego ya no espera, pero puede cerrarse solo si la memoria se acaba de verdad. Para volver, actívelo de nuevo aquí.')
     RtConfirm     = @('O ray tracing nativo do jogo já está ligado.`n`nEste ray tracing completo é um extra EXPERIMENTAL, só para testar: monta a cena para os raios a cada quadro, custa muitos fps e a luz pode atrasar em giros rápidos da câmera.`n`nLigar mesmo assim?', 'The game''s native ray tracing is already on.`n`nThis full ray tracing is an EXPERIMENTAL extra, only to try: it builds the scene for the rays every frame, costs a lot of fps and the light may lag behind fast camera turns.`n`nTurn it on anyway?', 'El ray tracing nativo del juego ya está activado.`n`nEste ray tracing completo es un extra EXPERIMENTAL, solo para probar: monta la escena para los rayos en cada fotograma, cuesta muchos fps y la luz puede retrasarse en giros rápidos de la cámara.`n`n¿Activarlo de todos modos?')
     Standard      = @('padrão', 'default', 'predeterminado')
     ModeLocked    = @('Travado pelo modo {0}. Para mexer, escolha Personalizado.', 'Locked by the {0} mode. To change it, pick Custom.', 'Bloqueado por el modo {0}. Para cambiarlo, elige Personalizado.')
@@ -588,6 +589,11 @@ function Step-Setting($State, [int]$Delta) {
     $value = [string]$State.Values[$next][0]
     if ($State.Var -eq 'SIXMOON_BVH_BUILDER' -and $value -eq '1') {
         $r = [Windows.MessageBox]::Show($Win, ((Tx 'RtConfirm') -replace '`n', [Environment]::NewLine), 'sixmoon', 'YesNo', 'Warning')
+        if ($r -ne 'Yes') { return }
+    }
+    # The memory guard is off only on purpose: the game may then close when memory runs out.
+    if ($State.Var -eq 'SIXMOON_COMMIT_FLOOR_MB' -and $value -eq '0') {
+        $r = [Windows.MessageBox]::Show($Win, ((Tx 'GuardConfirm') -replace '`n', [Environment]::NewLine), 'sixmoon', 'YesNo', 'Warning')
         if ($r -ne 'Yes') { return }
     }
     $State.Index = $next
@@ -1434,7 +1440,7 @@ function Get-PlayChecks {
     $missing = @($Data.downloads | Where-Object { $_.wanted -and -not $_.have } | ForEach-Object { if ($names[[string]$_.id]) { Tx $names[[string]$_.id] } else { [string]$_.id } })
     if ($missing) { & $add $true ((Tx 'CkDownload') -f ($missing -join ', ')) (Tx 'CkDownloadWhere') 'require' }
     $ramGb = [math]::Round([double]$Data.menu.pc.ram_mb / 1024)
-    if ($ramGb -gt 0 -and $ramGb -lt 30 -and (Get-Setting 'SIXMOON_LEAN') -ne '1') { & $add $true ((Tx 'CkRam') -f $ramGb) (Tx 'CkRamWhere') 'settings' }
+    if ($ramGb -gt 0 -and $ramGb -lt 30 -and -not (Get-Setting 'SIXMOON_LEAN')) { & $add $true ((Tx 'CkRam') -f $ramGb) (Tx 'CkRamWhere') 'settings' }
     if (-not (Get-Setting 'SIXMOON_PRESET') -and -not $Data.recommended_offered) { & $add $false (Tx 'CkMode') (Tx 'CkModeWhere') 'settings' }
     if ((Get-Setting 'SIXMOON_BVH_BUILDER') -eq '1') { & $add $false (Tx 'CkRt') (Tx 'CkRtWhere') 'settings' }
     if ((Get-Setting 'SIXMOON_MNK') -ne '1') { & $add $false (Tx 'CkKeys') (Tx 'CkKeysWhere') 'controls' }

@@ -762,13 +762,29 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
     // The menu's "save memory" (SIXMOON_LEAN=1), as scripts\play-foxhound.ps1 has it: fewer and
     // smaller host copies, spares trimmed, and the copies of windows of title memory in the card's
     // memory where the card maps it for the CPU (measured: 21 GB of RAM in use down to 16-17 GB).
-    if menu.iter().any(|(k, v)| k == "SIXMOON_LEAN" && v == "1") {
+    // Its levels (1 December 2026): `low` keeps the card's memory as without it (8 GB cards),
+    // `1` (medium, as before) puts up to 6 GB of windows there, `high` lets the copies and the
+    // textures take the card's memory up to a margin (`crate::residency::card_room_high`: a PC
+    // short of RAM whose card has room). A value the file sets itself is kept.
+    let lean = menu.iter().find(|(k, _)| k == "SIXMOON_LEAN").map(|(_, v)| v.trim()).filter(|v| matches!(*v, "low" | "1" | "high"));
+    if let Some(level) = lean {
         for (k, v) in [("SIXMOON_ALLOCATOR_TRIM", "1"), ("SIXMOON_WINDOW_KB", "1024"), ("SIXMOON_KEEP_FREED", "0")] {
             s.entry(k.to_owned()).or_insert_with(|| v.to_owned());
         }
-        // (Over the default's 4 GB, unless the file sets its own: more windows on the card's side.)
-        if !menu.iter().any(|(k, _)| k == "SIXMOON_WINDOWS_BAR_MB") {
-            s.insert("SIXMOON_WINDOWS_BAR_MB".to_owned(), "6144".to_owned());
+        let set_unless_file = |s: &mut std::collections::BTreeMap<String, String>, k: &str, v: &str| {
+            if !menu.iter().any(|(m, _)| m == k) {
+                s.insert(k.to_owned(), v.to_owned());
+            }
+        };
+        match level {
+            "low" => set_unless_file(&mut s, "SIXMOON_WINDOWS_BAR_MB", "0"),
+            "high" => {
+                set_unless_file(&mut s, "SIXMOON_WINDOWS_BAR_MB", "65536");
+                set_unless_file(&mut s, "SIXMOON_CARD_ROOM_HIGH", "1");
+                set_unless_file(&mut s, "SIXMOON_TEXTURE_ROOM_PERCENT", "88");
+            }
+            // (Over the default's 4 GB: more windows on the card's side.)
+            _ => set_unless_file(&mut s, "SIXMOON_WINDOWS_BAR_MB", "6144"),
         }
     }
     for (k, v) in o.more.iter().filter_map(|m| m.split_once('=')) {

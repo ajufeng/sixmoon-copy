@@ -1,9 +1,22 @@
-sixmoon 1.1.5 (do srmoon)
+sixmoon 1.1.6 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.1.6
+- PCS COM POUCA MEMÓRIA: a trava de memória não segura mais o jogo para
+  sempre. Quando o Windows está quase sem memória reservada livre (feche
+  programas pesados), ela esperava e o jogo ficava em tela preta a 1 fps;
+  agora, depois de 15 segundos, os gráficos seguem um de cada vez e o log
+  avisa. Na aba Sistema há a opção "Trava de memória" para desligá-la de vez
+  (com um aviso do que acontece).
+- ECONOMIZAR MEMÓRIA EM NÍVEIS: Desligado, Baixo (menos RAM, nada a mais na
+  placa de vídeo: placas de 8 GB), Médio (o de antes: até 6 GB de cópias na
+  placa) e Alto (as cópias e as texturas usam toda a memória livre da placa,
+  com uma folga para o Windows e os outros programas: pouca RAM e placa de
+  16 GB ou mais). Precisa do Resizable BAR ligado para ir para a placa.
 
 O QUE HÁ DE NOVO NA 1.1.5
 - PAINEL F3 NOVO: no estilo do menu F1 (fundo roxo, títulos rosa, fontes do

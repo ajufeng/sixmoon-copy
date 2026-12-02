@@ -4742,6 +4742,8 @@ impl State {
         #[cfg(feature = "diagnostics")]
         list.note_op(|| self.op_text(format!("dispatch {x}x{y}x{z}"), true));
         #[cfg(feature = "diagnostics")]
+        self.note_dispatch(|| format!("dispatch {x}x{y}x{z}"));
+        #[cfg(feature = "diagnostics")]
         if crate::pipeline::is_builder(self.pipeline as This) {
             crate::capture::op(list as *const _ as usize, || format!("builder {}", p.name));
             self.list_dropped_roots([x, y, z]);
@@ -4811,6 +4813,88 @@ impl State {
         !*KEEP.get_or_init(|| crate::switch::on("SIXMOON_RAYMISS_KEEP"))
             && p.stages.first().and_then(|s| s.shader.ambient) == Some(crate::ambient::Role::Miss)
             && matches!(self.miss_layer(p), crate::ambient::MISS_OPAQUE | crate::ambient::MISS_ALPHA)
+    }
+
+    /// `crate::dxr::shadow` after the title's far-shadow program, dispatched indirectly with the
+    /// arguments at title address `arguments`: its views, constants and structure found in the
+    /// tables it was given (places read from its native code). Whether the pass recorded.
+    #[cfg(windows)]
+    fn far_shadow(&self, list: &HostList, p: &HostPipeline, arguments: u64) -> bool {
+        let Some(heap) = (self.heaps[0] != 0).then(|| crate::descriptor::heap(self.heaps[0] as This).host()).flatten() else {
+            return false;
+        };
+        let table = |slot: u8| match self.roots_ref(true).get(usize::from(slot)) {
+            Some(Root::Table(table)) => Some(*table),
+            _ => None,
+        };
+        let handle = |slot: u8, offset: u32| {
+            table(slot)?;
+            let start = self.user_value(true, slot, RootType::Table, 0);
+            Some(heap.gpu_handle((start + offset * 4) / 32))
+        };
+        let buffer = |slot: u8, offset: u32| {
+            let view = crate::descriptor::view(table(slot)? + u64::from(offset) * 4)?;
+            let (address, len) = match &view {
+                View::Constant(address, size) => (*address, u64::from(*size)),
+                other => crate::descriptor::host::buffer_range(other)?,
+            };
+            Some(crate::shadow::find_any(address, len.max(4))?.gpu(address))
+        };
+        // The top level the title's rays walk: its descriptor's base (40 bits, in 256-byte units).
+        // The top level the title's rays walk: the base (40 bits) of the descriptor its user data
+        // 7 to 10 hold (`s[80:83]` in its native code; seen 1 December 2026: u7 = 0xb6ae0000,
+        // u8 = 0xd, the address of a top level the title built).
+        let user = |index: u32| {
+            let t = p.stages.first()?.translated();
+            let u = t.host.user_data.iter().find(|u| u.index == index)?;
+            Some(match u.root {
+                RootType::Other(kind) => self.host_word(true, kind, u.slot, u.dword, None),
+                _ => self.user_value(true, u.slot, u.root, u.dword),
+            })
+        };
+        let descriptor = [7, 8, 9, 10].map(user);
+        // `SIXMOON_DXR_SHADOW_TOP=2` (diagnostics): the other top level named in user data 9 and
+        // 10, to compare the two.
+        static SECOND: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let second = *SECOND.get_or_init(|| std::env::var("SIXMOON_DXR_SHADOW_TOP").is_ok_and(|v| v.trim() == "2"));
+        let title_scene = match descriptor {
+            [_, _, Some(w0), Some(w1)] if second => Some(u64::from(w0 & 0xffff_ff00) | u64::from(w1 & 0xff) << 32),
+            [Some(w0), Some(w1), ..] => Some(u64::from(w0 & 0xffff_ff00) | u64::from(w1 & 0xff) << 32),
+            _ => None,
+        };
+        let scene = title_scene.and_then(crate::dxr::mirror::host_structure);
+        let found = (
+            handle(1, 56),
+            handle(0, 416),
+            handle(1, 80),
+            [buffer(1, 32), buffer(1, 96), buffer(0, 560), buffer(1, 88), buffer(1, 16), buffer(0, 480)],
+            scene,
+        );
+        let (Some(depth), Some(normal), Some(out), [Some(cam), Some(sun), Some(misc), Some(select), Some(bases), Some(tiles)], Some(scene)) = found
+        else {
+            static MISSING: AtomicU64 = AtomicU64::new(0);
+            let n = MISSING.fetch_add(1, Ordering::Relaxed);
+            if n == 0 || n.is_power_of_two() {
+                tracing::info!(
+                    times = n + 1,
+                    views = ?[found.0.is_some(), found.1.is_some(), found.2.is_some()],
+                    buffers = ?found.3.map(|b| b.is_some()),
+                    scene = found.4.is_some(),
+                    descriptor = ?descriptor.map(|d| d.map(|w| format!("{w:#010x}"))),
+                    title_scene = ?title_scene.map(|a| format!("{a:#x}")),
+                    tops = ?crate::dxr::mirror::recent_tops().iter().map(|a| format!("{a:#x}")).collect::<Vec<_>>(),
+                    "dxr shadows: not traced here, something it reads was not found"
+                );
+            }
+            return false;
+        };
+        let Some(args) = crate::shadow::find_any(arguments, 12) else { return false };
+        args.refresh(list, arguments, 12);
+        let Some(bounded) = crate::indirect::bound(list, (&args.buffer, args.offset(arguments)), None, (2, 12, 1), true) else {
+            return false;
+        };
+        let inputs = crate::dxr::shadow::Inputs { depth, normal, out, cam, sun, misc, select, bases, tiles, scene, title_scene: title_scene.unwrap_or(0) };
+        crate::dxr::shadow::far(list, &inputs, &bounded)
     }
 
     /// The stand-in for the indirect light after a dispatch of `p`
@@ -5173,6 +5257,27 @@ impl State {
             crate::ambient::note_miss(MissNote::Ran(layer));
         }
         ran
+    }
+
+    /// Diagnostics: each compute program's first dispatch logged once by its hash (which of a
+    /// family of programs the title runs), and a program `SIXMOON_LIST_SLOTS` names logged
+    /// whole (views, constants) at its first dispatches and every 600th after.
+    #[cfg(feature = "diagnostics")]
+    fn note_dispatch(&self, kind: impl Fn() -> String) {
+        static SEEN: std::sync::LazyLock<std::sync::Mutex<std::collections::HashSet<String>>> = std::sync::LazyLock::new(std::sync::Mutex::default);
+        static LISTED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let Some(p) = crate::pipeline::host_pipeline(self.pipeline as This) else { return };
+        for stage in &p.stages {
+            if SEEN.lock().unwrap_or_else(|e| e.into_inner()).insert(stage.shader.hash.clone()) {
+                tracing::info!(hash = %stage.shader.hash, frame = crate::frame::current(), "compute program first dispatched");
+            }
+        }
+        if !list_slots().is_empty() && p.stages.iter().any(|s| list_slots().iter().any(|w| s.shader.hash.starts_with(w.as_str()))) {
+            let n = LISTED.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if n < 4 || n.is_multiple_of(600) {
+                tracing::info!(n, frame = crate::frame::current(), "listed dispatch: {}", self.op_text(kind(), true));
+            }
+        }
     }
 
     /// What a draw or dispatch runs, for the device-removed report
@@ -6056,7 +6161,37 @@ impl State {
                 let what = match (u.root, self.roots_ref(compute).get(usize::from(u.slot))) {
                     (RootType::Table, Some(Root::Table(table))) => {
                         let handle = table + u64::from(u.table_offset_dwords) * 4;
-                        describe(crate::descriptor::view(handle).as_ref())
+                        let view = crate::descriptor::view(handle);
+                        let mut what = describe(view.as_ref());
+                        // A shader `SIXMOON_LIST_SLOTS` names: the words of its constants and
+                        // small buffers too (what a replacement must read from where).
+                        if list_slots().iter().any(|w| stage.shader.hash.starts_with(w.as_str())) {
+                            let range = match &view {
+                                Some(View::Constant(address, size)) => Some((*address, u64::from(*size))),
+                                Some(other) => crate::descriptor::host::buffer_range(other),
+                                None => None,
+                            };
+                            if let Some((address, len)) = range.filter(|r| r.1 <= 4096) {
+                                let mut bytes = vec![0u8; (len as usize).min(2048) & !3];
+                                if crate::host::read_into(address as *const u8, &mut bytes) {
+                                    let words: Vec<String> = bytes
+                                        .chunks_exact(4)
+                                        .enumerate()
+                                        .map(|(i, c)| {
+                                            let w = u32::from_le_bytes([c[0], c[1], c[2], c[3]]);
+                                            let f = f32::from_bits(w);
+                                            if f.is_finite() && (f == 0.0 || (1e-6..1e7).contains(&f.abs())) {
+                                                format!("{:#x}:{f}", 4 * i)
+                                            } else {
+                                                format!("{:#x}:{w:#x}", 4 * i)
+                                            }
+                                        })
+                                        .collect();
+                                    what.push_str(&format!(" words@{address:#x} [{}]", words.join(" ")));
+                                }
+                            }
+                        }
+                        what
                     }
                     (root, _) => format!("{root:?}"),
                 };
@@ -6807,6 +6942,10 @@ impl State {
             list.note_op(|| {
                 self.op_text(format!("indirect kind {kind} max {max} at {arguments:#x}"), kind == DISPATCH)
             });
+            #[cfg(feature = "diagnostics")]
+            if kind == DISPATCH {
+                self.note_dispatch(|| format!("indirect dispatch max {max} at {arguments:#x}"));
+            }
             let epoch = list.epoch();
             if joining && call.single && !call.alone {
                 // Held back for the next ones to join.
@@ -6882,6 +7021,20 @@ impl State {
         {
             unsettle_indirect(list);
             if self.ambient(list, p, role) {
+                self.host_pipeline = 0;
+                self.host_roots[1] = 0;
+            }
+        }
+        // The sun's far shadows traced again with the card's ray units (`crate::dxr::shadow`),
+        // over the same tiles. (The execution held back is recorded first.)
+        #[cfg(windows)]
+        if kind == DISPATCH
+            && !joined
+            && crate::dxr::shadow::on()
+            && p.stages.first().is_some_and(|s| s.shader.hash == crate::dxr::shadow::FAR)
+        {
+            unsettle_indirect(list);
+            if self.far_shadow(list, p, arguments) {
                 self.host_pipeline = 0;
                 self.host_roots[1] = 0;
             }
