@@ -1,0 +1,15 @@
+[package]
+name = "sixmoon-setup"
+description = "The installer a release carries beside its zip: downloads the newest release and installs it as an app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# No dependencies, on purpose: the installer is small, and it stays out of the shader
+# translator's fingerprint (crates/sixmoon-gpu/build.rs, `without_package`).
+[dependencies]
+
+[lints]
+workspace = true

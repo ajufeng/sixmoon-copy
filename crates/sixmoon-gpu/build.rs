@@ -19,8 +19,13 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) {
 /// whatever theirs is: a release that only raised the version (1.0.0 to 1.0.1, 2026-11-30)
 /// changes no translation, and the players' shader caches stay. (1.0.0 is what they were at
 /// when this was written, so the fingerprint of 1.0.0 is the one it had before.)
+///
+/// The installer (`apps/sixmoon-setup`, 1.2.2) is left out of it altogether: it has no
+/// dependencies and translates nothing, and its entry in the lock would otherwise have thrown
+/// away every player's shader cache the day it was added.
 fn same_own_versions(lock: &[u8]) -> Vec<u8> {
     let text = String::from_utf8_lossy(lock);
+    let text = without_package(&text, "sixmoon-setup");
     let mut out = String::with_capacity(text.len());
     let mut own = false;
     for line in text.split_inclusive('\n') {
@@ -34,6 +39,17 @@ fn same_own_versions(lock: &[u8]) -> Vec<u8> {
         out.push_str(line);
     }
     out.into_bytes()
+}
+
+/// `lock` without the `[[package]]` entry of `name` (and the blank line after it).
+fn without_package(lock: &str, name: &str) -> String {
+    let start = format!("[[package]]\nname = \"{name}\"\n");
+    let Some(at) = lock.find(&start) else { return lock.to_owned() };
+    match lock[at..].find("\n\n") {
+        Some(n) => format!("{}{}", &lock[..at], &lock[at + n + 2..]),
+        // the last entry: the blank line before it goes with it
+        None => lock[..at.saturating_sub(1)].to_owned(),
+    }
 }
 
 fn main() {

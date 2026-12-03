@@ -37,6 +37,7 @@ const EXCEPTIONS: &[(&str, &str)] = &[
     ("assets/launcher/logo.png", "sixmoon's own art, drawn for the project and owned by it, nothing of any game: the program's icon and the launcher's pictures (owner's decision, 2026-11-30)"),
     ("assets/launcher/backdrop.jpg", "sixmoon's own art, drawn for the project and owned by it, nothing of any game: the program's icon and the launcher's pictures (owner's decision, 2026-11-30)"),
     ("apps/sixmoon/sixmoon.rc", "the resource script that puts that icon and the version into sixmoon.exe (text; Windows SDK rc.exe)"),
+    ("apps/sixmoon-setup/setup.rc", "the resource script that puts the same icon and the version into the installer, sixmoon-setup.exe (text; Windows SDK rc.exe)"),
     ("crates/sixmoon-loader/src/heap_sites/frame_users.rs", "per-build offsets, lengths and BLAKE3-64 tags of the frame allocator's store sites (allowed: offsets of what we hook and build identities, no bytes of the title); its table is one long run of 0x literals"),
     (
     "crates/sixmoon-formats/src/bcpack-tables.bin",

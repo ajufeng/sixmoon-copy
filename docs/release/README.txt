@@ -1,8 +1,18 @@
-sixmoon 1.2.1 (by srmoon)
+sixmoon 1.2.2 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.2.2
+- INSTALLER: the GitHub releases page now has sixmoon-setup.exe beside the
+  zip. Open it, press Install and that is it: it downloads the newest
+  version from GitHub, checks the file is the same as GitHub's and installs
+  sixmoon as an app (Start menu, the desktop if you want, the list of
+  installed apps). No zip to unpack. Saves and settings stay as they are.
+  The first time, Windows may say "Windows protected your PC": click "More
+  info" and then "Run anyway" (sixmoon has no paid signing certificate). The
+  zip is still there for whoever prefers it.
 
 NEW IN 1.2.1
 - FULL CHEATS: the F1 CHEATS tab now has nearly all of a trainer, in
@@ -232,8 +242,10 @@ WHAT YOU NEED
   game_scarlett_master.exe).
 
 HOW TO USE IT
-1. Unzip everything anywhere (the "pipelines" folder stays beside sixmoon.exe).
-2. Double-click sixmoon.exe: the launcher opens.
+1. The easy way: download sixmoon-setup.exe from GitHub, open it and press
+   Install; then open sixmoon from the Start menu. Or unzip everything
+   anywhere (the "pipelines" folder stays beside sixmoon.exe).
+2. Double-click sixmoon.exe (or the shortcut): the launcher opens.
 3. Under "Your copy of the game", PICK: your dump's game_scarlett_master.exe.
 4. If you like, INSTALL (Start menu, desktop and the list of apps).
 5. APPLY the recommended settings.
