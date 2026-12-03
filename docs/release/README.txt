@@ -1,8 +1,32 @@
-sixmoon 1.2.0 (by srmoon)
+sixmoon 1.2.1 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.2.1
+- FULL CHEATS: the F1 CHEATS tab now has nearly all of a trainer, in
+  pages: Player, Attributes (Lucia's and Jason's health, stamina, melee and
+  focus), Money, Weapons (one by one or a kit, in your hands or on the
+  ground), Character (become someone else), Vehicle (repair, NOS on Shift,
+  juggernaut, doors, lights, windows, jump, speed limit), cars, boats and
+  aircraft to spawn, Teleport (map marker, 3 saved places, go to the other
+  protagonist or bring them), World (traffic, people, gravity, rain, wind,
+  clear the area, skip mission, skip cutscene, skip checkpoint on fail,
+  spawn a companion), Weather, Time and Info. Also: noclip, super jump,
+  explosive bullets, one-shot kills, proofs, relationship and criminal
+  profile.
+- TURN CHEATS ON BUTTON: the tab starts locked. "Turn cheats on" warns
+  that the save loses achievements for good and unlocks only when pressed
+  again.
+- NOT IN THE ZIP: the lists of cars, weapons and characters and the data
+  file that spawning, weapons, money and skipping a mission use are the
+  game's, so they stay out of sixmoon (like the achievement list). Without
+  them those rows say what is missing; the rest works.
+- F1 SAYS "AT RESTART": a changed setting that applies only when the game
+  starts again stays marked, and its explanation says what the running game
+  has now.
+- LAUNCHER: the Cheats page groups the toggles as F1 does.
 
 NEW IN 1.2.0
 - ACHIEVEMENTS: the game's 55 achievements, with name, description, points

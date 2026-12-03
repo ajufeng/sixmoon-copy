@@ -4,6 +4,13 @@
 
 On top of that come NVIDIA DLSS and frame generation, a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, **achievements**, **cheats** and memory saving that picks itself.
 
+## New in 1.2.1
+
+- **The whole trainer in F1.** The CHEATS tab now has nearly everything a trainer has, in pages: player, attributes, money, weapons, character, vehicle, cars, boats and aircraft to spawn, teleport, world, weather, time and info (see [Cheats](#cheats)).
+- **A Turn cheats on button.** The tab starts locked; the button warns that the save loses achievements for good and unlocks only when pressed again.
+- **F1 says AT RESTART** beside a changed setting that applies only at the next start, and what the running game has now.
+- **The launcher's Cheats page** groups the toggles as F1 does.
+
 ## New in 1.2.0, the biggest update yet
 
 - **Achievements.** The game's 55 achievements, with name, description, points and icon, in the launcher and in F1. When the game gives one, a card with its icon and a sound shows on the picture; a platinum sound plays when you have them all. They are kept on your PC and in `Documents\sixmoon saves`, so an uninstall does not lose them.
@@ -30,7 +37,7 @@ sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launche
 
 ## Getting started
 
-1. Download `sixmoon-1.2.0-windows.zip` from the [releases](https://github.com/srmooon/sixmoon/releases) and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
+1. Download `sixmoon-1.2.1-windows.zip` from the [releases](https://github.com/srmooon/sixmoon/releases) and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
 2. Double-click `sixmoon.exe`. The launcher opens.
 3. **Your copy of the game:** pick your dump's `game_scarlett_master.exe` (or put `sixmoon.exe` beside it, or a `game` folder with the dump beside `sixmoon.exe`). The launcher tells whether it is the build sixmoon knows.
 4. **Install** (optional): puts sixmoon in the Start menu, on the desktop if you want, and in Windows' list of installed apps, from where it can be uninstalled. Saves, settings and achievements are not touched by an uninstall.
@@ -63,23 +70,23 @@ The launcher's **Achievements** page and the F1 menu's **ACHIEVEMENTS** tab list
 
 ## Cheats
 
-The F1 menu's **CHEATS** tab and the launcher's **Cheats** page. In F1 every cheat works at once: toggles show ON or OFF, actions show DO IT, and a line at the bottom says what came of the last one ("Get in a vehicle first", "No character now: tried again when there is one"). In the launcher you tick which toggles start on with the game.
+The F1 menu's **CHEATS** tab and the launcher's **Cheats** page. The tab starts locked: **Turn cheats on** warns that the save will never give achievements again, and unlocks the tab when pressed a second time. Toggles show ON or OFF, actions DO IT, numbers and choices ‹ › and a line at the bottom says what came of the last one. Esc goes back a page. In the launcher you tick which toggles start on with the game.
 
-| On and off | Once |
+| Page | What is there |
 |---|---|
-| God mode | Heal |
-| Infinite ammo | Clear the wanted level |
-| Focus, stamina and health always full | One more wanted star |
-| Never wanted | Weapons: basic, gunslinger, heavy, stealth (the game's own sets) |
-| Never fall (no ragdoll) | Repair, flip upright, boost the vehicle |
-| Fast run | Go 10 m ahead |
-| Invisible | Time: morning, noon, evening, midnight |
-| Police ignore you, everyone ignores you | |
-| Endless breath underwater | |
-| Invincible vehicle | |
-| Slow motion, empty streets | |
+| Player | heal, god mode, infinite ammo and stamina, fast run, bullet, fire, explosion and fall proof, no ragdoll, bars always full, wanted level (set, clear, one more, never), invisible, police or everyone ignore you, super jump, noclip, freeze, endless breath, explosive bullets, one-shot kills, relationship, criminal profile |
+| Attributes | Lucia's and Jason's health, stamina, melee and focus ranks |
+| Money | add money through the game's own reward (up to its $20,000 cash limit), or set cash past it (up to $2,000,000: back the save up first) |
+| Weapons | the game's four cheat sets, a kit, or any weapon one by one, in your hands or dropped at your feet |
+| Character | become any character of the list, and yourself again |
+| Vehicle | repair, flip, boost, invincible, engine off, more power, tyres, auto-repair, invisible, seatbelt, doors, locks, lights, windows, jump, stop, power and speed limit, dirt, get in the nearest, explode, NOS on Shift, juggernaut, nitrous; cars, boats and aircraft to spawn |
+| Teleport | the map's marker, three saved places, forward, up, down, the nearest vehicle, go to the other protagonist or bring them |
+| World | times of day, freeze time, slow motion, clear the area, skip mission, skip checkpoint on fail, skip cutscene, spawn a companion or a prop, what you look at, traffic and people, empty streets, no cops, trains or boats, people flee, gravity, rain, wind, clear effects, stop the camera shake, next radio station |
+| Weather, Time, Info | any weather now, natural or frozen; any hour, an hour on or back, the PC's clock; where you are, speed, health, wanted level, fps |
 
-The cheats are written from scratch in sixmoon. They call the game's own script functions, found in the running game by the shape of their code, so nothing of the game is in sixmoon. They follow [GHST Trainer](https://github.com/yrndeen/ghst-trainer) (GPL-3.0-or-later) by El1xr and Mandy, which made them for an earlier base and is credited for it. Remember: **any cheat turns achievements off** (see above).
+The lists of vehicles, weapons and characters (`trainer-lists.txt`) and the data that spawning, one weapon, the companion, the prop, clearing the area, skipping and money need (`trainer-sites.txt`) are the game's, so they are not in sixmoon: they are read from `%LOCALAPPDATA%\sixmoon` when they are there, and without them those rows say what is missing.
+
+The cheats are written from scratch in sixmoon. Most call the game's own script functions, found in the running game by the shape of their code; the rest call the game's own functions the data file names. They follow [GHST Trainer](https://github.com/yrndeen/ghst-trainer) (GPL-3.0-or-later) by El1xr and Mandy, which made them for an earlier base and is credited for it. Remember: **any cheat turns achievements off** (see above).
 
 ## The launcher
 
@@ -90,7 +97,7 @@ The cheats are written from scratch in sixmoon. They call the game's own script 
 | Controls | mouse and keyboard on or off, the prompts, the vehicle camera, inverting and capturing the mouse, the mouse sensitivity, and every key with a main and a second one (click it, press the new key, a mouse button or turn the wheel; a key used for two actions shows in yellow) |
 | Saves | a backup of the save now, a backup before every start (the last 10 are kept), and putting a backup back (the current save is backed up first) |
 | Achievements | the 55 achievements, your total and points, a button to open the folder of the copy |
-| Cheats | the warning about achievements, the toggles that start on with the game, and the list of the ones in F1 |
+| Cheats | the warning about achievements and the toggles that start on with the game, grouped by F1's pages |
 | Requirements | what your PC needs, what this PC has, and the optional downloads: NVIDIA DLSS and frame generation (Streamline), Microsoft's newer Direct3D 12 (Agility SDK, for Windows 10), MFG Unlocker |
 | Mods | the mods of `%LOCALAPPDATA%\sixmoon\mods` (DLLs sixmoon loads at the start): turn each on or off, add or remove it; and mods others made for sixmoon's base, with a link to each (nothing is downloaded from the launcher). A mod on turns achievements off |
 | What's new | what changed in each version, from the release's own readme |
@@ -187,7 +194,7 @@ The command line is still there for scripts: `sixmoon play [game_scarlett_master
 
 ## Version history
 
-**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only.
+**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only. **1.2.1** the whole trainer in F1's cheats, a Turn cheats on button, AT RESTART in F1.
 
 ## Origin and license
 

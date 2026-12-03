@@ -146,7 +146,7 @@ $script:Words = @{
     NavCheats     = @('Cheats', 'Cheats', 'Trucos')
     CheatsText    = @('Os cheats ficam no F1, aba Cheats, durante o jogo. Aqui você escolhe quais já começam ligados quando o jogo abrir.', 'The cheats are in F1, Cheats tab, while playing. Here you pick which are already on when the game starts.', 'Los trucos están en F1, pestaña Trucos, durante el juego. Aquí eliges cuáles ya empiezan activados al abrir el juego.')
     CheatsStart   = @('Ligados ao abrir o jogo', 'On when the game starts', 'Activados al abrir el juego')
-    CheatsInGame  = @('Só no F1, durante o jogo', 'Only in F1, while playing', 'Solo en F1, durante el juego')
+    CheatsInGame  = @('O resto (teleporte, carros, armas, dinheiro, clima, hora, personagem e mais) fica só no F1, durante o jogo. Lá a aba começa trancada: aperte "Ativar cheats" para liberar.', 'The rest (teleport, cars, weapons, money, weather, time, character and more) is only in F1, while playing. There the tab starts locked: press "Turn on cheats" to unlock it.', 'El resto (teletransporte, coches, armas, dinero, clima, hora, personaje y más) está solo en F1, durante el juego. Allí la pestaña empieza bloqueada: pulsa "Activar trucos" para desbloquearla.')
     CheatsSaved   = @('Salvo: vale na próxima vez que o jogo abrir.', 'Saved: it applies the next time the game starts.', 'Guardado: vale la próxima vez que se abra el juego.')
     AchText       = @('As conquistas do jogo, marcadas quando você ganha. Ficam guardadas neste PC e numa cópia em Documentos\sixmoon saves: desinstalar o sixmoon não apaga nenhuma.', 'The game''s achievements, marked when you earn them. They are kept on this PC and in a copy in Documents\sixmoon saves: uninstalling sixmoon removes none of them.', 'Los logros del juego, marcados cuando los ganas. Se guardan en este PC y en una copia en Documentos\sixmoon saves: desinstalar sixmoon no borra ninguno.')
     AchTotals     = @('{0} de {1} ganhas  ·  {2} de {3} pontos', '{0} of {1} earned  ·  {2} of {3} points', '{0} de {1} ganados  ·  {2} de {3} puntos')
@@ -173,7 +173,7 @@ $script:Words = @{
     ModsCommunity = @('Mods da comunidade', 'Community mods', 'Mods de la comunidad')
     ModsCommText  = @('Feitos por outras pessoas para a base do sixmoon (VIctory). O sixmoon não traz nem baixa nenhum: abra a página, leia e baixe você mesmo.', 'Made by other people for sixmoon''s base (VIctory). sixmoon carries and downloads none of them: open the page, read it and download it yourself.', 'Hechos por otras personas para la base de sixmoon (VIctory). sixmoon no trae ni descarga ninguno: abre la página, léela y descárgalo tú mismo.')
     ModPage       = @('Abrir a página', 'Open the page', 'Abrir la página')
-    ModGhst       = @('Menu de trapaças no F4: personagem, veículo e armas. É um .dll: baixe na página e use "Adicionar um mod".', 'A trainer menu on F4: the character, vehicles and weapons. It is a .dll: download it from the page and use "Add a mod".', 'Menú de trucos en F4: personaje, vehículos y armas. Es un .dll: descárgalo de la página y usa "Añadir un mod".')
+    ModGhst       = @('Menu de trapaças no F4: personagem, veículo e armas. Quase tudo dele já está na aba Cheats do F1, sem baixar nada. É um .dll: baixe na página e use "Adicionar um mod".', 'A trainer menu on F4: the character, vehicles and weapons. Almost all of it is already in the F1 Cheats tab, with nothing to download. It is a .dll: download it from the page and use "Add a mod".', 'Menú de trucos en F4: personaje, vehículos y armas. Casi todo ya está en la pestaña Trucos del F1, sin descargar nada. Es un .dll: descárgalo de la página y usa "Añadir un mod".')
     ModMandy      = @('Menu de mods no F5. Vem como xinput1_4.dll, que vai ao lado do sixmoon.exe (não na pasta de mods).', 'A mod menu on F5. It comes as xinput1_4.dll, which goes beside sixmoon.exe (not in the mods folder).', 'Menú de mods en F5. Viene como xinput1_4.dll, que va junto a sixmoon.exe (no en la carpeta de mods).')
     ModHook       = @('Carregador de scripts .asi, para usar ou criar scripts. Avançado: feito para outro fork, pode precisar de ajustes.', 'A loader of .asi scripts, to use or make scripts. Advanced: made for another fork, it may need work.', 'Cargador de scripts .asi, para usar o crear scripts. Avanzado: hecho para otro fork, puede necesitar ajustes.')
     NewsText      = @('O que mudou em cada versão do sixmoon, no programa e no launcher.', 'What changed in each version of sixmoon, the program and the launcher.', 'Lo que cambió en cada versión de sixmoon, en el programa y en el launcher.')
@@ -1552,38 +1552,41 @@ function Show-Cheats {
     $warn = New-Card '#F472B6'
     $warn.Child.Children.Add((New-Text ([string]$Data.menu.cheat_warning[$Lang]) 15 'SemiBold' '#F9A8D4')) | Out-Null
     $Page.Children.Add($warn) | Out-Null
-    $list = @($Data.menu.cheats)
+    $list = @($Data.menu.cheats | Where-Object { $_.toggle })
     $now = @(([string](Read-Settings)['SIXMOON_CHEATS']) -split '[, ;]' | Where-Object { $_ })
     $Page.Children.Add((New-Sub (Tx 'CheatsStart'))) | Out-Null
-    $c = New-Card
-    foreach ($ch in ($list | Where-Object { $_.toggle })) {
-        $box = New-Object Windows.Controls.CheckBox
-        $box.Content = [string]$ch.name[$Lang]
-        $box.Tag = [string]$ch.id
-        $box.IsChecked = $now -contains [string]$ch.id
-        $box.Margin = '0,6,0,0'
-        $box.ToolTip = [string]$ch.about[$Lang]
-        $box.Add_Click({
-            param($s)
-            $on = @()
-            foreach ($o in $s.Parent.Children) { if ($o -is [Windows.Controls.CheckBox] -and $o.IsChecked) { $on += [string]$o.Tag } }
-            if ($on.Count) { Write-Setting 'SIXMOON_CHEATS' ($on -join ',') } else { Remove-Settings @('SIXMOON_CHEATS') }
-            Show-Toast (Tx 'CheatsSaved')
-        })
-        $c.Child.Children.Add($box) | Out-Null
-        $t = New-Dim ([string]$ch.about[$Lang]); $t.Margin = '26,0,0,4'
-        $c.Child.Children.Add($t) | Out-Null
+    # One card per page of the F1 tab, in its order; every box of every card is saved together.
+    $script:CheatBoxes = @()
+    $pages = [ordered]@{}
+    foreach ($ch in $list) {
+        $p = [string]$ch.page[$Lang]
+        if (-not $pages.Contains($p)) { $pages[$p] = @() }
+        $pages[$p] += $ch
     }
-    $Page.Children.Add($c) | Out-Null
-    $Page.Children.Add((New-Sub (Tx 'CheatsInGame'))) | Out-Null
-    $c = New-Card
-    foreach ($ch in ($list | Where-Object { -not $_.toggle })) {
-        $t = New-Text ('•  ' + [string]$ch.name[$Lang]) 14 'SemiBold'; $t.Margin = '0,6,0,0'
-        $c.Child.Children.Add($t) | Out-Null
-        $t = New-Dim ([string]$ch.about[$Lang]); $t.Margin = '16,0,0,2'
-        $c.Child.Children.Add($t) | Out-Null
+    foreach ($p in $pages.Keys) {
+        $c = New-Card
+        $c.Child.Children.Add((New-Text $p 15 'SemiBold' '#F9A8D4')) | Out-Null
+        foreach ($ch in $pages[$p]) {
+            $box = New-Object Windows.Controls.CheckBox
+            $box.Content = [string]$ch.name[$Lang]
+            $box.Tag = [string]$ch.id
+            $box.IsChecked = $now -contains [string]$ch.id
+            $box.Margin = '0,6,0,0'
+            $box.ToolTip = [string]$ch.about[$Lang]
+            $box.Add_Click({
+                $on = @($script:CheatBoxes | Where-Object { $_.IsChecked } | ForEach-Object { [string]$_.Tag })
+                if ($on.Count) { Write-Setting 'SIXMOON_CHEATS' ($on -join ',') } else { Remove-Settings @('SIXMOON_CHEATS') }
+                Show-Toast (Tx 'CheatsSaved')
+            })
+            $script:CheatBoxes += $box
+            $c.Child.Children.Add($box) | Out-Null
+            $t = New-Dim ([string]$ch.about[$Lang]); $t.Margin = '26,0,0,4'
+            $c.Child.Children.Add($t) | Out-Null
+        }
+        $Page.Children.Add($c) | Out-Null
     }
-    $Page.Children.Add($c) | Out-Null
+    $d = New-Dim (Tx 'CheatsInGame'); $d.Margin = '0,10,0,0'
+    $Page.Children.Add($d) | Out-Null
 }
 
 function Show-News {

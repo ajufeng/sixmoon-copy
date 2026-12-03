@@ -1,9 +1,33 @@
-sixmoon 1.2.0 (do srmoon)
+sixmoon 1.2.1 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.2.1
+- CHEATS COMPLETOS: a aba CHEATS do F1 agora tem quase tudo de um trainer,
+  em páginas: Jogador, Atributos (vida, fôlego, luta e foco da Lucia e do
+  Jason), Dinheiro, Armas (uma por uma ou em kit, na mão ou no chão),
+  Personagem (virar outra pessoa), Veículo (consertar, NOS no Shift, modo
+  trator, portas, luzes, vidros, pulo, limite de velocidade), carros, barcos
+  e aviões para criar, Teleporte (marcador do mapa, 3 posições salvas, ir
+  até o outro protagonista ou trazer ele), Mundo (trânsito, pessoas,
+  gravidade, chuva, vento, limpar a área, pular missão, pular cena, pular
+  ponto de controle ao falhar, criar companheiro), Clima, Hora e
+  Informações. Também: voar e atravessar tudo (noclip), super pulo, tiro
+  explosivo, matar com um tiro, imunidades, relacionamento e perfil
+  criminal.
+- BOTÃO ATIVAR CHEATS: a aba começa trancada. "Ativar cheats" avisa que o
+  save fica sem conquistas para sempre e só libera ao apertar de novo.
+- O QUE NÃO VEM NO ZIP: as listas de carros, armas e personagens e o
+  arquivo de dados que criar carro, arma, dinheiro e pular missão usam são
+  coisas do jogo, então ficam fora do sixmoon (como a lista de conquistas).
+  Sem eles essas linhas dizem o que falta; o resto funciona.
+- F1 AVISA "AO REINICIAR": uma opção mudada que só vale quando o jogo abrir
+  de novo fica marcada, e a explicação diz o que está valendo agora no jogo
+  aberto.
+- LAUNCHER: a página Cheats separa as opções em grupos, como no F1.
 
 O QUE HÁ DE NOVO NA 1.2.0
 - CONQUISTAS: as 55 conquistas do jogo, com nome, descrição, pontos e

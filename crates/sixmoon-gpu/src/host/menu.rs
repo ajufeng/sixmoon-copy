@@ -104,13 +104,6 @@ pub(crate) fn locale() -> String {
 struct Texts {
     title: L3,
     tabs: [L3; 8],
-    cheat_names: [L3; 28],
-    cheat_about: [L3; 28],
-    cheat_on: L3,
-    cheat_off: L3,
-    cheat_do: L3,
-    cheat_warning: L3,
-    cheat_notes: [L3; 5],
     achievements_locked: [L3; 4],
     save_button: L3,
     help_click: L3,
@@ -136,6 +129,8 @@ struct Texts {
     help_tab: L3,
     help_back: L3,
     live: L3,
+    after_restart: L3,
+    running_now: L3,
     changed: L3,
     not_set: L3,
     standard: L3,
@@ -190,79 +185,8 @@ const T: Texts = Texts {
         L3("CONQUISTAS", "ACHIEVEMENTS", "LOGROS"),
         L3("CHEATS", "CHEATS", "TRUCOS"),
     ],
-    cheat_names: [
-        L3("Modo deus", "God mode", "Modo dios"),
-        L3("Munição infinita", "Infinite ammo", "Munición infinita"),
-        L3("Foco, fôlego e vida sempre cheios", "Focus, stamina and health always full", "Foco, aguante y vida siempre llenos"),
-        L3("Nunca procurado", "Never wanted", "Nunca buscado"),
-        L3("Não cair (sem ragdoll)", "Never fall (no ragdoll)", "No caer (sin ragdoll)"),
-        L3("Correr rápido", "Fast run", "Correr rápido"),
-        L3("Invisível", "Invisible", "Invisible"),
-        L3("Polícia ignora você", "Police ignore you", "La policía te ignora"),
-        L3("Todos ignoram você", "Everyone ignores you", "Todos te ignoran"),
-        L3("Fôlego infinito na água", "Endless breath underwater", "Aliento infinito bajo el agua"),
-        L3("Veículo invencível", "Invincible vehicle", "Vehículo invencible"),
-        L3("Câmera lenta", "Slow motion", "Cámara lenta"),
-        L3("Ruas vazias", "Empty streets", "Calles vacías"),
-        L3("Curar", "Heal", "Curar"),
-        L3("Tirar procurado", "Clear wanted level", "Quitar búsqueda"),
-        L3("Mais uma estrela de procurado", "One more wanted star", "Una estrella más de búsqueda"),
-        L3("Armas: básicas", "Weapons: basic", "Armas: básicas"),
-        L3("Armas: pistoleiro", "Weapons: gunslinger", "Armas: pistolero"),
-        L3("Armas: pesadas", "Weapons: heavy", "Armas: pesadas"),
-        L3("Armas: furtivas", "Weapons: stealth", "Armas: sigilo"),
-        L3("Consertar veículo", "Repair vehicle", "Reparar vehículo"),
-        L3("Desvirar veículo", "Flip vehicle upright", "Enderezar vehículo"),
-        L3("Turbo no veículo", "Vehicle boost", "Turbo del vehículo"),
-        L3("Ir 10 m para frente", "Go 10 m ahead", "Ir 10 m adelante"),
-        L3("Hora: manhã (6h)", "Time: morning (6:00)", "Hora: mañana (6:00)"),
-        L3("Hora: meio-dia", "Time: noon", "Hora: mediodía"),
-        L3("Hora: fim de tarde (18h)", "Time: evening (18:00)", "Hora: tarde (18:00)"),
-        L3("Hora: meia-noite", "Time: midnight", "Hora: medianoche"),
-    ],
-    cheat_about: [
-        L3("Você não perde vida com tiro, queda, fogo ou explosão.", "You lose no health to shots, falls, fire or explosions.", "No pierdes vida por disparos, caídas, fuego o explosiones."),
-        L3("A arma nunca precisa recarregar.", "Your weapon never needs reloading.", "El arma nunca necesita recargar."),
-        L3("Enche o tempo todo o Foco de combate, o fôlego, a vida e as outras barras do personagem.", "Keeps Combat Focus, stamina, health and the character's other bars full all the time.", "Llena todo el tiempo el Foco de combate, el aguante, la vida y las otras barras del personaje."),
-        L3("A polícia nunca vem atrás de você: as estrelas ficam em zero.", "The police never come after you: the stars stay at zero.", "La policía nunca te persigue: las estrellas quedan en cero."),
-        L3("O personagem não cai nem desaba com batidas e empurrões.", "The character does not fall or go limp from hits and shoves.", "El personaje no cae ni se desploma con golpes y empujones."),
-        L3("Corre mais rápido a pé.", "Runs faster on foot.", "Corre más rápido a pie."),
-        L3("Os outros não te veem na tela (você também some).", "Others cannot see you (you vanish from the picture too).", "Los demás no te ven (tú también desapareces)."),
-        L3("A polícia não reage ao que você faz.", "The police do not react to what you do.", "La policía no reacciona a lo que haces."),
-        L3("Ninguém reage ao que você faz.", "Nobody reacts to what you do.", "Nadie reacciona a lo que haces."),
-        L3("Fica embaixo da água o quanto quiser.", "Stay underwater as long as you like.", "Quédate bajo el agua lo que quieras."),
-        L3("O veículo em que você está não quebra nem fura pneu.", "The vehicle you are in does not break or burst a tyre.", "El vehículo en el que estás no se rompe ni pincha."),
-        L3("O jogo inteiro fica mais devagar.", "The whole game slows down.", "Todo el juego va más lento."),
-        L3("Tira os carros e as pessoas das ruas enquanto estiver ligado.", "Takes the cars and the people off the streets while on.", "Quita los coches y la gente de las calles mientras esté activado."),
-        L3("Enche a vida e as barras do personagem uma vez.", "Fills health and the character's bars once.", "Llena la vida y las barras del personaje una vez."),
-        L3("Some com as estrelas de procurado agora.", "Removes the wanted stars now.", "Quita las estrellas de búsqueda ahora."),
-        L3("Sobe uma estrela de procurado.", "Raises the wanted level by one star.", "Sube una estrella de búsqueda."),
-        L3("O conjunto de armas básicas do próprio jogo.", "The game's own basic weapon set.", "El conjunto de armas básicas del propio juego."),
-        L3("O conjunto de armas de pistoleiro do próprio jogo.", "The game's own gunslinger weapon set.", "El conjunto de armas de pistolero del propio juego."),
-        L3("O conjunto de armas pesadas do próprio jogo.", "The game's own heavy weapon set.", "El conjunto de armas pesadas del propio juego."),
-        L3("O conjunto de armas furtivas do próprio jogo.", "The game's own stealth weapon set.", "El conjunto de armas de sigilo del propio juego."),
-        L3("Conserta e limpa o veículo em que você está.", "Repairs and cleans the vehicle you are in.", "Repara y limpia el vehículo en el que estás."),
-        L3("Põe o veículo em pé de novo, virado para o mesmo lado.", "Puts the vehicle back on its wheels, facing the same way.", "Pone el vehículo de pie otra vez, mirando al mismo lado."),
-        L3("Dá um empurrão forte para frente no veículo.", "Gives the vehicle a strong push forward.", "Da un empujón fuerte hacia adelante al vehículo."),
-        L3("Leva você (ou o seu veículo) 10 metros para frente.", "Takes you (or your vehicle) 10 metres ahead.", "Te lleva (o a tu vehículo) 10 metros adelante."),
-        L3("Muda a hora do jogo para 6 da manhã.", "Sets the game's clock to 6 in the morning.", "Pone el reloj del juego a las 6 de la mañana."),
-        L3("Muda a hora do jogo para meio-dia.", "Sets the game's clock to noon.", "Pone el reloj del juego al mediodía."),
-        L3("Muda a hora do jogo para 6 da tarde.", "Sets the game's clock to 6 in the evening.", "Pone el reloj del juego a las 6 de la tarde."),
-        L3("Muda a hora do jogo para meia-noite.", "Sets the game's clock to midnight.", "Pone el reloj del juego a medianoche."),
-    ],
-    cheat_on: L3("LIGADO", "ON", "ACTIVADO"),
-    cheat_off: L3("DESLIGADO", "OFF", "DESACTIVADO"),
-    cheat_do: L3("FAZER", "DO IT", "HACER"),
-    cheat_warning: L3("Usar qualquer cheat desliga as conquistas até fechar o jogo, e o save gravado depois fica sem conquistas para sempre.", "Using any cheat turns achievements off until the game closes, and the save written after it never gives achievements again.", "Usar cualquier truco desactiva los logros hasta cerrar el juego, y la partida guardada después ya no da logros nunca."),
-    cheat_notes: [
-        L3("Feito: {name}.", "Done: {name}.", "Hecho: {name}."),
-        L3("Preparando os cheats (só na primeira vez, um segundo)...", "Getting the cheats ready (the first time only, a second)...", "Preparando los trucos (solo la primera vez, un segundo)..."),
-        L3("Sem personagem agora (tela de carregar ou menu): tento de novo quando tiver.", "No character now (a loading screen or a menu): tried again when there is one.", "Sin personaje ahora (pantalla de carga o menú): se intenta otra vez cuando haya."),
-        L3("Entre num veículo primeiro.", "Get in a vehicle first.", "Sube a un vehículo primero."),
-        L3("Este cheat não funciona nesta versão do jogo.", "This cheat does not work in this build of the game.", "Este truco no funciona en esta versión del juego."),
-    ],
     achievements_locked: [
-        L3("Conquistas desligadas nesta partida: um cheat foi usado.", "Achievements are off this session: a cheat was used.", "Logros desactivados en esta sesión: se usó un truco."),
+        L3("Conquistas desligadas nesta partida: os cheats estão ativados.", "Achievements are off this session: cheats are on.", "Logros desactivados en esta sesión: los trucos están activados."),
         L3("Conquistas desligadas nesta partida: há um mod ligado.", "Achievements are off this session: a mod is on.", "Logros desactivados en esta sesión: hay un mod activado."),
         L3("Conquistas desligadas: este save foi jogado com cheats ou mods.", "Achievements are off: this save was played with cheats or mods.", "Logros desactivados: esta partida se jugó con trucos o mods."),
         L3("Conquistas desligadas: este save não foi feito neste PC (baixado ou copiado).", "Achievements are off: this save was not made on this PC (downloaded or copied).", "Logros desactivados: esta partida no se hizo en este PC (descargada o copiada)."),
@@ -291,6 +215,8 @@ const T: Texts = Texts {
     help_tab: L3("ABA", "TAB", "PESTAÑA"),
     help_back: L3("VOLTAR", "BACK", "VOLVER"),
     live: L3("AO VIVO", "LIVE", "EN VIVO"),
+    after_restart: L3("AO REINICIAR", "AT RESTART", "AL REINICIAR"),
+    running_now: L3("Agora, neste jogo aberto: {v}. O que está escolhido acima só vale quando o jogo abrir de novo.", "Now, in this running game: {v}. What is picked above applies only when the game starts again.", "Ahora, en este juego abierto: {v}. Lo elegido arriba solo vale cuando el juego se abra de nuevo."),
     changed: L3("* = mudou: vale na próxima vez que o jogo abrir, salvo se AO VIVO", "* = changed: applies at the next start unless LIVE", "* = cambió: vale al próximo inicio, salvo si EN VIVO"),
     not_set: L3("não definido", "not set", "no definido"),
     standard: L3("padrão", "default", "predeterminado"),
@@ -1167,9 +1093,26 @@ fn rows_of(tab: usize) -> Vec<Row> {
         rows.extend((0..crate::achieve::all().len()).map(Row::Achievement));
     }
     if tab == CHEATS_TAB {
-        rows.extend((0..crate::cheats::LIST.len()).map(Row::Cheat));
+        rows.extend((0..crate::cheats::entries(crate::cheats::page()).len()).map(Row::Cheat));
     }
     rows
+}
+
+/// How many lines Left and Right move in a long list of the Cheats tab.
+const CHEAT_LIST_PAGE: usize = 10;
+
+/// Line `n` of the Cheats page shown.
+fn cheat_entry(n: usize) -> Option<crate::cheats::Entry> {
+    crate::cheats::entries(crate::cheats::page()).get(n).copied()
+}
+
+/// The cheats module's number for a language.
+fn lang_index(lang: Lang) -> usize {
+    match lang {
+        Lang::Pt => 0,
+        Lang::En => 1,
+        Lang::Es => 2,
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -1182,7 +1125,7 @@ enum Row {
     Key(usize, usize),
     /// An achievement, by its place in `crate::achieve::all` (read only).
     Achievement(usize),
-    /// A cheat, by its place in `crate::cheats::LIST`.
+    /// A line of the Cheats page shown, by its place in `crate::cheats::entries`.
     Cheat(usize),
 }
 
@@ -1340,6 +1283,12 @@ pub(super) struct Menu {
 }
 
 impl Menu {
+    /// Whether item `i` was changed in this run and the change waits for the next start (this
+    /// run keeps what it started with: the menu shows the setting chosen, not the one in use).
+    fn waits_for_restart(&self, i: usize) -> bool {
+        !live(&ITEMS[i]) && self.values[i] != self.at_start[i]
+    }
+
     pub(super) fn new() -> Menu {
         // Start the key thread now: F1 must be seen while the menu is closed.
         let _ = keys();
@@ -1701,6 +1650,18 @@ impl Menu {
                 self.changed = true;
                 continue;
             }
+            // Esc on a page of the Cheats tab goes back a page, not out of the menu.
+            if open
+                && vk == VK_ESCAPE
+                && self.tab == CHEATS_TAB
+                && self.capturing.is_none()
+                && let Some(at) = crate::cheats::back()
+            {
+                self.at = at;
+                self.note.clear();
+                self.changed = true;
+                continue;
+            }
             if vk == VK_F1 || (open && vk == VK_ESCAPE) {
                 crate::SETTINGS_MENU_OPEN.store(!open && vk == VK_F1, Ordering::Relaxed);
                 self.note.clear();
@@ -1880,13 +1841,66 @@ impl Menu {
             VK_DOWN => self.at = step_rows(&rows, self.at, 1),
             VK_TAB | VK_NEXT => self.go_tab(f1_tab_after(self.tab, 1)),
             VK_PRIOR => self.go_tab(f1_tab_after(self.tab, -1)),
+            // In a long list of the Cheats tab, Left and Right turn its page.
+            VK_LEFT | VK_RIGHT if matches!(rows[self.at], Row::Cheat(n) if cheat_entry(n).is_some_and(crate::cheats::in_list)) => {
+                let by = if vk == VK_LEFT { -(CHEAT_LIST_PAGE as isize) } else { CHEAT_LIST_PAGE as isize };
+                let first = rows.iter().position(|r| matches!(r, Row::Cheat(n) if cheat_entry(*n).is_some_and(crate::cheats::in_list))).unwrap_or(0);
+                self.at = (self.at as isize + by).clamp(first as isize, total as isize - 1) as usize;
+            }
             VK_LEFT => self.act(rows[self.at], -1),
-            VK_RIGHT | VK_RETURN => self.act(rows[self.at], 1),
+            VK_RIGHT => self.act(rows[self.at], 1),
+            VK_RETURN => self.enter(rows[self.at]),
+            _ => {}
+        }
+    }
+
+    /// Enter, or a click, on a row: as Right, but a number of the Cheats tab is given as it is.
+    fn enter(&mut self, row: Row) {
+        match row {
+            Row::Cheat(n) => self.act_cheat(n, 1, true),
+            _ => self.act(row, 1),
+        }
+    }
+
+    /// Enter (`enter`), Left (-1) or Right (+1) on line `n` of the Cheats page shown.
+    fn act_cheat(&mut self, n: usize, step: isize, enter: bool) {
+        use crate::cheats::{Entry, Kind, ROWS};
+        let Some(entry) = cheat_entry(n) else { return };
+        let confirm = crate::cheats::CONFIRM.get(lang_index(lang()));
+        let confirmed = self.note == confirm;
+        self.note.clear();
+        match entry {
+            Entry::Row(i) if ROWS[i].id == "enable" && step > 0 => {
+                if confirmed {
+                    crate::cheats::enable();
+                    self.at = 0;
+                } else {
+                    self.note = confirm.to_owned();
+                }
+            }
+            Entry::Row(i) if ROWS[i].id == "enable" => {}
+            Entry::Row(i) => match ROWS[i].kind {
+                Kind::Go(page) if step > 0 => {
+                    crate::cheats::open(page, n);
+                    let rows = rows_of(self.tab);
+                    self.at = if rows.first().is_some_and(|r| r.pickable()) { 0 } else { step_rows(&rows, 0, 1) };
+                }
+                Kind::Go(_) => {}
+                _ => {
+                    crate::cheats::press(i, step, enter);
+                }
+            },
+            _ if step > 0 => {
+                crate::cheats::press_entry(entry);
+            }
             _ => {}
         }
     }
 
     fn go_tab(&mut self, tab: usize) {
+        if tab == CHEATS_TAB {
+            crate::cheats::home_page();
+        }
         self.tab = tab;
         let rows = rows_of(tab);
         self.at = if rows.first().is_some_and(|r| r.pickable()) { 0 } else { step_rows(&rows, 0, 1) };
@@ -1901,7 +1915,7 @@ impl Menu {
             Click::Row(n) => {
                 if let Some(row) = rows.get(n).copied().filter(|r| r.pickable()) {
                     self.at = n;
-                    self.act(row, 1);
+                    self.enter(row);
                 }
             }
             Click::Less(n) | Click::More(n) => {
@@ -1986,12 +2000,7 @@ impl Menu {
                     CAPTURE.store(true, Ordering::Relaxed);
                 }
             }
-            Row::Cheat(c) if step > 0 => {
-                if let Some(cheat) = crate::cheats::LIST.get(c) {
-                    crate::cheats::press(*cheat);
-                    self.note.clear();
-                }
-            }
+            Row::Cheat(n) => self.act_cheat(n, step, false),
             Row::Action(a) if step > 0 => match a {
                 0 => self.save_and_ask(),
                 PRELOAD if !confirmed => self.note = T.confirm_preload.get(lang()).to_owned(),
@@ -2064,6 +2073,12 @@ impl Menu {
         // Rows.
         let rows = rows_of(self.tab);
         let achievements = if self.tab == ACHIEVEMENTS_TAB { crate::achieve::all() } else { Vec::new() };
+        let cheat_entries = if self.tab == CHEATS_TAB { crate::cheats::entries(crate::cheats::page()) } else { Vec::new() };
+        // Where in the Cheats tab: its pages from the first to the one shown.
+        if self.tab == CHEATS_TAB {
+            let path: Vec<&str> = crate::cheats::path().iter().map(|p| p.title().get(lang_index(lang))).collect();
+            canvas.text(&path.join("  ›  "), w - s(60.0), s(30.0), heading(26.0, PINK, Align::Right));
+        }
         let row_h = s(54.0);
         let list_w = (w as f32 * 0.58) as i32;
         let value_x = left + (list_w as f32 * 0.62) as i32;
@@ -2093,6 +2108,14 @@ impl Menu {
                     let mut mark = String::new();
                     if self.values[i] != self.started[i] {
                         mark.push('*');
+                    }
+                    // Saved, but this run still has what it started with (a change of a
+                    // setting that is not live needs a restart).
+                    if self.waits_for_restart(i) {
+                        if !mark.is_empty() {
+                            mark.push(' ');
+                        }
+                        mark.push_str(T.after_restart.get(lang));
                     }
                     if live(item) {
                         if !mark.is_empty() {
@@ -2127,14 +2150,14 @@ impl Menu {
                     canvas.text(key.what.get(lang), left + s(260.0).max(kw + s(20.0)), y + s(12.0), body(26.0, ink));
                 }
                 Row::Cheat(c) => {
-                    let cheat = crate::cheats::LIST[c];
-                    canvas.text(T.cheat_names[c].get(lang), left, y + s(12.0), body(26.0, ink));
-                    let (state, colour) = match cheat.kind() {
-                        crate::cheats::Kind::Toggle if crate::cheats::on(cheat) => (T.cheat_on.get(lang), if picked { INK } else { GOLD }),
-                        crate::cheats::Kind::Toggle => (T.cheat_off.get(lang), if picked { INK } else { DIM }),
-                        crate::cheats::Kind::Action => (T.cheat_do.get(lang), if picked { INK } else { PINK }),
-                    };
-                    canvas.text(state, left + list_w - s(36.0), y + s(14.0), Style { face: Face::Heading, size: s(22.0) as u32, colour, align: Align::Right, upper: true });
+                    if let Some(entry) = cheat_entries.get(c).copied() {
+                        let li = lang_index(lang);
+                        canvas.text(&crate::cheats::name(entry, li), left, y + s(12.0), body(26.0, ink));
+                        let (state, on) = crate::cheats::shown_value(entry, li);
+                        let quiet = matches!(entry, crate::cheats::Entry::Row(i) if crate::cheats::ROWS[i].kind == crate::cheats::Kind::Toggle);
+                        let colour = if picked { INK } else if on { GOLD } else if quiet { DIM } else { PINK };
+                        canvas.text(&state, left + list_w - s(36.0), y + s(14.0), Style { face: Face::Heading, size: s(22.0) as u32, colour, align: Align::Right, upper: true });
+                    }
                 }
                 Row::Achievement(n) => {
                     if let Some((entry, at)) = achievements.get(n) {
@@ -2165,6 +2188,11 @@ impl Menu {
         // The explanation of the row picked, wrapped.
         let about_owned: String;
         let about = match rows.get(self.at) {
+            Some(Row::Item(i)) if self.waits_for_restart(*i) => {
+                let now = shown_value(&ITEMS[*i], &self.at_start[*i], lang);
+                about_owned = format!("{} {}", ITEMS[*i].about.get(lang), T.running_now.get(lang).replace("{v}", &now));
+                &about_owned
+            }
             Some(Row::Item(i)) => ITEMS[*i].about.get(lang),
             Some(Row::Action(a)) => T.about_actions[*a].get(lang),
             Some(Row::Key(section, k)) => if CONTROLS[*section].1[*k].action.is_some() { T.about_bind.get(lang) } else { T.about_key.get(lang) },
@@ -2177,7 +2205,12 @@ impl Menu {
                 &about_owned
             }
             Some(Row::Cheat(c)) => {
-                about_owned = format!("{} {}", T.cheat_about[*c].get(lang), locked_text(lang).unwrap_or_else(|| T.cheat_warning.get(lang).to_owned()));
+                let li = lang_index(lang);
+                about_owned = match cheat_entries.get(*c).copied() {
+                    Some(e @ crate::cheats::Entry::Row(i)) if crate::cheats::ROWS[i].id == "enable" => crate::cheats::about(e, li),
+                    Some(e) => format!("{} {}", crate::cheats::about(e, li), locked_text(lang).unwrap_or_else(|| crate::cheats::WARNING.get(li).to_owned())),
+                    None => String::new(),
+                };
                 &about_owned
             }
             None if self.tab == ACHIEVEMENTS_TAB => T.achievements_none.get(lang),
@@ -2192,7 +2225,7 @@ impl Menu {
             yy += s(28.0);
         }
         // The note, the key prompts, the buttons and the credit.
-        let cheat_note = if self.tab == CHEATS_TAB && self.note.is_empty() { crate::cheats::last_note().map(|n| cheat_note_text(n, lang)) } else { None };
+        let cheat_note = if self.tab == CHEATS_TAB && self.note.is_empty() { crate::cheats::note_line(lang_index(lang)) } else { None };
         let note = match &cheat_note {
             Some(n) => n.clone(),
             None if self.note.is_empty() => T.changed.get(lang).to_owned(),
@@ -2603,20 +2636,6 @@ fn locked_text(lang: Lang) -> Option<String> {
     Some(T.achievements_locked[i].get(lang).to_owned())
 }
 
-/// What came of a cheat, for the menu's line.
-fn cheat_note_text((cheat, note): (Option<crate::cheats::Cheat>, crate::cheats::Note), lang: Lang) -> String {
-    use crate::cheats::Note;
-    let i = match note {
-        Note::Done => 0,
-        Note::Preparing => 1,
-        Note::NoPlayer => 2,
-        Note::NoVehicle => 3,
-        Note::NotHere => 4,
-    };
-    let name = cheat.map_or("", |c| T.cheat_names[c.index()].get(lang));
-    T.cheat_notes[i].get(lang).replace("{name}", name)
-}
-
 /// An achievement reached, as a card at the top right of the picture with a gold edge; the one
 /// for all of them larger, all in gold.
 fn paint_toast(canvas: &mut Canvas, toast: &crate::achieve::Toast, lang: Lang) {
@@ -2705,6 +2724,10 @@ fn json_l3(t: &L3) -> String {
     format!("[{},{},{}]", json_str(t.0), json_str(t.1), json_str(t.2))
 }
 
+fn json_tx(t: &crate::cheats::Tx) -> String {
+    format!("[{},{},{}]", json_str(t.0), json_str(t.1), json_str(t.2))
+}
+
 /// Everything the launcher (`sixmoon launcher`) shows of the settings, in one JSON object: the
 /// tabs, every setting of this menu with its values and what it does in the three languages,
 /// the controls and the bindings' names, and what this PC has with the settings recommended
@@ -2770,19 +2793,20 @@ pub(crate) fn launcher_json() -> String {
         pc.vram_mb,
         rec.join(","),
         achievements_json(),
-        crate::cheats::LIST
+        // The toggles (the launcher can switch those on for the start), with their page.
+        crate::cheats::ROWS
             .iter()
-            .enumerate()
-            .map(|(i, c)| format!(
-                "{{\"id\":{},\"name\":{},\"about\":{},\"toggle\":{}}}",
-                json_str(c.id()),
-                json_l3(&T.cheat_names[i]),
-                json_l3(&T.cheat_about[i]),
-                c.kind() == crate::cheats::Kind::Toggle
+            .filter(|r| r.kind == crate::cheats::Kind::Toggle)
+            .map(|r| format!(
+                "{{\"id\":{},\"page\":{},\"name\":{},\"about\":{},\"toggle\":true}}",
+                json_str(r.id),
+                json_tx(&r.page.title()),
+                json_tx(&r.name),
+                json_tx(&r.about)
             ))
             .collect::<Vec<_>>()
             .join(","),
-        json_l3(&T.cheat_warning)
+        json_tx(&crate::cheats::WARNING)
     ));
     out
 }
@@ -3008,6 +3032,27 @@ mod tests {
         let on = with("1");
         assert!(on.iter().any(|r| matches!(r, Row::Key(..))) && on.contains(&Row::Item(sens)));
         note_mnk(&[]);
+    }
+
+    #[test]
+    fn a_saved_change_that_needs_a_restart_stays_marked_until_the_next_start() {
+        let mut menu = menu();
+        let rays = ITEMS.iter().position(|i| i.var == "SIXMOON_DXR").expect("listed");
+        let fps = ITEMS.iter().position(|i| i.var == "SIXMOON_FPS_LINE").expect("listed");
+        menu.values = ITEMS.iter().map(|i| i.values[0].0.to_owned()).collect();
+        menu.at_start = menu.values.clone();
+        menu.values[rays] = "1".into();
+        menu.values[fps] = "1".into();
+        // Saved: no '*' any more, but this run still has its ray tracing off.
+        menu.started = menu.values.clone();
+        assert!(menu.waits_for_restart(rays));
+        // A live setting changes at once.
+        assert!(!menu.waits_for_restart(fps));
+        menu.values[rays] = menu.at_start[rays].clone();
+        assert!(!menu.waits_for_restart(rays));
+        let mut canvas = Canvas::new(1920, 1080);
+        menu.values[rays] = "1".into();
+        menu.paint(&mut canvas);
     }
 
     #[test]
