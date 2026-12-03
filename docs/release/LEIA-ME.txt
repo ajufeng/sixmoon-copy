@@ -1,9 +1,16 @@
-sixmoon 1.2.2 (do srmoon)
+sixmoon 1.2.3 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.2.3
+- LAUNCHER SEM A BARRA BRANCA: a barra de cima do Windows saiu. O fundo
+  escuro vai até o topo, com os botões de minimizar, maximizar e fechar no
+  estilo do sixmoon. Arrastar, mudar o tamanho e encaixar nos cantos da tela
+  continuam iguais.
+- A janelinha do "Atualizar agora" também ficou com a barra escura.
 
 O QUE HÁ DE NOVO NA 1.2.2
 - INSTALADOR: na página de versões do GitHub agora tem o sixmoon-setup.exe,

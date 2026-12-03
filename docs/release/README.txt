@@ -1,8 +1,15 @@
-sixmoon 1.2.2 (by srmoon)
+sixmoon 1.2.3 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.2.3
+- NO WHITE BAR ON THE LAUNCHER: Windows' title bar is gone. The dark
+  background goes all the way up, with minimize, maximize and close buttons
+  in sixmoon's style. Dragging, resizing and snapping to the screen's edges
+  work as before.
+- The "Update now" window has a dark title bar too.
 
 NEW IN 1.2.2
 - INSTALLER: the GitHub releases page now has sixmoon-setup.exe beside the

@@ -32,6 +32,14 @@ $form.Controls.Add($label)
 $bar = New-Object System.Windows.Forms.ProgressBar
 $bar.Left = 20; $bar.Top = 78; $bar.Width = 465; $bar.Height = 18; $bar.Minimum = 0; $bar.Maximum = 100
 $form.Controls.Add($bar)
+# The title bar dark like the launcher's (Windows 11: its colours; Windows 10 since 20H1: dark mode).
+try {
+    Add-Type -Namespace Sixmoon -Name Dwm -ErrorAction Stop -MemberDefinition '[System.Runtime.InteropServices.DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr window, int attribute, ref int value, int size);'
+    $dark = 1; $caption = 0x001A0B0E; $text = 0x00FFE7ED   # COLORREF 0x00BBGGRR: #0E0B1A, #EDE7FF
+    [void][Sixmoon.Dwm]::DwmSetWindowAttribute($form.Handle, 20, [ref]$dark, 4)
+    [void][Sixmoon.Dwm]::DwmSetWindowAttribute($form.Handle, 35, [ref]$caption, 4)
+    [void][Sixmoon.Dwm]::DwmSetWindowAttribute($form.Handle, 36, [ref]$text, 4)
+} catch {}
 $form.Show()
 
 function Show-Step([string]$Text, [int]$Percent = -1) {

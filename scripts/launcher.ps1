@@ -337,7 +337,44 @@ function Tx([string]$Key) { return $Words[$Key][$Lang] }
         Title="sixmoon" Width="1180" Height="760" MinWidth="980" MinHeight="620"
         WindowStartupLocation="CenterScreen" Background="#0E0B1A" Foreground="#EDE7FF"
         FontFamily="Segoe UI" FontSize="14" UseLayoutRounding="True">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
   <Window.Resources>
+    <Style x:Key="Cap" TargetType="Button">
+      <Setter Property="Foreground" Value="#CFC5F0"/>
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="#00000000" Width="46" Height="38">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#251E44"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#33285C"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="CapClose" TargetType="Button" BasedOn="{StaticResource Cap}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="#00000000" Width="46" Height="38">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#E11D48"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="b" Property="Background" Value="#BE123C"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <SolidColorBrush x:Key="Card" Color="#1A1530"/>
     <SolidColorBrush x:Key="Line" Color="#2E2650"/>
     <SolidColorBrush x:Key="Dim" Color="#A79CC9"/>
@@ -423,7 +460,7 @@ function Tx([string]$Key) { return $Words[$Key][$Lang] }
       <Setter Property="Margin" Value="0,6"/>
     </Style>
   </Window.Resources>
-  <Grid>
+  <Grid x:Name="Root">
     <Grid.ColumnDefinitions>
       <ColumnDefinition Width="240"/>
       <ColumnDefinition Width="*"/>
@@ -451,10 +488,19 @@ function Tx([string]$Key) { return $Words[$Key][$Lang] }
       </DockPanel>
     </Border>
     <Grid Grid.Column="1">
-      <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel x:Name="Page" Margin="34,28,34,34"/>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="38"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+        <Button x:Name="CapMin" Style="{StaticResource Cap}" Content="&#xE921;"/>
+        <Button x:Name="CapMax" Style="{StaticResource Cap}" Content="&#xE922;"/>
+        <Button x:Name="CapClose" Style="{StaticResource CapClose}" Content="&#xE8BB;"/>
+      </StackPanel>
+      <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="Page" Margin="34,2,34,34"/>
       </ScrollViewer>
-      <Border x:Name="Toast" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,24" Padding="18,10" CornerRadius="10" Background="#EC4899" Visibility="Collapsed">
+      <Border x:Name="Toast" Grid.Row="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,24" Padding="18,10" CornerRadius="10" Background="#EC4899" Visibility="Collapsed">
         <TextBlock x:Name="ToastText" Foreground="#2A0A1E" FontWeight="SemiBold" TextWrapping="Wrap" MaxWidth="700"/>
       </Border>
     </Grid>
@@ -466,6 +512,40 @@ $reader = New-Object System.Xml.XmlNodeReader $xaml
 $Win = [Windows.Markup.XamlReader]::Load($reader)
 function Find([string]$Name) { return $Win.FindName($Name) }
 $Page = Find 'Page'
+
+# No title bar of Windows' (white, 1.2.2): the window draws its own (WindowChrome above, the
+# buttons at the top right), and Windows still moves, sizes and snaps it. What Windows draws
+# around it is in the launcher's colours: on Windows 11 a round-cornered (DWMWA_WINDOW_CORNER_
+# PREFERENCE 33) dark purple border (DWMWA_BORDER_COLOR 34), and for the moment the frame shows
+# while it is drawn the caption's colours (35, 36) and dark mode (20, Windows 10 since 20H1).
+# Older Windows ignores what it does not know.
+try {
+    Add-Type -Namespace Sixmoon -Name Dwm -ErrorAction Stop -MemberDefinition '[System.Runtime.InteropServices.DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(System.IntPtr window, int attribute, ref int value, int size);'
+} catch {}
+function Set-DarkTitle($Window) {
+    try {
+        $handle = (New-Object Windows.Interop.WindowInteropHelper $Window).EnsureHandle()
+        $dark = 1; $round = 2; $border = 0x0050262E; $caption = 0x001A0B0E; $text = 0x00FFE7ED   # COLORREF 0x00BBGGRR: #2E2650, #0E0B1A, #EDE7FF
+        [void][Sixmoon.Dwm]::DwmSetWindowAttribute($handle, 20, [ref]$dark, 4)
+        [void][Sixmoon.Dwm]::DwmSetWindowAttribute($handle, 33, [ref]$round, 4)
+        [void][Sixmoon.Dwm]::DwmSetWindowAttribute($handle, 34, [ref]$border, 4)
+        [void][Sixmoon.Dwm]::DwmSetWindowAttribute($handle, 35, [ref]$caption, 4)
+        [void][Sixmoon.Dwm]::DwmSetWindowAttribute($handle, 36, [ref]$text, 4)
+    } catch {}
+}
+Set-DarkTitle $Win
+(Find 'CapMin').Add_Click({ $Win.WindowState = 'Minimized' })
+(Find 'CapMax').Add_Click({ if ($Win.WindowState -eq 'Maximized') { $Win.WindowState = 'Normal' } else { $Win.WindowState = 'Maximized' } })
+(Find 'CapClose').Add_Click({ $Win.Close() })
+# Maximized, Windows puts the frame it no longer draws past the screen's edges: the window's
+# content is pulled in by as much, so nothing of it is cut off.
+$Win.Add_StateChanged({
+    $max = $Win.WindowState -eq 'Maximized'
+    $edge = [Windows.SystemParameters]::WindowResizeBorderThickness
+    $pad = 4
+    if ($max) { (Find 'Root').Margin = New-Object Windows.Thickness ($edge.Left + $pad), ($edge.Top + $pad), ($edge.Right + $pad), ($edge.Bottom + $pad) } else { (Find 'Root').Margin = 0 }
+    (Find 'CapMax').Content = if ($max) { [string][char]0xE923 } else { [string][char]0xE922 }
+})
 
 function New-Bitmap([string]$Name) {
     $path = Join-Path $Pictures $Name
