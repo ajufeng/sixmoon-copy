@@ -680,6 +680,57 @@ impl Xma {
         if took.as_millis() >= 4 {
             tracing::debug!(active, ms = took.as_millis(), "slow XMA decoding pass");
         }
+        note_pass(took, active);
+    }
+}
+
+/// Decoding passes since the last line: how many, how many took longer than an output block
+/// lasts (2.7 ms), the longest (us), the most voices in one.
+static PASSES: [std::sync::atomic::AtomicU64; 4] = [const { std::sync::atomic::AtomicU64::new(0) }; 4];
+
+fn note_pass(took: std::time::Duration, active: u32) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let us = took.as_micros() as u64;
+    PASSES[0].fetch_add(1, Relaxed);
+    if us > 2_700 {
+        PASSES[1].fetch_add(1, Relaxed);
+    }
+    PASSES[2].fetch_max(us, Relaxed);
+    PASSES[3].fetch_max(u64::from(active), Relaxed);
+    static LAST: Mutex<Option<Instant>> = Mutex::new(None);
+    let mut last = lock(&LAST);
+    let now = Instant::now();
+    if last.is_none_or(|at| now.duration_since(at).as_secs() >= 10) {
+        if last.is_some() {
+            let take = |i: usize| PASSES[i].swap(0, Relaxed);
+            tracing::info!(
+                passes = take(0),
+                over_a_block = take(1),
+                longest_ms = take(2) as f64 / 1000.0,
+                voices_most = take(3),
+                "XMA decoder (last 10 s): decoding passes, those longer than an output block lasts (2.7 ms)"
+            );
+        }
+        *last = Some(now);
+    }
+}
+
+/// The decoding thread's priority (`SIXMOON_XMA_PRIORITY`, -2 to 2 or 15; 15, time critical, if
+/// not given): it stands in for the console's decoder hardware, and the title's mixer reads its
+/// rings on time. At normal it waited behind the title's busy workers and ours, and the sound
+/// broke up where many voices play at once (in a vehicle, in crowds).
+fn raise_decoder() {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority};
+        let priority = std::env::var("SIXMOON_XMA_PRIORITY")
+            .ok()
+            .and_then(|v| v.trim().parse::<i32>().ok())
+            .filter(|p| (-2..=2).contains(p) || *p == 15)
+            .unwrap_or(15);
+        // SAFETY: this thread's own priority.
+        let set = unsafe { SetThreadPriority(GetCurrentThread(), priority) } != 0;
+        tracing::info!(priority, set, "XMA decoder thread priority (SIXMOON_XMA_PRIORITY)");
     }
 }
 
@@ -914,6 +965,7 @@ fn wake_decoder() {
             std::thread::Builder::new()
                 .name("sixmoon XMA decoder".into())
                 .spawn(|| {
+                    raise_decoder();
                     loop {
                         #[cfg(feature = "diagnostics")]
                         voice_log(&xma());

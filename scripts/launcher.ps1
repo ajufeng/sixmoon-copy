@@ -134,18 +134,31 @@ $script:Words = @{
     CkDownloadWhere = @('Requisitos > Downloads', 'Requirements > Downloads', 'Requisitos > Descargas')
     CkMode        = @('Nenhum modo nem configuração recomendada escolhidos: o sixmoon pode estar com opções que não combinam com este PC.', 'No mode and no recommended settings picked: sixmoon may be on settings that do not suit this PC.', 'Ningún modo ni ajustes recomendados elegidos: sixmoon puede tener opciones que no van con este PC.')
     CkModeWhere   = @('Configurações > Modo (Equilibrado é o recomendado)', 'Settings > Mode (Balanced is the recommended one)', 'Ajustes > Modo (Equilibrado es el recomendado)')
-    CkRam         = @('Este PC tem {0} GB de RAM e o sixmoon pede 32: ligue "Economizar memória" ou use o modo Desempenho, e feche outros programas antes de jogar.', 'This PC has {0} GB of RAM and sixmoon asks for 32: turn on "Save memory" or use the Performance mode, and close other programs before playing.', 'Este PC tiene {0} GB de RAM y sixmoon pide 32: activa "Ahorrar memoria" o usa el modo Rendimiento, y cierra otros programas antes de jugar.')
+    CkRam         = @('Este PC tem {0} GB de RAM e o sixmoon pede 32: ele já economiza memória sozinho, mas use o modo Desempenho e feche outros programas antes de jogar.', 'This PC has {0} GB of RAM and sixmoon asks for 32: it already saves memory by itself, but use the Performance mode and close other programs before playing.', 'Este PC tiene {0} GB de RAM y sixmoon pide 32: ya ahorra memoria solo, pero usa el modo Rendimiento y cierra otros programas antes de jugar.')
     CkRamWhere    = @('Configurações > Modo > Desempenho', 'Settings > Mode > Performance', 'Ajustes > Modo > Rendimiento')
-    CkRt          = @('O ray tracing completo (experimental) está ligado: custa muitos fps.', 'Full ray tracing (experimental) is on: it costs a lot of frame rate.', 'El ray tracing completo (experimental) está activado: cuesta muchos fps.')
-    CkRtWhere     = @('Configurações > Luz > Ray tracing completo', 'Settings > Light > Full ray tracing', 'Ajustes > Luz > Ray tracing completo')
     CkMods        = @('{0} mod(s) ligado(s): {1}. Confira na página de cada um se há versão nova, e desligue se o jogo der problema.', '{0} mod(s) on: {1}. Check each one''s page for a new version, and turn it off if the game misbehaves.', '{0} mod(s) activado(s): {1}. Mira en la página de cada uno si hay versión nueva, y desactívalo si el juego falla.')
     CkModsWhere   = @('Mods', 'Mods', 'Mods')
     CkKeys        = @('Mouse e teclado desligados: o jogo só vai aceitar controle.', 'Mouse and keyboard are off: the game will only take a pad.', 'Ratón y teclado desactivados: el juego solo aceptará mando.')
     CkKeysWhere   = @('Controles > Teclado e mouse', 'Controls > Mouse and keyboard', 'Controles > Teclado y ratón')
     NavMods       = @('Mods', 'Mods', 'Mods')
     NavNews       = @('Novidades', 'What''s new', 'Novedades')
+    NavAchieve    = @('Conquistas', 'Achievements', 'Logros')
+    NavCheats     = @('Cheats', 'Cheats', 'Trucos')
+    CheatsText    = @('Os cheats ficam no F1, aba Cheats, durante o jogo. Aqui você escolhe quais já começam ligados quando o jogo abrir.', 'The cheats are in F1, Cheats tab, while playing. Here you pick which are already on when the game starts.', 'Los trucos están en F1, pestaña Trucos, durante el juego. Aquí eliges cuáles ya empiezan activados al abrir el juego.')
+    CheatsStart   = @('Ligados ao abrir o jogo', 'On when the game starts', 'Activados al abrir el juego')
+    CheatsInGame  = @('Só no F1, durante o jogo', 'Only in F1, while playing', 'Solo en F1, durante el juego')
+    CheatsSaved   = @('Salvo: vale na próxima vez que o jogo abrir.', 'Saved: it applies the next time the game starts.', 'Guardado: vale la próxima vez que se abra el juego.')
+    AchText       = @('As conquistas do jogo, marcadas quando você ganha. Ficam guardadas neste PC e numa cópia em Documentos\sixmoon saves: desinstalar o sixmoon não apaga nenhuma.', 'The game''s achievements, marked when you earn them. They are kept on this PC and in a copy in Documents\sixmoon saves: uninstalling sixmoon removes none of them.', 'Los logros del juego, marcados cuando los ganas. Se guardan en este PC y en una copia en Documentos\sixmoon saves: desinstalar sixmoon no borra ninguno.')
+    AchTotals     = @('{0} de {1} ganhas  ·  {2} de {3} pontos', '{0} of {1} earned  ·  {2} of {3} points', '{0} de {1} ganados  ·  {2} de {3} puntos')
+    AchGot        = @('Ganha em {0}', 'Earned on {0}', 'Ganado el {0}')
+    AchNotYet     = @('Ainda não ganha', 'Not earned yet', 'Aún no ganado')
+    AchNone       = @('A lista de conquistas não está neste PC.', 'The achievements list is not on this PC.', 'La lista de logros no está en este PC.')
+    AchSecret     = @('SECRETA', 'SECRET', 'SECRETO')
+    AchPlatinum   = @('PLATINA', 'PLATINUM', 'PLATINO')
+    AchPoints     = @('{0} pontos', '{0} points', '{0} puntos')
+    AchFolder     = @('Abrir a pasta da cópia', 'Open the copy''s folder', 'Abrir la carpeta de la copia')
     ModsText      = @('Mods são arquivos .dll que o sixmoon carrega ao abrir o jogo, da pasta de mods. Aqui você liga, desliga, adiciona ou tira cada um; vale na próxima vez que o jogo abrir.', 'Mods are .dll files sixmoon loads when the game starts, from the mods folder. Turn each one on or off, add or remove it here; it applies the next time the game starts.', 'Los mods son archivos .dll que sixmoon carga al abrir el juego, desde la carpeta de mods. Aquí activas, desactivas, añades o quitas cada uno; vale la próxima vez que se abra el juego.')
-    ModsWarn      = @('Mods são feitos por outras pessoas: o sixmoon não confere o que eles fazem. Baixe só de quem você confia e passe o arquivo no VirusTotal antes. Use só no modo história.', 'Mods are made by other people: sixmoon does not check what they do. Download only from people you trust and scan the file on VirusTotal first. Use them in story mode only.', 'Los mods los hacen otras personas: sixmoon no revisa lo que hacen. Descarga solo de quien confíes y pasa el archivo por VirusTotal antes. Úsalos solo en el modo historia.')
+    ModsWarn      = @('Mods são feitos por outras pessoas: o sixmoon não confere o que eles fazem. Baixe só de quem você confia e passe o arquivo no VirusTotal antes. Use só no modo história. Com um mod ligado, as conquistas ficam desligadas e o save gravado fica sem conquistas.', 'Mods are made by other people: sixmoon does not check what they do. Download only from people you trust and scan the file on VirusTotal first. Use them in story mode only. With a mod on, achievements are off and the save written gives none.', 'Los mods los hacen otras personas: sixmoon no revisa lo que hacen. Descarga solo de quien confíes y pasa el archivo por VirusTotal antes. Úsalos solo en el modo historia. Con un mod activado, los logros quedan desactivados y la partida guardada ya no da logros.')
     ModsInstalled = @('Instalados', 'Installed', 'Instalados')
     ModsNone      = @('Nenhum mod na pasta.', 'No mods in the folder.', 'No hay mods en la carpeta.')
     ModsFolder    = @('Abrir a pasta de mods', 'Open the mods folder', 'Abrir la carpeta de mods')
@@ -192,27 +205,32 @@ $script:Words = @{
     DesktopToo    = @('Atalho na área de trabalho também', 'Desktop shortcut too', 'Acceso directo en el escritorio también')
     InstallDone   = @('Pronto! O sixmoon está no menu Iniciar e na lista de aplicativos. Abra por lá daqui pra frente.', 'Done! sixmoon is in the Start menu and the list of apps. Open it from there from now on.', '¡Listo! sixmoon está en el menú Inicio y en la lista de aplicaciones. Ábrelo desde ahí de ahora en adelante.')
     Wine          = @('Você está no Linux (Wine/Proton). O sixmoon é feito para Windows e pode não funcionar aqui.', 'You are on Linux (Wine/Proton). sixmoon is made for Windows and may not work here.', 'Estás en Linux (Wine/Proton). sixmoon está hecho para Windows y puede no funcionar aquí.')
+    NotNvidia     = @('Placa de vídeo não suportada: o sixmoon só roda em placas NVIDIA', 'Graphics card not supported: sixmoon runs on NVIDIA cards only', 'Tarjeta gráfica no soportada: sixmoon solo funciona en tarjetas NVIDIA')
+    NotNvidiaText = @('Esta placa é {0}. O sixmoon é feito e testado só em placas NVIDIA (GeForce RTX); placas AMD e Intel (Arc) não são otimizadas nem têm suporte, então o jogo não abre nelas.', 'This card is {0}. sixmoon is made and tested on NVIDIA cards only (GeForce RTX); AMD and Intel (Arc) cards are not optimised for or supported, so the game does not start on them.', 'Esta tarjeta es {0}. sixmoon se hace y se prueba solo en tarjetas NVIDIA (GeForce RTX); las tarjetas AMD e Intel (Arc) no están optimizadas ni tienen soporte, así que el juego no se abre en ellas.')
+    FgNeedsDlss   = @('Precisa do DLSS ligado: sem o DLSS a geração de quadros fica desligada.', 'Needs DLSS on: without DLSS, frame generation stays off.', 'Necesita el DLSS activado: sin el DLSS la generación de cuadros queda desactivada.')
     Update        = @('Versão nova disponível: {0}', 'New version available: {0}', 'Nueva versión disponible: {0}')
     Download      = @('Baixar', 'Download', 'Descargar')
     ModeTitle     = @('Modo', 'Mode', 'Modo')
-    ModeText      = @('Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Os três travam Imagem, Luz e Velocidade. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.', 'Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. The three lock Picture, Light and Speed. Custom lets you change everything. Controls and System are always yours.', 'Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Los tres bloquean Imagen, Luz y Velocidad. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.')
+    ModeText      = @('Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Teste do Portwatch é o que o site pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros. Os quatro travam Imagem e Luz. O que dá velocidade fica sempre ligado em todos. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.', 'Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. Portwatch test is what the site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation. The four lock Picture and Light. Everything for speed is always on in all of them. Custom lets you change everything. Controls and System are always yours.', 'Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Prueba de Portwatch es lo que el sitio pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas. Los cuatro bloquean Imagen y Luz. Todo lo que da velocidad queda siempre activado en todos. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.')
     ModeQuality   = @('Qualidade', 'Quality', 'Calidad')
     ModeBalanced  = @('Equilibrado', 'Balanced', 'Equilibrado')
     ModePerform   = @('Desempenho', 'Performance', 'Rendimiento')
+    ModePortwatch = @('Teste do Portwatch', 'Portwatch test', 'Prueba de Portwatch')
     ModeCustom    = @('Personalizado', 'Custom', 'Personalizado')
-    ModeQualityAbout  = @('O máximo de imagem do sixmoon, em qualquer PC: saída 4K com DLAA, Series X, sem economizar memória. Pesado.', 'sixmoon''s best picture, on any PC: 4K output with DLAA, Series X, no memory saving. Heavy.', 'La mejor imagen de sixmoon, en cualquier PC: salida 4K con DLAA, Series X, sin ahorrar memoria. Pesado.')
+    ModeQualityAbout  = @('O máximo de imagem do sixmoon, em qualquer PC: saída 4K com DLAA, Series X. Pesado.', 'sixmoon''s best picture, on any PC: 4K output with DLAA, Series X. Heavy.', 'La mejor imagen de sixmoon, en cualquier PC: salida 4K con DLAA, Series X. Pesado.')
     ModeBalancedAbout = @('A configuração recomendada para este PC.', 'The settings recommended for this PC.', 'Los ajustes recomendados para este PC.')
-    ModePerformAbout  = @('Tudo pelo fps, em qualquer PC: perfil Series S (540p por dentro), DLSS Desempenho, economia de memória e geração de quadros.', 'All for frame rate, on any PC: the Series S profile (540p inside), DLSS Performance, memory saving and frame generation.', 'Todo por los fps, en cualquier PC: perfil Series S (540p por dentro), DLSS Rendimiento, ahorro de memoria y generación de fotogramas.')
+    ModePerformAbout  = @('Tudo pelo fps, em qualquer PC: perfil Series S (540p por dentro), DLSS Desempenho e geração de quadros.', 'All for frame rate, on any PC: the Series S profile (540p inside), DLSS Performance and frame generation.', 'Todo por los fps, en cualquier PC: perfil Series S (540p por dentro), DLSS Rendimiento y generación de fotogramas.')
+    ModePortwatchAbout = @('O que o site Portwatch pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros.', 'What the Portwatch site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation.', 'Lo que el sitio Portwatch pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas.')
     ModeCustomAbout   = @('Você escolhe cada opção abaixo, por sua conta.', 'You pick every setting below, at your own risk.', 'Eliges cada ajuste abajo, por tu cuenta.')
     ModeQualityFps    = @('~11-23 fps nativo · ~45-90 na tela com 4x', '~11-23 fps native · ~45-90 shown with 4x', '~11-23 fps nativos · ~45-90 en pantalla con 4x')
     ModeBalancedFps   = @('~16-28 fps nativo · ~65-110 na tela com 4x', '~16-28 fps native · ~65-110 shown with 4x', '~16-28 fps nativos · ~65-110 en pantalla con 4x')
     ModePerformFps    = @('~23-30 fps nativo · ~90-120 na tela com 4x', '~23-30 fps native · ~90-120 shown with 4x', '~23-30 fps nativos · ~90-120 en pantalla con 4x')
+    ModePortwatchFps  = @('~15-23 fps nativo · sem geração de quadros', '~15-23 fps native · no frame generation', '~15-23 fps nativos · sin generación de fotogramas')
     ModeCustomFps     = @('depende do que você escolher', 'depends on what you pick', 'depende de lo que elijas')
     ModeMeasured  = @('fps medidos num PC com RTX 5090 e Ryzen 9 9950X3D, andando na cidade; em lugares cheios cai uns 3-4, e PCs mais fracos dão menos.', 'fps measured on a PC with an RTX 5090 and a Ryzen 9 9950X3D, walking in the city; crowded places take 3-4 off, and weaker PCs give less.', 'fps medidos en un PC con RTX 5090 y Ryzen 9 9950X3D, andando por la ciudad; en lugares llenos bajan unos 3-4, y los PC más débiles dan menos.')
     ModeUse       = @('Usar', 'Use', 'Usar')
     ModeInUse     = @('Em uso', 'In use', 'En uso')
     GuardConfirm  = @('Desligar a trava de memória?`n`nUse só se o jogo fica em tela preta a 1 fps logo ao abrir. Isso acontece quando o Windows está sem memória reservada livre: feche antes os programas pesados (navegador com muitas abas, outros jogos, launchers).`n`nCom a trava desligada o jogo não espera mais, mas pode fechar sozinho se a memória acabar de verdade. Para voltar, ligue de novo aqui.', 'Turn the memory guard off?`n`nUse it only if the game stays on a black screen at 1 fps right after opening. That happens when Windows is short of free committed memory: close heavy programs first (a browser with many tabs, other games, launchers).`n`nWith the guard off the game no longer waits, but it may close by itself if memory really runs out. To go back, turn it on again here.', '¿Desactivar el seguro de memoria?`n`nÚselo solo si el juego queda en pantalla negra a 1 fps al abrir. Eso pasa cuando Windows no tiene memoria reservada libre: cierre antes los programas pesados (navegador con muchas pestañas, otros juegos, launchers).`n`nCon el seguro desactivado el juego ya no espera, pero puede cerrarse solo si la memoria se acaba de verdad. Para volver, actívelo de nuevo aquí.')
-    RtConfirm     = @('O ray tracing nativo do jogo já está ligado.`n`nEste ray tracing completo é um extra EXPERIMENTAL, só para testar: monta a cena para os raios a cada quadro, custa muitos fps e a luz pode atrasar em giros rápidos da câmera.`n`nLigar mesmo assim?', 'The game''s native ray tracing is already on.`n`nThis full ray tracing is an EXPERIMENTAL extra, only to try: it builds the scene for the rays every frame, costs a lot of fps and the light may lag behind fast camera turns.`n`nTurn it on anyway?', 'El ray tracing nativo del juego ya está activado.`n`nEste ray tracing completo es un extra EXPERIMENTAL, solo para probar: monta la escena para los rayos en cada fotograma, cuesta muchos fps y la luz puede retrasarse en giros rápidos de la cámara.`n`n¿Activarlo de todos modos?')
     Standard      = @('padrão', 'default', 'predeterminado')
     ModeLocked    = @('Travado pelo modo {0}. Para mexer, escolha Personalizado.', 'Locked by the {0} mode. To change it, pick Custom.', 'Bloqueado por el modo {0}. Para cambiarlo, elige Personalizado.')
     UpdateNow     = @('Atualizar agora', 'Update now', 'Actualizar ahora')
@@ -249,8 +267,6 @@ $script:Words = @{
     DlTitle       = @('Downloads opcionais', 'Optional downloads', 'Descargas opcionales')
     DlDlss        = @('NVIDIA DLSS e geração de quadros (Streamline)', 'NVIDIA DLSS and frame generation (Streamline)', 'NVIDIA DLSS y generación de fotogramas (Streamline)')
     DlDlssAbout   = @('Arquivos da NVIDIA, da licença dela, do GitHub da NVIDIA (~70 MB). Placas RTX.', 'NVIDIA''s files, under its licence, from NVIDIA''s GitHub (~70 MB). RTX cards.', 'Archivos de NVIDIA, bajo su licencia, del GitHub de NVIDIA (~70 MB). Tarjetas RTX.')
-    DlFsr         = @('AMD FSR 3 (geração de quadros)', 'AMD FSR 3 (frame generation)', 'AMD FSR 3 (generación de fotogramas)')
-    DlFsrAbout    = @('Arquivos da AMD, do GitHub da AMD (~30 MB). Para placas sem geração de quadros DLSS.', 'AMD''s files, from AMD''s GitHub (~30 MB). For cards without DLSS frame generation.', 'Archivos de AMD, del GitHub de AMD (~30 MB). Para tarjetas sin generación de fotogramas DLSS.')
     DlD3d         = @('Direct3D 12 novo da Microsoft (Agility SDK)', 'Microsoft''s newer Direct3D 12 (Agility SDK)', 'Direct3D 12 nuevo de Microsoft (Agility SDK)')
     DlD3dAbout    = @('Da Microsoft, do nuget.org (~22 MB). O Windows 10 precisa dele.', 'Microsoft''s, from nuget.org (~22 MB). Windows 10 needs it.', 'De Microsoft, de nuget.org (~22 MB). Windows 10 lo necesita.')
     DlMfg         = @('MFG Unlocker (mod de outra pessoa)', 'MFG Unlocker (someone else''s mod)', 'MFG Unlocker (mod de otra persona)')
@@ -288,7 +304,7 @@ $script:Words = @{
     RepUnknown    = @('O log não diz claramente o motivo. Mandando o log, o srmoon consegue ver o que houve.', 'The log does not say clearly why. With the log, srmoon can see what happened.', 'El log no dice claramente el motivo. Con el log, srmoon puede ver qué pasó.')
     CauseGpu      = @('A placa de vídeo parou de responder (o driver reiniciou ela). Atualize o driver da placa, tire overclock se tiver e, se acontecer de novo, mande o log.', 'The graphics card stopped responding (the driver reset it). Update the card''s driver, remove any overclock and, if it happens again, send the log.', 'La tarjeta gráfica dejó de responder (el driver la reinició). Actualiza el driver de la tarjeta, quita el overclock si tienes y, si vuelve a pasar, envía el log.')
     CauseCommit   = @('O Windows ficou sem memória livre. Feche programas pesados antes de jogar (navegador com muitas abas, outros jogos) e aumente a memória virtual do Windows.', 'Windows ran out of free memory. Close heavy programs before playing (a browser with many tabs, other games) and make Windows'' virtual memory bigger.', 'Windows se quedó sin memoria libre. Cierra programas pesados antes de jugar (navegador con muchas pestañas, otros juegos) y aumenta la memoria virtual de Windows.')
-    CauseRam      = @('A memória RAM encheu e o Windows passou a usar o disco no lugar. Feche programas pesados, ou em Configurações ligue "Economizar memória" no Alto (com o Resizable BAR ligado).', 'The RAM filled up and Windows used the disk in its place. Close heavy programs, or in Settings set "Save memory" to High (with Resizable BAR on).', 'La RAM se llenó y Windows usó el disco en su lugar. Cierra programas pesados, o en Ajustes pon "Ahorrar memoria" en Alto (con Resizable BAR activado).')
+    CauseRam      = @('A memória RAM encheu e o Windows passou a usar o disco no lugar. Feche programas pesados e ligue o Resizable BAR na BIOS (o sixmoon já economiza memória sozinho e põe cópias na placa de vídeo com ele).', 'The RAM filled up and Windows used the disk in its place. Close heavy programs and turn Resizable BAR on in the BIOS (sixmoon already saves memory by itself and puts copies on the graphics card with it).', 'La RAM se llenó y Windows usó el disco en su lugar. Cierra programas pesados y activa Resizable BAR en la BIOS (sixmoon ya ahorra memoria solo y pone copias en la tarjeta gráfica con él).')
     CauseCard     = @('Outros programas estavam usando muita memória da placa de vídeo (OBS, navegador, Discord com vídeo). Feche o que não precisa enquanto joga.', 'Other programs were using a lot of the graphics card''s memory (OBS, a browser, Discord with video). Close what you don''t need while you play.', 'Otros programas usaban mucha memoria de la tarjeta gráfica (OBS, navegador, Discord con video). Cierra lo que no necesites mientras juegas.')
     RepWhat       = @('O QUE VAI JUNTO', 'WHAT IS SENT', 'QUÉ SE ENVÍA')
     RepWhat1      = @('O log da última vez que o jogo rodou: o que o sixmoon fez, a placa de vídeo, a memória e a versão do Windows.', 'The log of the last time the game ran: what sixmoon did, the graphics card, the memory and the Windows version.', 'El log de la última vez que se ejecutó el juego: qué hizo sixmoon, la tarjeta gráfica, la memoria y la versión de Windows.')
@@ -423,6 +439,8 @@ function Tx([string]$Key) { return $Words[$Key][$Lang] }
           <Button x:Name="NavRequire" Style="{StaticResource Nav}"/>
           <Button x:Name="NavTools" Style="{StaticResource Nav}"/>
           <Button x:Name="NavMods" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavAchieve" Style="{StaticResource Nav}"/>
+          <Button x:Name="NavCheats" Style="{StaticResource Nav}"/>
           <Button x:Name="NavNews" Style="{StaticResource Nav}"/>
           <Button x:Name="NavAbout" Style="{StaticResource Nav}"/>
         </StackPanel>
@@ -570,6 +588,8 @@ function Get-Backups {
 
 function Invoke-Play([switch]$Anyway) {
     if ($script:Running) { return }
+    # NVIDIA's cards only (sixmoon.exe refuses the others too).
+    if (-not $Data.nvidia) { Show-Toast (Tx 'NotNvidia'); return }
     # What would make it run better, first: a list to sort out or play past.
     if (-not $Anyway) {
         $checks = @(Get-PlayChecks)
@@ -608,16 +628,11 @@ function Set-Recommended {
 
 function Get-ItemLabel($Item) { return [string]$Item.label[$Lang] }
 
-# One step of a setting row's value. The full ray tracing asks first: the native one is on
-# already, and this one is an experimental extra that costs most of the frame rate.
+# One step of a setting row's value.
 function Step-Setting($State, [int]$Delta) {
     $n = $State.Values.Count
     $next = ($State.Index + $Delta + $n) % $n
     $value = [string]$State.Values[$next][0]
-    if ($State.Var -eq 'SIXMOON_BVH_BUILDER' -and $value -eq '1') {
-        $r = [Windows.MessageBox]::Show($Win, ((Tx 'RtConfirm') -replace '`n', [Environment]::NewLine), 'sixmoon', 'YesNo', 'Warning')
-        if ($r -ne 'Yes') { return }
-    }
     # The memory guard is off only on purpose: the game may then close when memory runs out.
     if ($State.Var -eq 'SIXMOON_COMMIT_FLOOR_MB' -and $value -eq '0') {
         $r = [Windows.MessageBox]::Show($Win, ((Tx 'GuardConfirm') -replace '`n', [Environment]::NewLine), 'sixmoon', 'YesNo', 'Warning')
@@ -629,7 +644,7 @@ function Step-Setting($State, [int]$Delta) {
     if ($State.Changed) { & $State.Changed }
 }
 
-function New-SettingRow($Item, [scriptblock]$Changed = $null, [bool]$Locked = $false) {
+function New-SettingRow($Item, [scriptblock]$Changed = $null, [bool]$Locked = $false, [string]$Why = '') {
     $settings = Read-Settings
     $values = @($Item.values)
     $saved = if ($settings.Contains($Item.var)) { [string]$settings[$Item.var] } else { '' }
@@ -646,6 +661,7 @@ function New-SettingRow($Item, [scriptblock]$Changed = $null, [bool]$Locked = $f
     $about = New-Dim ([string]$Item.about[$Lang])
     $about.Margin = '0,3,24,0'
     $left.Children.Add($about) | Out-Null
+    if ($Why) { $w = New-Text $Why 13 'SemiBold' '#FCD34D'; $w.Margin = '0,4,24,0'; $w.TextWrapping = 'Wrap'; $left.Children.Add($w) | Out-Null }
     [Windows.Controls.Grid]::SetColumn($left, 0)
     $grid.Children.Add($left) | Out-Null
 
@@ -706,12 +722,19 @@ function Show-Home {
     $playText = if ($script:RunningKind -eq 'play') { Tx 'Playing' } else { Tx 'Play' }
     $play = New-Button $playText { Invoke-Play } 'Primary'
     $play.FontSize = 22; $play.HorizontalAlignment = 'Left'
-    $play.IsEnabled = (-not $script:Running) -and [bool]$Data.game
+    $play.IsEnabled = (-not $script:Running) -and [bool]$Data.game -and [bool]$Data.nvidia
     $inner.Children.Add($play) | Out-Null
     $grid.Children.Add($inner) | Out-Null
     $hero.Child = $grid
     $Page.Children.Add($hero) | Out-Null
 
+    if (-not $Data.nvidia) {
+        $card = if ($Data.card) { [string]$Data.card } else { '?' }
+        $c = New-Card '#EF4444'
+        $c.Child.Children.Add((New-Text (Tx 'NotNvidia') 17 'SemiBold' '#FCA5A5')) | Out-Null
+        $c.Child.Children.Add((New-Dim ((Tx 'NotNvidiaText') -f $card))) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+    }
     if ($Data.wine) {
         $c = New-Card '#F59E0B'; $c.Child.Children.Add((New-Text (Tx 'Wine') 14 'SemiBold' '#FCD34D')) | Out-Null
         $Page.Children.Add($c) | Out-Null
@@ -820,13 +843,13 @@ function Show-Settings {
     $Page.Children.Add($r) | Out-Null
     $Page.Children.Add((New-Dim (Tx 'SavedNext'))) | Out-Null
 
-    # The modes: Quality, Balanced and Performance lock the picture, light and speed tabs.
+    # The modes: Quality, Balanced, Performance and Portwatch test lock the picture and light tabs.
     $mode = [string](Get-Setting 'SIXMOON_PRESET')
     $Page.Children.Add((New-Sub (Tx 'ModeTitle'))) | Out-Null
     $Page.Children.Add((New-Dim (Tx 'ModeText'))) | Out-Null
     $grid = New-Object Windows.Controls.Primitives.UniformGrid
-    $grid.Columns = 4; $grid.Margin = '0,10,0,4'
-    foreach ($m in @(@('quality', 'ModeQuality'), @('balanced', 'ModeBalanced'), @('performance', 'ModePerform'), @('', 'ModeCustom'))) {
+    $grid.Columns = 5; $grid.Margin = '0,10,0,4'
+    foreach ($m in @(@('quality', 'ModeQuality'), @('balanced', 'ModeBalanced'), @('performance', 'ModePerform'), @('portwatch', 'ModePortwatch'), @('', 'ModeCustom'))) {
         $on = ($mode -eq $m[0])
         $card = New-Card $(if ($on) { '#F472B6' } else { '' })
         $card.Margin = '0,0,10,0'
@@ -847,8 +870,8 @@ function Show-Settings {
     $Page.Children.Add((New-Dim (Tx 'ModeMeasured'))) | Out-Null
 
     $locked = @($Data.menu.locked_tabs | ForEach-Object { [int]$_ })
-    $modeName = switch ($mode) { 'quality' { Tx 'ModeQuality' } 'balanced' { Tx 'ModeBalanced' } 'performance' { Tx 'ModePerform' } default { '' } }
-    foreach ($tab in 0, 1, 2, 4) {
+    $modeName = switch ($mode) { 'quality' { Tx 'ModeQuality' } 'balanced' { Tx 'ModeBalanced' } 'performance' { Tx 'ModePerform' } 'portwatch' { Tx 'ModePortwatch' } default { '' } }
+    foreach ($tab in 0, 1, 4) {
         $items = @($Data.menu.items | Where-Object { $_.tab -eq $tab -and $_.var -ne 'SIXMOON_PRESET' })
         if ($items.Count -eq 0) { continue }
         $isLocked = [bool]$mode -and ($locked -contains $tab)
@@ -862,7 +885,17 @@ function Show-Settings {
         foreach ($item in $items) {
             if (-not $first) { $c.Child.Children.Add((New-Separator)) | Out-Null }
             $first = $false
-            $c.Child.Children.Add((New-SettingRow $item $null $isLocked)) | Out-Null
+            # Frame generation runs on DLSS's upscaling: locked (and shown off) while DLSS is off,
+            # and the page drawn again when DLSS changes, so that the lock follows it.
+            $dlssOff = (Get-Setting 'SIXMOON_MENU_DLSS') -eq 'off'
+            if ($item.var -eq 'SIXMOON_MENU_FRAMEGEN' -and $dlssOff) {
+                if ((Get-Setting 'SIXMOON_MENU_FRAMEGEN') -notin @('', '0')) { Write-Setting 'SIXMOON_MENU_FRAMEGEN' '0' }
+                $c.Child.Children.Add((New-SettingRow $item $null $true (Tx 'FgNeedsDlss'))) | Out-Null
+            } elseif ($item.var -eq 'SIXMOON_MENU_DLSS') {
+                $c.Child.Children.Add((New-SettingRow $item { Show-Page 'settings' } $isLocked)) | Out-Null
+            } else {
+                $c.Child.Children.Add((New-SettingRow $item $null $isLocked)) | Out-Null
+            }
         }
         $Page.Children.Add($c) | Out-Null
     }
@@ -1171,7 +1204,7 @@ function Show-Require {
     $Page.Children.Add($c) | Out-Null
 
     $Page.Children.Add((New-Sub (Tx 'DlTitle'))) | Out-Null
-    $names = @{ dlss = @('DlDlss', 'DlDlssAbout', 'get-dlss'); fsr = @('DlFsr', 'DlFsrAbout', 'get-fsr'); d3d12 = @('DlD3d', 'DlD3dAbout', 'get-d3d12'); mfg = @('DlMfg', 'DlMfgAbout', 'get-mfg') }
+    $names = @{ dlss = @('DlDlss', 'DlDlssAbout', 'get-dlss'); d3d12 = @('DlD3d', 'DlD3dAbout', 'get-d3d12'); mfg = @('DlMfg', 'DlMfgAbout', 'get-mfg') }
     foreach ($dl in $Data.downloads) {
         $n = $names[[string]$dl.id]
         $accent = if ($dl.wanted -and -not $dl.have) { '#F472B6' } else { '' }
@@ -1420,6 +1453,139 @@ function Get-News {
     return $news
 }
 
+# ---------------------------------------------------------------- achievements -------------------
+# The game's achievements (the list and the ones earned come from the program: `launcher-data`),
+# each with a star, its points, what it asks and when it was earned.
+
+function Show-Achievements {
+    $Page.Children.Add((New-Title (Tx 'NavAchieve'))) | Out-Null
+    $d = New-Dim (Tx 'AchText'); $d.Margin = '0,0,0,14'
+    $Page.Children.Add($d) | Out-Null
+    $list = @($Data.menu.achievements)
+    if ($list.Count -eq 0) {
+        $c = New-Card
+        $c.Child.Children.Add((New-Text (Tx 'AchNone') 15)) | Out-Null
+        $Page.Children.Add($c) | Out-Null
+        return
+    }
+    $got = @($list | Where-Object { [long]$_.at -gt 0 })
+    $points = 0; foreach ($a in $got) { $points += [int]$a.points }
+    $most = 0; foreach ($a in $list) { $most += [int]$a.points }
+
+    $c = New-Card '#FCD34D'
+    $c.Child.Children.Add((New-Text ((Tx 'AchTotals') -f $got.Count, $list.Count, $points, $most) 18 'SemiBold' '#FCD34D')) | Out-Null
+    $bar = New-Object Windows.Controls.ProgressBar
+    $bar.Minimum = 0; $bar.Maximum = [math]::Max(1, $list.Count); $bar.Value = $got.Count
+    $bar.Height = 8; $bar.Margin = '0,10,0,0'; $bar.BorderThickness = 0
+    $bar.Foreground = [Windows.Media.BrushConverter]::new().ConvertFromString('#FCD34D')
+    $bar.Background = [Windows.Media.BrushConverter]::new().ConvertFromString('#2A2440')
+    $c.Child.Children.Add($bar) | Out-Null
+    $r = New-Row
+    $docs = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'sixmoon saves'
+    $r.Children.Add((New-Button (Tx 'AchFolder') { Open-Path (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'sixmoon saves') })) | Out-Null
+    if (Test-Path -LiteralPath $docs) { $c.Child.Children.Add($r) | Out-Null }
+    $Page.Children.Add($c) | Out-Null
+
+    $conv = [Windows.Media.BrushConverter]::new()
+    foreach ($a in $list) {
+        $earned = [long]$a.at -gt 0
+        $card = New-Card $(if ($earned) { '#FCD34D' } else { '' })
+        $card.Padding = '16,12'; $card.Margin = '0,0,0,8'
+        if (-not $earned) { $card.Opacity = 0.72 }
+        $grid = New-Object Windows.Controls.DockPanel
+        $badge = New-Object Windows.Controls.Border
+        $badge.Width = 46; $badge.Height = 46; $badge.CornerRadius = 23; $badge.Margin = '0,0,14,0'
+        $badge.VerticalAlignment = 'Top'
+        $badge.Background = $conv.ConvertFromString($(if ($earned) { '#3A2F12' } else { '#211C33' }))
+        $badge.BorderBrush = $conv.ConvertFromString($(if ($earned) { '#FCD34D' } else { '#4A4166' }))
+        $badge.BorderThickness = 2
+        # Its picture when this PC has it (in grey until earned), else a star.
+        $png = Join-Path (Join-Path ([string]$Data.home) 'achievement-icons') ("{0}.png" -f $a.id)
+        $pic = $null
+        if (Test-Path -LiteralPath $png) {
+            try {
+                $bmp = New-Object Windows.Media.Imaging.BitmapImage
+                $bmp.BeginInit(); $bmp.CacheOption = 'OnLoad'; $bmp.DecodePixelWidth = 96; $bmp.UriSource = [Uri]$png; $bmp.EndInit()
+                $src = if ($earned) { $bmp } else { New-Object Windows.Media.Imaging.FormatConvertedBitmap $bmp, ([Windows.Media.PixelFormats]::Gray8), $null, 0 }
+                $pic = New-Object Windows.Controls.Image
+                $pic.Source = $src; $pic.Stretch = 'UniformToFill'
+                $pic.Clip = New-Object Windows.Media.EllipseGeometry ([Windows.Point]::new(22, 22)), 22, 22
+                $pic.Width = 44; $pic.Height = 44
+            } catch { $pic = $null }
+        }
+        if ($pic) {
+            $badge.Width = 64; $badge.Height = 64; $badge.CornerRadius = 32; $badge.Padding = '8'
+            $badge.Child = $pic
+        } else {
+            $star = New-Text $(if ($earned) { '★' } else { '☆' }) 22 'Normal' $(if ($earned) { '#FCD34D' } else { '#7E73A6' })
+            $star.HorizontalAlignment = 'Center'; $star.VerticalAlignment = 'Center'
+            $badge.Child = $star
+        }
+        [Windows.Controls.DockPanel]::SetDock($badge, 'Left')
+        $grid.Children.Add($badge) | Out-Null
+        $right = New-Text $(if ($a.platinum) { Tx 'AchPlatinum' } else { (Tx 'AchPoints') -f $a.points }) 13 'SemiBold' $(if ($earned) { '#FCD34D' } else { '#A79CC9' })
+        $right.Margin = '12,2,0,0'; $right.VerticalAlignment = 'Top'
+        [Windows.Controls.DockPanel]::SetDock($right, 'Right')
+        $grid.Children.Add($right) | Out-Null
+        $body = New-Object Windows.Controls.StackPanel
+        $head = New-Text ([string]$a.name) 16 'SemiBold' $(if ($earned) { '#FDE68A' } else { '#EDE7FF' })
+        if ($a.hidden -and -not $earned) { $head.Text += '   ·   ' + (Tx 'AchSecret') }
+        $body.Children.Add($head) | Out-Null
+        $about = [string]$a.about[$Lang]
+        if ($about) { $t = New-Text $about 13 'Normal' '#C9C0E6'; $t.Margin = '0,3,0,0'; $body.Children.Add($t) | Out-Null }
+        $when = if ($earned) { (Tx 'AchGot') -f ([DateTimeOffset]::FromUnixTimeSeconds([long]$a.at).LocalDateTime.ToString('dd/MM/yyyy HH:mm')) } else { Tx 'AchNotYet' }
+        $body.Children.Add((New-Dim $when)) | Out-Null
+        $grid.Children.Add($body) | Out-Null
+        $card.Child.Children.Add($grid) | Out-Null
+        $Page.Children.Add($card) | Out-Null
+    }
+}
+
+# ---------------------------------------------------------------- cheats -------------------------
+# The F1 menu's cheats: the toggles picked here are on from the start (SIXMOON_CHEATS); every
+# one stops achievements for the run and marks the saves it writes.
+
+function Show-Cheats {
+    $Page.Children.Add((New-Title (Tx 'NavCheats'))) | Out-Null
+    $d = New-Dim (Tx 'CheatsText'); $d.Margin = '0,0,0,14'
+    $Page.Children.Add($d) | Out-Null
+    $warn = New-Card '#F472B6'
+    $warn.Child.Children.Add((New-Text ([string]$Data.menu.cheat_warning[$Lang]) 15 'SemiBold' '#F9A8D4')) | Out-Null
+    $Page.Children.Add($warn) | Out-Null
+    $list = @($Data.menu.cheats)
+    $now = @(([string](Read-Settings)['SIXMOON_CHEATS']) -split '[, ;]' | Where-Object { $_ })
+    $Page.Children.Add((New-Sub (Tx 'CheatsStart'))) | Out-Null
+    $c = New-Card
+    foreach ($ch in ($list | Where-Object { $_.toggle })) {
+        $box = New-Object Windows.Controls.CheckBox
+        $box.Content = [string]$ch.name[$Lang]
+        $box.Tag = [string]$ch.id
+        $box.IsChecked = $now -contains [string]$ch.id
+        $box.Margin = '0,6,0,0'
+        $box.ToolTip = [string]$ch.about[$Lang]
+        $box.Add_Click({
+            param($s)
+            $on = @()
+            foreach ($o in $s.Parent.Children) { if ($o -is [Windows.Controls.CheckBox] -and $o.IsChecked) { $on += [string]$o.Tag } }
+            if ($on.Count) { Write-Setting 'SIXMOON_CHEATS' ($on -join ',') } else { Remove-Settings @('SIXMOON_CHEATS') }
+            Show-Toast (Tx 'CheatsSaved')
+        })
+        $c.Child.Children.Add($box) | Out-Null
+        $t = New-Dim ([string]$ch.about[$Lang]); $t.Margin = '26,0,0,4'
+        $c.Child.Children.Add($t) | Out-Null
+    }
+    $Page.Children.Add($c) | Out-Null
+    $Page.Children.Add((New-Sub (Tx 'CheatsInGame'))) | Out-Null
+    $c = New-Card
+    foreach ($ch in ($list | Where-Object { -not $_.toggle })) {
+        $t = New-Text ('•  ' + [string]$ch.name[$Lang]) 14 'SemiBold'; $t.Margin = '0,6,0,0'
+        $c.Child.Children.Add($t) | Out-Null
+        $t = New-Dim ([string]$ch.about[$Lang]); $t.Margin = '16,0,0,2'
+        $c.Child.Children.Add($t) | Out-Null
+    }
+    $Page.Children.Add($c) | Out-Null
+}
+
 function Show-News {
     $Page.Children.Add((New-Title (Tx 'NavNews'))) | Out-Null
     $d = New-Dim (Tx 'NewsText'); $d.Margin = '0,0,0,14'
@@ -1465,13 +1631,12 @@ function Get-PlayChecks {
     if ($script:Update) { & $add $true ((Tx 'CkUpdate') -f $script:Update) (Tx 'CkUpdateWhere') 'home' }
     if ($Data.build -and [string]$Data.build -eq 'unknown') { & $add $true (Tx 'CkCopy') (Tx 'CkCopyWhere') 'home' }
     if (-not $Data.preloaded) { & $add $true (Tx 'CkPreload') (Tx 'CkPreloadWhere') 'home' }
-    $names = @{ dlss = 'DlDlss'; fsr = 'DlFsr'; d3d12 = 'DlD3d'; mfg = 'DlMfg' }
+    $names = @{ dlss = 'DlDlss'; d3d12 = 'DlD3d'; mfg = 'DlMfg' }
     $missing = @($Data.downloads | Where-Object { $_.wanted -and -not $_.have } | ForEach-Object { if ($names[[string]$_.id]) { Tx $names[[string]$_.id] } else { [string]$_.id } })
     if ($missing) { & $add $true ((Tx 'CkDownload') -f ($missing -join ', ')) (Tx 'CkDownloadWhere') 'require' }
     $ramGb = [math]::Round([double]$Data.menu.pc.ram_mb / 1024)
-    if ($ramGb -gt 0 -and $ramGb -lt 30 -and -not (Get-Setting 'SIXMOON_LEAN')) { & $add $true ((Tx 'CkRam') -f $ramGb) (Tx 'CkRamWhere') 'settings' }
+    if ($ramGb -gt 0 -and $ramGb -lt 30 -and (Get-Setting 'SIXMOON_PRESET') -ne 'performance') { & $add $true ((Tx 'CkRam') -f $ramGb) (Tx 'CkRamWhere') 'settings' }
     if (-not (Get-Setting 'SIXMOON_PRESET') -and -not $Data.recommended_offered) { & $add $false (Tx 'CkMode') (Tx 'CkModeWhere') 'settings' }
-    if ((Get-Setting 'SIXMOON_BVH_BUILDER') -eq '1') { & $add $false (Tx 'CkRt') (Tx 'CkRtWhere') 'settings' }
     if ((Get-Setting 'SIXMOON_MNK') -ne '1') { & $add $false (Tx 'CkKeys') (Tx 'CkKeysWhere') 'controls' }
     $mods = @(Get-Mods | Where-Object { $_.Name -notmatch '\.off$' })
     if ($mods) { & $add $false ((Tx 'CkMods') -f $mods.Count, (($mods | ForEach-Object { $_.Name -replace '\.dll$', '' }) -join ', ')) (Tx 'CkModsWhere') 'mods' }
@@ -1766,8 +1931,8 @@ function Show-Report {
 # ---------------------------------------------------------------- navigation ---------------------
 
 $script:Current = 'home'
-$navs = [ordered]@{ home = 'NavHome'; settings = 'NavSettings'; controls = 'NavControls'; saves = 'NavSaves'; require = 'NavRequire'; tools = 'NavTools'; mods = 'NavMods'; news = 'NavNews'; about = 'NavAbout' }
-$icons = @{ home = '⌂'; settings = '⚙'; controls = '⌨'; saves = '💾'; require = '✓'; tools = '🛠'; mods = '🧩'; news = '★'; about = 'ℹ' }
+$navs = [ordered]@{ home = 'NavHome'; settings = 'NavSettings'; controls = 'NavControls'; saves = 'NavSaves'; require = 'NavRequire'; tools = 'NavTools'; mods = 'NavMods'; achieve = 'NavAchieve'; cheats = 'NavCheats'; news = 'NavNews'; about = 'NavAbout' }
+$icons = @{ home = '⌂'; settings = '⚙'; controls = '⌨'; saves = '💾'; require = '✓'; tools = '🛠'; mods = '🧩'; achieve = '🏆'; cheats = '🎮'; news = '★'; about = 'ℹ' }
 
 function Update-Nav {
     foreach ($k in $navs.Keys) {
@@ -1786,7 +1951,7 @@ function Show-Page([string]$Name) {
     try {
         switch ($Name) {
             'home' { Show-Home } 'settings' { Show-Settings } 'controls' { Show-Controls } 'saves' { Show-Saves }
-            'require' { Show-Require } 'tools' { Show-Tools } 'mods' { Show-Mods } 'news' { Show-News } 'about' { Show-About }
+            'require' { Show-Require } 'tools' { Show-Tools } 'mods' { Show-Mods } 'achieve' { Show-Achievements } 'cheats' { Show-Cheats } 'news' { Show-News } 'about' { Show-About }
             'checks' { Show-Checks } 'report' { Show-Report }
         }
     } catch {

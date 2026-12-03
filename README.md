@@ -2,64 +2,106 @@
 
 **sixmoon** is **srmoon**'s compatibility layer that runs Xbox Series games on PC, from your own dump. It runs the game's x64 code directly on the processor. In place of the console's system it brings its own versions of the libraries, translates the Xbox's Direct3D 12 to the PC's, and recompiles the console's shaders for the PC.
 
-On top of that come NVIDIA DLSS and frame generation (AMD FSR 3 frame generation on other cards), a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, and a mode that saves memory.
+On top of that come NVIDIA DLSS and frame generation, a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, **achievements**, **cheats** and memory saving that picks itself.
 
-**Version 1.0** brings the launcher, an installer, **native ray tracing** (the game's own ray-tracing programs, running on the PC's card), and the controls redone after the game's own controller screens. **1.0.1** updates itself from the launcher and turns the camera from the keyboard too (I, J, K, L). **1.1.0** brings more native frame rate, the Quality, Balanced, Performance and Custom modes, and the fix of a crash (a texture copy between two block-compressed formats). **1.1.1** makes Quality the most picture and Performance the most frame rate on any PC, asks before full ray tracing turns on, and makes shortcuts in the Start menu and ones that play straight away, without the launcher. **1.1.2** uses about 7 GB less RAM and 4.6 GB less of the card's memory (a set of memory switches AconteseNvidia, by Rafa23xz, also turns on). **1.1.3** shows your own keys and the mouse in the game's prompts, makes the modes put their tabs back to the defaults first, and adds the launcher's Mods and What's new pages. **1.1.4** checks, on Play, what would make the game run better and says where to sort it out, and moves the controls from F1 to the launcher's Controls page (main and second keys, the mouse wheel, keys used twice, inverting the mouse). **1.1.5** redraws the F3 stats panel in the F1 menu's style. **1.1.7** sends the log from the launcher in one click (cleaned of your user and PC names) and says clear problems on the picture. **1.1.6** no longer holds the game on a black screen when Windows is short of memory, and gives "save memory" four levels (off, low, medium, high: the last one takes all of the card's free memory).
+## New in 1.2.0, the biggest update yet
+
+- **Achievements.** The game's 55 achievements, with name, description, points and icon, in the launcher and in F1. When the game gives one, a card with its icon and a sound shows on the picture; a platinum sound plays when you have them all. They are kept on your PC and in `Documents\sixmoon saves`, so an uninstall does not lose them.
+- **Cheats.** 28 of them, in F1 and in the launcher: 13 you switch on and off (god mode, infinite ammo, focus/stamina/health always full, never wanted, never fall, fast run, invisible, police ignore you, everyone ignores you, endless breath underwater, invincible vehicle, slow motion, empty streets) and 15 you do once (heal, clear or raise the wanted level, the game's four weapon sets, repair, flip, vehicle boost, go 10 m ahead, four times of day).
+- **Honest achievements.** A cheat or a mod turns achievements off until the game closes, and a save written after that never gives them again. A save not made on your PC (downloaded or copied) gives none either.
+- **Speed always on.** Everything that gives frame rate is on in every mode; the Speed tab is gone and memory saving picks itself from your PC's RAM and card. The modes change only the picture.
+- **Less stutter the first time in a place.** Preloading the shaders now stores every pipeline the game knows, not only those of places already visited. After updating, preload once more.
+- **Portwatch test mode**, the settings the site asks for its tests.
+- **Ray tracing on the RTX cores (being tested, off by default):** far shadows through the leaves, real reflections on water and floors, and bounced light.
+- **NVIDIA only.** sixmoon is made and tested on NVIDIA cards; AMD and Intel cards are refused at the start, and FSR is gone.
+- **RecompLauncher** now opens sixmoon's launcher.
+
+The full list of every version is on the launcher's What's new page and in the [releases](https://github.com/srmooon/sixmoon/releases).
 
 ## What you need
 
 - Windows 10 or 11 (x64) and a processor with AVX2.
-- **32 GB of RAM.** 16 GB is at the limit: only with "Save memory" on and Windows' page file on automatic, and it will stutter.
+- **32 GB of RAM.** 16 GB is at the limit: sixmoon saves memory by itself there, but Windows' page file must be on automatic, and it will stutter.
 - An SSD.
-- A DirectX 12 graphics card with shader model 6.6. An NVIDIA GeForce RTX card is recommended: DLSS needs one, DLSS frame generation needs an RTX 40 or newer (more than 2x needs an RTX 50). Other cards can use AMD FSR 3 frame generation.
+- An **NVIDIA GeForce RTX** card. AMD and Intel cards are refused at the start: sixmoon is made and tested on NVIDIA only (DLSS, DLSS frame generation and the RTX ray tracing are NVIDIA's). DLSS frame generation needs an RTX 40 or newer (more than 2x needs an RTX 50).
 - **Your own dump** of the Xbox Series build v1.0.2.1 (the folder with `game_scarlett_master.exe`). sixmoon carries nothing of the game.
 
 sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launcher says so when it sees Wine.
 
 ## Getting started
 
-1. Download `sixmoon-1.0.0.zip` from the [releases](https://github.com/srmooon/sixmoon/releases) and unzip it anywhere.
+1. Download `sixmoon-1.2.0-windows.zip` from the [releases](https://github.com/srmooon/sixmoon/releases) and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
 2. Double-click `sixmoon.exe`. The launcher opens.
 3. **Your copy of the game:** pick your dump's `game_scarlett_master.exe` (or put `sixmoon.exe` beside it, or a `game` folder with the dump beside `sixmoon.exe`). The launcher tells whether it is the build sixmoon knows.
-4. **Install** (optional): puts sixmoon in the Start menu, on the desktop if you want, and in Windows' list of installed apps, from where it can be uninstalled. Saves and settings are not touched by an uninstall.
-5. **Recommended settings:** the launcher reads the processor, RAM and graphics card and offers the settings that run best on them. Apply them, or pick your own.
-6. **Preload the shaders** (about 15 to 20 minutes, once): the game will not stutter the first time an effect or a place shows.
+4. **Install** (optional): puts sixmoon in the Start menu, on the desktop if you want, and in Windows' list of installed apps, from where it can be uninstalled. Saves, settings and achievements are not touched by an uninstall.
+5. **Recommended settings:** the launcher reads the processor, RAM and graphics card and offers the settings that run best on them.
+6. **Preload the shaders** (about 15 to 20 minutes, once, and once more after updating to 1.2.0): the game will not stutter the first time an effect or a place shows.
 7. **Play.**
 
 ## Modes
 
-In the launcher (Settings) and in F1 (PICTURE > Mode). Quality and Performance set the most picture and the most frame rate on any PC, Balanced the recommended settings for the PC it runs on; the three lock the picture, light and speed settings, and Custom lets you change everything. Controls and System are always yours. Measured on srmoon's PC (RTX 5090, Ryzen 9 9950X3D, 64 GB), walking in the city, frames the game renders:
+In the launcher (Settings) and in F1 (PICTURE > Mode). Everything that gives frame rate is on in all of them; a mode only sets the picture.
 
-| Mode | What it sets | fps native (low - median - high) |
-|---|---|---|
-| Quality | 4K output with DLAA, the Series X profile, no memory saving | 10.7 - 21.6 - 22.9 |
-| Balanced | the recommended settings | 15.6 - 24.8 - 28.5 |
-| Performance | the Series S profile at 540 lines, DLSS Performance, memory saving, frame generation (4x on an RTX 50) | 23.3 - 28.0 - 30.0 |
-| Custom | what you pick | |
+| Mode | What it sets |
+|---|---|
+| Quality | 4K output with DLAA, the Series X profile |
+| Balanced | the recommended picture for the PC it runs on |
+| Performance | the Series S profile at 540 lines, DLSS Performance, frame generation (4x on an RTX 50) |
+| Portwatch test | what the site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation |
+| Custom | what you pick |
 
-Frame generation (4x where the card has it) multiplies what is shown, not what is rendered: 2x, 4x and off render the same. Full ray tracing (experimental) stays out of the modes and asks before it turns on; the game's native ray tracing is always on.
+Frame generation multiplies what is shown, not what is rendered. The RTX ray tracing stays out of the modes (F1, LIGHT, "Ray tracing (RTX)").
+
+## Achievements
+
+The launcher's **Achievements** page and the F1 menu's **ACHIEVEMENTS** tab list the game's 55 achievements: name, what it asks, points, icon (grey until you earn it), secret ones hidden until earned, and the date you earned each. The top shows how many you have and your points out of 1000.
+
+- When the game gives one, a card with its icon, name and points slides in at the top of the picture, with a chime. The last one gives the **platinum** card and its own sound.
+- They are written twice: in `%LOCALAPPDATA%\sixmoon` and in `Documents\sixmoon saves`. Uninstalling sixmoon keeps both, and either one brings the other back.
+- **Only honest ones count.** A cheat used or a mod turned on stops achievements until the game closes, and the save written in that session is marked: loading it later still gives none. A save sixmoon never wrote on your PC (downloaded or copied in) gives none either. The F1 tab says when and why they are off. The marks are only fingerprints of the save as written, never the save itself.
+- The list of names and the icons come from the game, so they are not in this repository or in the zip.
+
+## Cheats
+
+The F1 menu's **CHEATS** tab and the launcher's **Cheats** page. In F1 every cheat works at once: toggles show ON or OFF, actions show DO IT, and a line at the bottom says what came of the last one ("Get in a vehicle first", "No character now: tried again when there is one"). In the launcher you tick which toggles start on with the game.
+
+| On and off | Once |
+|---|---|
+| God mode | Heal |
+| Infinite ammo | Clear the wanted level |
+| Focus, stamina and health always full | One more wanted star |
+| Never wanted | Weapons: basic, gunslinger, heavy, stealth (the game's own sets) |
+| Never fall (no ragdoll) | Repair, flip upright, boost the vehicle |
+| Fast run | Go 10 m ahead |
+| Invisible | Time: morning, noon, evening, midnight |
+| Police ignore you, everyone ignores you | |
+| Endless breath underwater | |
+| Invincible vehicle | |
+| Slow motion, empty streets | |
+
+The cheats are written from scratch in sixmoon. They call the game's own script functions, found in the running game by the shape of their code, so nothing of the game is in sixmoon. They follow [GHST Trainer](https://github.com/yrndeen/ghst-trainer) (GPL-3.0-or-later) by El1xr and Mandy, which made them for an earlier base and is credited for it. Remember: **any cheat turns achievements off** (see above).
 
 ## The launcher
 
 | Page | What is there |
 |---|---|
-| Home | Play, the recommended settings, your copy of the game (verified or not), preloading the shaders, installing, and a new version: "Update now" downloads it from GitHub, checks it and replaces the program (saves, settings and keys stay) |
+| Home | Play, the recommended settings, your copy of the game (verified or not), preloading the shaders, installing, and a new version: "Update now" downloads it from GitHub, checks it and replaces the program (saves, settings, keys and achievements stay) |
 | Settings | every setting of the F1 menu, with what each one does |
 | Controls | mouse and keyboard on or off, the prompts, the vehicle camera, inverting and capturing the mouse, the mouse sensitivity, and every key with a main and a second one (click it, press the new key, a mouse button or turn the wheel; a key used for two actions shows in yellow) |
 | Saves | a backup of the save now, a backup before every start (the last 10 are kept), and putting a backup back (the current save is backed up first) |
-| Requirements | what your PC needs, what this PC has, and the optional downloads: NVIDIA DLSS and frame generation (Streamline), AMD FSR 3, Microsoft's newer Direct3D 12 (Agility SDK, for Windows 10), MFG Unlocker |
-| Mods | the mods of `%LOCALAPPDATA%\sixmoon\mods` (DLLs sixmoon loads at the start): turn each on or off, add or remove it; and mods others made for sixmoon's base, with a link to each (nothing is downloaded from the launcher) |
+| Achievements | the 55 achievements, your total and points, a button to open the folder of the copy |
+| Cheats | the warning about achievements, the toggles that start on with the game, and the list of the ones in F1 |
+| Requirements | what your PC needs, what this PC has, and the optional downloads: NVIDIA DLSS and frame generation (Streamline), Microsoft's newer Direct3D 12 (Agility SDK, for Windows 10), MFG Unlocker |
+| Mods | the mods of `%LOCALAPPDATA%\sixmoon\mods` (DLLs sixmoon loads at the start): turn each on or off, add or remove it; and mods others made for sixmoon's base, with a link to each (nothing is downloaded from the launcher). A mod on turns achievements off |
 | What's new | what changed in each version, from the release's own readme |
-| Tools | preload, clear the translated shaders, open the logs, report a bug, show the command windows, the language, install or uninstall, a shortcut on the desktop or in the Start menu, and (once the shaders are preloaded) shortcuts that play straight away (`sixmoon.exe play`, without the launcher and its save backup) |
+| Tools | preload, clear the translated shaders, open the logs, send the log, report a bug, show the command windows, the language, install or uninstall, shortcuts on the desktop or in the Start menu, and shortcuts that play straight away |
 | About | version, the project's page, releases, credits |
 
-The launcher is in **Portuguese (Brazil), English and Spanish** (Windows' language by default). The command windows stay hidden unless "Show the command windows" is ticked in Tools.
-
-Key editing and the mouse sensitivity are only there with **Mouse and keyboard** on, in the launcher's Controls page (F1 has no controls tab since 1.1.4).
+The launcher is in **Portuguese (Brazil), English and Spanish** (Windows' language by default). When the game closes with an error it offers to **send the log** to srmoon in one click, cleaned of your Windows user name and your PC's name; nothing is sent without that click.
 
 ### RecompLauncher
 
-sixmoon ships a `recomplauncher.json`: RecompLauncher sets the game up from your dump folder, preloads the shaders as its "prepare" step, and shows every sixmoon setting on the game's page.
+sixmoon ships a `recomplauncher.json`: RecompLauncher sets the game up from your dump folder and preloads the shaders as its "prepare" step. Its Play opens sixmoon's own launcher, where the settings, the achievements and the cheats are.
 
 ## The F1 menu
 
@@ -67,18 +109,20 @@ F1 opens and closes it in the game. **View + Menu** together on a pad open it to
 
 | Tab | What is there |
 |---|---|
-| PICTURE | DLSS, frame generation, frame rate cap, console (Series X or S), picture size, DLSS model |
-| LIGHT | sixmoon's light and reflection estimates, fog, full ray tracing (experimental), water light, passes that smear the picture |
-| SPEED | Save memory and the layer's performance switches |
+| PICTURE | the mode, DLSS, frame generation, frame rate cap, console (Series X or S), picture size, DLSS model |
+| LIGHT | sixmoon's light and reflection estimates, fog, the RTX ray tracing (being tested), water light, passes that smear the picture |
 | SYSTEM | the game's and the menu's language, FPS in the corner, start notice, the F3 panel, full screen |
 | ACTIONS | save, preload shaders, recommended settings, reset to defaults |
+| ACHIEVEMENTS | every achievement, earned or not, with its icon and points |
+| CHEATS | every cheat, on the spot |
 
 - It works with the mouse, the keyboard (arrows, Tab, Enter, Esc) or a pad (d-pad, A, B, LB and RB).
 - SAVE writes the settings. If something only applies after a restart, it asks "Restart now?".
+- F3 shows the stats panel; F8 marks a bug in the log with a screenshot.
 
 ## Controls
 
-The game only understands a pad. With **Mouse and keyboard** on, sixmoon turns the keyboard and mouse into an Xbox pad, laid out after the game's own controller screens:
+The game only understands a pad. With **Mouse and keyboard** on, sixmoon turns the keyboard and mouse into an Xbox pad, laid out after the game's own controller screens, and the game's prompts show your own keys and the mouse:
 
 | Key | What it does | Button |
 |---|---|---|
@@ -104,23 +148,16 @@ Every key can be changed in the launcher (Controls), with a main and a second ke
 
 ## Memory
 
-Measured on srmoon's PC (Ryzen 9 9950X3D, RTX 5090, 64 GB), in the city:
+Memory saving is no longer a setting: sixmoon picks it from the PC's RAM and graphics card at every start, and takes from the card's free memory what it needs (copies of the game's memory on the card's side with Resizable BAR, textures no shader read for a while let go, only the bytes that differ written back). On a PC with plenty of both it stays off.
 
-| Mode | RAM in use | fps |
-|---|---|---|
-| Normal | 21 GB | 21 to 33 |
-| Save memory | 16 to 17 GB | 22 to 34 |
-
-"Save memory" makes fewer copies of the game's memory, frees what is left over, and keeps the remaining copies in the graphics card's memory (with Resizable BAR).
-
-Since 1.1.2 a set of memory switches is on in every mode: textures no shader read for a while are let go, copies of the game's memory sit on the card's side, and texture landings write back only the bytes that differ. Measured with the bench script on the same walk (memory committed to the process, not the table's "in use"): 37 GB down to 29.7 GB, and the card's memory 20.3 GB down to 15.7 GB, at the same frame rate.
+When something is clearly wrong (Windows out of memory, the RAM full, other programs holding much of the card), a yellow card at the top of the picture says what it is and what to do.
 
 ## Where it stands
 
-- It starts, plays and saves. About 20 to 30 frames rendered a second on srmoon's PC, by mode and place (see Modes), and 2x to 4x that shown with frame generation.
+- It starts, plays and saves. About 20 to 30 frames rendered a second on srmoon's PC (RTX 5090, Ryzen 9 9950X3D, 64 GB), by mode and place, and 2x to 4x that shown with frame generation.
 - **The processor and the graphics card both hold it back.** The game waits for each frame to come back: the layer's work on the processor (copying and checking the game's memory), then the card's. Picture settings change the frame rate little.
-- **Native ray tracing:** the game's own ray-tracing programs run natively on the PC's card, translated from the console's (the console's one ray-tracing instruction is emulated), always on.
-- **Full ray tracing (experimental)** is an extra still being fixed: it also runs the game's builder, which builds the scene for the rays every frame, so the rays light everything. It costs a lot of frame rate and its light lags behind fast camera turns, so it is off by default. Without it, sixmoon's estimate of the indirect light and reflections fills in, for next to nothing.
+- **Native ray tracing:** the game's own ray-tracing programs run natively on the PC's card, translated from the console's, always on.
+- **RTX ray tracing (being tested):** the game's rays on the card's ray-tracing cores, for far shadows through the leaves, reflections and bounced light. Off in every mode for now: it weighs on the processor and can break up the sound.
 - The shader translator matches the console's results in every wave32 test program of its differential fuzzer; a few wave64 cases are still open.
 - The first time each effect shows, it stutters unless the shaders were preloaded.
 
@@ -129,9 +166,12 @@ Since 1.1.2 a set of memory switches is on in every mode: textures no shader rea
 - Settings: `%LOCALAPPDATA%\sixmoon\sixmoon-settings.txt` (written by the launcher and the F1 menu)
 - Keys: `%LOCALAPPDATA%\sixmoon\bindings.ini`
 - Saves: `%LOCALAPPDATA%\sixmoon\data`; backups: `Documents\sixmoon saves`
+- Achievements: `%LOCALAPPDATA%\sixmoon\achievements.txt` and `Documents\sixmoon saves\achievements.txt`
 - Logs: `%LOCALAPPDATA%\sixmoon\logs`
 - Shader and pipeline cache: `%LOCALAPPDATA%\sixmoon\cache`
 - Installed program: `%LOCALAPPDATA%\Programs\sixmoon`
+
+`SIXMOON_HOME` moves all of `%LOCALAPPDATA%\sixmoon` elsewhere (for a full C: drive).
 
 ## Building from source
 
@@ -143,10 +183,16 @@ cargo test --workspace --locked
 cargo xtask policy                              # nothing of the game in the tree
 ```
 
-The command line is still there for scripts: `sixmoon play [game_scarlett_master.exe]`, `sixmoon play --preload-only`, `sixmoon get-dlss`, `sixmoon get-fsr`, `sixmoon get-d3d12`, `sixmoon install --desktop`, `sixmoon uninstall`, `sixmoon update`, and `sixmoon --help` for the rest.
+The command line is still there for scripts: `sixmoon play [game_scarlett_master.exe]`, `sixmoon play --preload-only`, `sixmoon get-dlss`, `sixmoon get-d3d12`, `sixmoon install --desktop`, `sixmoon uninstall`, `sixmoon update`, and `sixmoon --help` for the rest.
+
+## Version history
+
+**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only.
 
 ## Origin and license
 
 sixmoon is a modified version (since 2026-11-28) of free software under GPL-3.0-or-later. It was built on foxhound, VIctory and the projects they are based on. The license is the same, and it is in [LICENSE](LICENSE). The one file outside it is named in [docs/asset-policy.md](docs/asset-policy.md).
 
-DLSS, frame generation, Reflex and Streamline are NVIDIA's, under NVIDIA's licenses; FidelityFX FSR 3 is AMD's; the Agility SDK is Microsoft's. sixmoon does not carry those files; the launcher downloads them from their makers.
+The cheats follow GHST Trainer (GPL-3.0-or-later). The native functions' names and argument lists come from the community's NativeDB (CC BY 4.0).
+
+DLSS, frame generation, Reflex and Streamline are NVIDIA's, under NVIDIA's licenses; the Agility SDK is Microsoft's. sixmoon does not carry those files; the launcher downloads them from their makers.

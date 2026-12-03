@@ -147,7 +147,18 @@ fn parse(set: &str) -> Set {
 
 fn set() -> Set {
     static SET: OnceLock<Set> = OnceLock::new();
-    *SET.get_or_init(|| parse(&std::env::var("SIXMOON_AMBIENT").unwrap_or_default()))
+    *SET.get_or_init(|| {
+        // With the indirect light's rays traced on the card (`crate::dxr::probes`) the light is
+        // the rays' alone: no stand-in at all, as in the test the player liked best ("se fosse
+        // pra mim eu ja podia jogar", 3 December 2026, run with `SIXMOON_AMBIENT=0`). With it
+        // the picture looked the same with and without the rays (the player, same day).
+        #[cfg(windows)]
+        if crate::dxr::probes::on() {
+            tracing::info!("the light stand-in is off: the indirect light is traced on the card");
+            return Set::Off;
+        }
+        parse(&std::env::var("SIXMOON_AMBIENT").unwrap_or_default())
+    })
 }
 
 /// Whether the stand-in runs after the title's program of `role`: set, and

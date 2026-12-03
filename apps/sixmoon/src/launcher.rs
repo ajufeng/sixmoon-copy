@@ -2,7 +2,7 @@
 //! its own (`scripts\launcher.ps1`, built in, run by Windows PowerShell as WPF) with everything
 //! of the F1 menu and more before the game starts: play, the settings and the controls, the
 //! settings recommended for this PC, preloading the shaders, the saves, the downloads the game
-//! can use (NVIDIA's DLSS, AMD's FSR 3, Microsoft's newer Direct3D 12, MFG Unlocker), the logs,
+//! can use (NVIDIA's DLSS, Microsoft's newer Direct3D 12, MFG Unlocker), the logs,
 //! installing sixmoon as an app of this PC (Start menu, desktop, Windows' list of installed
 //! apps) and the project's page. In Portuguese (Brazil), English and Spanish.
 //!
@@ -187,6 +187,9 @@ pub(crate) fn data() -> String {
     let preloaded = home.as_ref().and_then(|h| newest(&h.join("preloaded"), |n| !n.ends_with(".no")));
     let downloads = crate::play::downloads();
     let docs = crate::play::documents_saves();
+    // NVIDIA's cards only (`refused_card`): the launcher's Play is shut on any other.
+    let refused = sixmoon_shader::emit::host::refused_card(false);
+    let card = sixmoon_shader::emit::host::game_card().map(|(name, _)| name.trim().to_owned());
     let fields = [
         ("version", json(env!("CARGO_PKG_VERSION"))),
         ("repo", json(REPO)),
@@ -210,6 +213,8 @@ pub(crate) fn data() -> String {
         ("preloaded", preloaded.map_or_else(|| "null".to_owned(), |t| t.to_string())),
         ("recommended_offered", home.as_ref().is_some_and(|h| h.join("recommended").exists()).to_string()),
         ("wine", crate::on_wine().to_string()),
+        ("nvidia", refused.is_none().to_string()),
+        ("card", card.map_or_else(|| "null".to_owned(), |c| json(&c))),
         ("downloads", downloads),
         ("default_bindings", json(crate::play::default_bindings())),
         ("menu", sixmoon_hle::launcher_json()),
@@ -362,7 +367,7 @@ pub(crate) fn install(desktop: bool) -> Result<()> {
                 || lower == "license"
                 || lower == "assets.md"
                 || lower == "recomplauncher.json";
-            let wanted_dir = matches!(lower.as_str(), "pipelines" | "d3d12" | "fidelityfx" | "mods");
+            let wanted_dir = matches!(lower.as_str(), "pipelines" | "d3d12" | "mods");
             if file && wanted_file {
                 std::fs::copy(entry.path(), to.join(&name)).with_context(|| format!("copying {name}"))?;
             } else if !file && wanted_dir {

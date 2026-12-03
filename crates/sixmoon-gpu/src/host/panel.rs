@@ -384,7 +384,7 @@ fn readout(c: &[f64; COUNTERS], ms: f64, worst: f64, cost: f64, pc: Pc, output: 
         dlss: dlss.map(|(mode, _, _, preset)| (mode.to_owned(), preset)),
         framegen,
         fsr,
-        rays: std::env::var_os("SIXMOON_BVH_BUILDER").is_some_and(|v| v == "1"),
+        rays: std::env::var_os("SIXMOON_BVH_BUILDER").is_some_and(|v| v == "1") || crate::switch::on("SIXMOON_DXR"),
         gpu_busy: ms - idle,
         gpu_wait: c[3] / 1e3,
         draws: c[10],
@@ -1062,7 +1062,7 @@ impl Advisor {
             vram: gb(used),
             budget: gb(budget),
             cap: cap.unwrap_or(0.0),
-            rays: std::env::var_os("SIXMOON_BVH_BUILDER").is_some_and(|v| v == "1"),
+            rays: std::env::var_os("SIXMOON_BVH_BUILDER").is_some_and(|v| v == "1") || crate::switch::on("SIXMOON_DXR"),
             dlss,
             framegen: crate::streamline::shown_per_frame(),
         };

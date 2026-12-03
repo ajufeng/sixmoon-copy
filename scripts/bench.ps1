@@ -591,6 +591,9 @@ $playSet = [ordered]@{
     SIXMOON_KEYS_FILE     = $keys
     SIXMOON_CAPTURE       = $frames
     SIXMOON_PIPELINE_BOOK = $(if ($PipelineBook -eq 'on') { '1' } else { '0' })
+    # The keys file plays a pad: with the F1 menu's MOUSE AND KEYBOARD on, the title takes
+    # no pad, and the run waited at the account picker (2 December 2026).
+    SIXMOON_MNK           = '0'
 }
 if ($RayTracing -ne 'default') { $playSet['SIXMOON_BVH_BUILDER'] = $(if ($RayTracing -eq 'on') { '1' } else { '0' }) }
 if ($FrameGen -eq 'off') {

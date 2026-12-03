@@ -1,9 +1,51 @@
-sixmoon 1.1.7 (do srmoon)
+sixmoon 1.2.0 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.2.0
+- CONQUISTAS: as 55 conquistas do jogo, com nome, descrição, pontos e
+  ícone, no launcher (página Conquistas) e no F1 (aba CONQUISTAS). Quando o
+  jogo dá uma, aparece um cartão na tela com o ícone e um som; quando você
+  pega todas, toca um som de platina. Ficam guardadas neste PC e em
+  Documentos\sixmoon saves: não somem se você desinstalar. A lista e os
+  ícones não vêm no zip (o sixmoon não carrega nada do jogo).
+- CHEATS: aba CHEATS no F1 e página Cheats no launcher, com 28 cheats.
+  Ligar e desligar: modo deus, munição infinita, foco/fôlego/vida sempre
+  cheios, nunca procurado, não cair, correr rápido, invisível, polícia
+  ignora, todos ignoram, fôlego infinito na água, veículo invencível, câmera
+  lenta e ruas vazias. Fazer uma vez: curar, tirar ou subir procurado, os 4
+  conjuntos de armas do jogo, consertar, desvirar, turbo no veículo, ir 10 m
+  para frente e mudar a hora. No launcher você escolhe quais já começam
+  ligados. Feitos do zero no sixmoon com as funções do próprio jogo, a
+  partir do GHST Trainer (GPL-3.0).
+- CONQUISTAS HONESTAS: usar um cheat ou ligar um mod desliga as conquistas
+  até fechar o jogo, e o save gravado depois disso fica sem conquistas para
+  sempre. Um save que não foi feito no seu PC (baixado ou copiado) também
+  não dá conquistas.
+- VELOCIDADE SEMPRE LIGADA: tudo que dá fps fica ligado em todos os modos.
+  A aba Velocidade saiu e a economia de memória agora é automática (o
+  sixmoon escolhe pela RAM e pela placa do seu PC). Qualidade, Equilibrado e
+  Desempenho mudam só a imagem.
+- MENOS TRAVADAS NA PRIMEIRA VEZ NUM LUGAR: o Pré-traduzir shaders agora
+  guarda todos os gráficos que o jogo conhece, não só os dos lugares por
+  onde você já passou. Depois de atualizar, aperte PRÉ-TRADUZIR SHADERS de
+  novo, uma vez.
+- MODO TESTE DO PORTWATCH: o que o site pede para os testes (Series X, saída
+  4K com DLSS Qualidade, sem geração de quadros).
+- RAY TRACING (RTX), EM TESTE: os raios do jogo nos núcleos RTX da placa:
+  sombras distantes com as folhas, reflexos de verdade na água e no chão e a
+  luz que rebate nas coisas. Vem DESLIGADO em todos os modos (pesa no
+  processador e pode picotar o som). Para testar: F1, LUZ, "Ray tracing
+  (RTX)".
+- SOM: o decodificador de som do jogo roda com prioridade mais alta, para não
+  picotar com muitos sons juntos.
+- SÓ PLACAS NVIDIA: o sixmoon é feito e testado só em placas NVIDIA. Placas
+  AMD e Intel são recusadas ao abrir, e o FSR saiu.
+- RECOMPLAUNCHER: o Jogar do RecompLauncher agora abre o launcher do
+  sixmoon, onde estão todas as opções.
 
 O QUE HÁ DE NOVO NA 1.1.7
 - ENVIAR LOG: quando o jogo fecha com um erro, o launcher abre a página
@@ -162,12 +204,11 @@ O QUE HÁ DE NOVO NA 1.0
 
 O QUE PRECISA
 - Windows 10 ou 11, processador com AVX2.
-- 32 GB de RAM. Com 16 GB fica no limite: ligue "Economizar memória" (a
-  configuração recomendada já liga), deixe o arquivo de paginação do Windows no
-  automático e feche o resto.
-- Placa de vídeo com DirectX 12 (shader model 6.6). NVIDIA GeForce RTX
-  recomendada. Geração de quadros DLSS: RTX 40 ou mais nova (mais de 2x: RTX 50);
-  nas outras placas, FSR 3 da AMD.
+- 32 GB de RAM. Com 16 GB fica no limite: o sixmoon economiza memória
+  sozinho, mas deixe o arquivo de paginação do Windows no automático e feche
+  o resto.
+- Placa de vídeo NVIDIA GeForce RTX (placas AMD e Intel são recusadas).
+  Geração de quadros DLSS: RTX 40 ou mais nova (mais de 2x: RTX 50).
 - O seu dump da versão de Xbox Series v1.0.2.1 (a pasta com
   game_scarlett_master.exe).
 
@@ -178,12 +219,14 @@ COMO USAR
 3. Em "Sua cópia do jogo", ESCOLHER: o game_scarlett_master.exe do seu dump.
 4. Se quiser, INSTALAR (menu Iniciar, área de trabalho e lista de aplicativos).
 5. APLICAR a configuração recomendada.
-6. PRÉ-TRADUZIR SHADERS (uns 15 a 20 minutos, uma vez).
+6. PRÉ-TRADUZIR SHADERS (uns 15 a 20 minutos, uma vez; de novo depois de
+   atualizar para a 1.2.0).
 7. JOGAR.
 
 NO JOGO
 - F1 abre o menu do sixmoon (mouse, teclado ou controle; View + Menu juntos no
-  controle). F3: painel de números. F8: marca um bug no log com uma foto.
+  controle): IMAGEM, LUZ, SISTEMA, AÇÕES, CONQUISTAS e CHEATS. F3: painel de
+  números. F8: marca um bug no log com uma foto.
 - Com "Teclado e mouse" ligado: WASD anda, mouse gira a câmera, botão esquerdo
   atira, direito mira/interage, Shift corre, Espaço pula (carro: freio de mão),
   C agacha, R soco, F (ou E) interage / sai do veículo, Q cobertura, Tab armas,
@@ -199,16 +242,18 @@ em ASSETS.md.
 ONDE FICAM AS COISAS
 %LOCALAPPDATA%\sixmoon  (saves em data, logs em logs, fotos do F8 em logs\marks,
 configurações em sixmoon-settings.txt, teclas em bindings.ini, cache de
-shaders em cache)
-Cópias de save: Documentos\sixmoon saves
+shaders em cache, conquistas em achievements.txt)
+Cópias de save e das conquistas: Documentos\sixmoon saves
 Programa instalado: %LOCALAPPDATA%\Programs\sixmoon
 
 NO RECOMPLAUNCHER
-O RecompLauncher pede a pasta do seu dump, pré-traduz os shaders no passo de
-preparo e mostra todas as configurações do sixmoon na página do jogo.
+O RecompLauncher pede a pasta do seu dump e pré-traduz os shaders no passo de
+preparo. O Jogar dele abre o launcher do sixmoon, onde ficam as
+configurações, as conquistas e os cheats.
 
 LICENÇA
 GPL-3.0-or-later (arquivo LICENSE). Código-fonte: https://github.com/srmooon/sixmoon
 Os arquivos de terceiros e a lista de pipelines estão explicados em ASSETS.md.
-DLSS e geração de quadros são da NVIDIA, FSR 3 da AMD e o Agility SDK da
-Microsoft, baixados deles, sob as licenças deles.
+Os cheats seguem o GHST Trainer (GPL-3.0-or-later). DLSS e geração de
+quadros são da NVIDIA e o Agility SDK da Microsoft, baixados deles, sob as
+licenças deles.

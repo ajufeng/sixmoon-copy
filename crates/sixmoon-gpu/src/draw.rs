@@ -4776,6 +4776,15 @@ impl State {
         }
         self.buffers_written();
         DISPATCHED.fetch_add(1, Ordering::Relaxed);
+        #[cfg(windows)]
+        if crate::dxr::probes::on()
+            && p.stages.first().is_some_and(|s| s.shader.hash == crate::dxr::probes::RAYS)
+            && ![x, y, z].contains(&0)
+            && self.probes(list, None, [x, y, z])
+        {
+            self.host_pipeline = 0;
+            self.host_roots[1] = 0;
+        }
         if let Some(role) = p.stages.first().and_then(|s| s.shader.ambient)
             && crate::ambient::on(role)
             && ![x, y, z].contains(&0)
@@ -4893,8 +4902,315 @@ impl State {
         let Some(bounded) = crate::indirect::bound(list, (&args.buffer, args.offset(arguments)), None, (2, 12, 1), true) else {
             return false;
         };
-        let inputs = crate::dxr::shadow::Inputs { depth, normal, out, cam, sun, misc, select, bases, tiles, scene, title_scene: title_scene.unwrap_or(0) };
+        // What the title's rays test leaves with (its native code, 2 December 2026): the records
+        // of the geometries (`s[68:71]`, table 0 at 0x100), of the objects (`s[64:67]`, at 0x20),
+        // the rows of the planar coordinates (`s[72:75]`, at 0x2a0) and the table of textures
+        // its user data 6 starts.
+        let ranged = |slot: u8, offset: u32| {
+            let view = crate::descriptor::view(table(slot)? + u64::from(offset) * 4)?;
+            let (address, len) = crate::descriptor::host::buffer_range(&view)?;
+            let stride = crate::descriptor::host::buffer_stride(&view)?;
+            let copy = crate::shadow::find_any(address, len.max(4))?;
+            let (start, have) = copy.span();
+            let len = len.min((start + have).checked_sub(address)?);
+            Some((copy.gpu(address), len, stride))
+        };
+        // User data 6 is the whole view heap (the program's `ResourceHeap` argument, whose value
+        // the translation takes as 0): a texture's number is its slot.
+        let textures = (heap.count() > 0).then_some(0u32);
+        let alpha = match (ranged(0, 64), ranged(0, 8), ranged(0, 168), textures) {
+            (Some(geometries), Some(objects), Some(rows), Some(base)) => Some(crate::dxr::shadow::Alpha {
+                geometries: geometries.0,
+                geometries_len: geometries.1,
+                geometry_stride: geometries.2,
+                objects: objects.0,
+                objects_len: objects.1,
+                rows: rows.0,
+                rows_len: rows.1,
+                textures: base,
+                textures_count: heap.count() - base,
+            }),
+            found => {
+                static MISSING: AtomicU64 = AtomicU64::new(0);
+                let n = MISSING.fetch_add(1, Ordering::Relaxed);
+                if n == 0 || n.is_power_of_two() {
+                    tracing::info!(
+                        times = n + 1,
+                        found = ?[found.0.is_some(), found.1.is_some(), found.2.is_some(), found.3.is_some()],
+                        "dxr shadows: the leaves' tables were not found, cards leave half the shade"
+                    );
+                }
+                None
+            }
+        };
+        let inputs = crate::dxr::shadow::Inputs { depth, normal, out, cam, sun, misc, select, bases, tiles, scene, title_scene: title_scene.unwrap_or(0), alpha };
         crate::dxr::shadow::far(list, &inputs, &bounded)
+    }
+
+    /// The reflection rays after a dispatch of the title's program for them
+    /// (`crate::dxr::reflect`): what it reads and writes found in the title's tables, traced
+    /// over the same bins. Whether it recorded anything.
+    #[cfg(windows)]
+    fn reflect(&self, list: &HostList, p: &HostPipeline, arguments: u64) -> bool {
+        use crate::dxr::reflect::Range;
+        let Some(heap) = (self.heaps[0] != 0).then(|| crate::descriptor::heap(self.heaps[0] as This).host()).flatten() else {
+            return false;
+        };
+        let table = |slot: u8| match self.roots_ref(true).get(usize::from(slot)) {
+            Some(Root::Table(table)) => Some(*table),
+            _ => None,
+        };
+        let handle = |slot: u8, offset: u32| {
+            table(slot)?;
+            let start = self.user_value(true, slot, RootType::Table, 0);
+            Some(heap.gpu_handle((start + offset * 4) / 32))
+        };
+        let view = |slot: u8, offset: u32| crate::descriptor::view(table(slot)? + u64::from(offset) * 4);
+        // A buffer view's (or constant view's) host copy, cut to what the copy holds.
+        let sized = |slot: u8, offset: u32| {
+            let view = view(slot, offset)?;
+            let (address, len) = match &view {
+                View::Constant(address, size) => (*address, u64::from(*size)),
+                other => crate::descriptor::host::buffer_range(other)?,
+            };
+            let copy = crate::shadow::find_any(address, len.max(4))?;
+            let (start, have) = copy.span();
+            let len = len.min((start + have).checked_sub(address)?);
+            Some(Range { gpu: copy.gpu(address), len })
+        };
+        let user = |index: u32| {
+            let t = p.stages.first()?.translated();
+            let u = t.host.user_data.iter().find(|u| u.index == index)?;
+            Some(match u.root {
+                RootType::Other(kind) => self.host_word(true, kind, u.slot, u.dword, None),
+                _ => self.user_value(true, u.slot, u.root, u.dword),
+            })
+        };
+        // A top level the title's rays walk (an acceleration-structure view of table 1): its
+        // title address, the host's structure and the title's places of its instances.
+        let structure = |offset: u32| {
+            let title = crate::descriptor::host::view_address(&view(1, offset)?)?;
+            Some((title, crate::dxr::mirror::host_structure(title), crate::dxr::mirror::top_indices(title)))
+        };
+        let (a, b) = (structure(8), structure(32));
+        let scene = |s: Option<(u64, Option<u64>, Option<(u64, u64)>)>| match s? {
+            (_, Some(scene), Some((gpu, len))) => Some((scene, Range { gpu, len })),
+            _ => None,
+        };
+        let geometries = view(0, 144).and_then(|v| crate::descriptor::host::buffer_stride(&v));
+        let found = (
+            [handle(1, 80), handle(1, 160), handle(1, 144), handle(1, 152)],
+            [sized(1, 16), sized(1, 24), sized(1, 48), sized(0, 1032), sized(0, 200), sized(0, 144)],
+            [sized(1, 128), sized(1, 112), sized(1, 88), sized(1, 120)],
+            scene(a),
+            user(6),
+        );
+        let (
+            [Some(depth), Some(words), Some(distances), Some(bins)],
+            [Some(headers), Some(pixels), Some(cam), Some(constants), Some(placed), Some(geometries_at)],
+            [Some(hits), Some(zeroes), Some(primary), Some(secondary)],
+            Some(scene_a),
+            Some(mode),
+        ) = found
+        else {
+            static MISSING: AtomicU64 = AtomicU64::new(0);
+            let n = MISSING.fetch_add(1, Ordering::Relaxed);
+            if n == 0 || n.is_power_of_two() {
+                tracing::info!(
+                    times = n + 1,
+                    views = ?found.0.map(|v| v.is_some()),
+                    read = ?found.1.map(|v| v.is_some()),
+                    written = ?found.2.map(|v| v.is_some()),
+                    world = ?a.map(|(t, s, i)| format!("{t:#x} host={} places={}", s.is_some(), i.is_some())),
+                    near = ?b.map(|(t, s, i)| format!("{t:#x} host={} places={}", s.is_some(), i.is_some())),
+                    mode = ?found.4,
+                    tops = ?crate::dxr::mirror::recent_tops().iter().map(|a| format!("{a:#x}")).collect::<Vec<_>>(),
+                    "dxr reflections: not traced here, something it reads was not found"
+                );
+            }
+            return false;
+        };
+        let Some(args) = crate::shadow::find_any(arguments, 12) else { return false };
+        args.refresh(list, arguments, 12);
+        let Some(bounded) = crate::indirect::bound(list, (&args.buffer, args.offset(arguments)), None, (2, 12, 1), true) else {
+            return false;
+        };
+        let inputs = crate::dxr::reflect::Inputs {
+            depth,
+            words,
+            distances,
+            bins,
+            headers,
+            pixels,
+            cam,
+            constants,
+            placed,
+            geometries: geometries_at,
+            geometry_stride: geometries.unwrap_or(0),
+            scene_a,
+            scene_b: scene(b),
+            hits,
+            zeroes,
+            primary,
+            secondary,
+            mode,
+            user8: user(8).unwrap_or(1),
+            // Its records name buffers and textures by their slot (the program's `ResourceHeap`
+            // argument, user data 10, is taken as 0 by the translation).
+            views: heap.count(),
+        };
+        crate::dxr::reflect::rays(list, &inputs, &bounded)
+    }
+
+    /// The indirect light's rays after a dispatch of the title's program for them
+    /// (`crate::dxr::probes`): what it reads and writes found in the title's tables, traced
+    /// over the same groups (`arguments`, the title's indirect arguments, or `direct`, the
+    /// groups of a plain dispatch). Whether it recorded anything.
+    #[cfg(windows)]
+    fn probes(&self, list: &HostList, arguments: Option<u64>, direct: [u32; 3]) -> bool {
+        use crate::dxr::probes::{Groups, Range, Strided};
+        let table = |slot: u8| match self.roots_ref(true).get(usize::from(slot)) {
+            Some(Root::Table(table)) => Some(*table),
+            _ => None,
+        };
+        let view = |slot: u8, offset: u32| crate::descriptor::view(table(slot)? + u64::from(offset) * 4);
+        // A buffer view's (or constant view's) host copy, cut to what the copy holds.
+        let sized = |slot: u8, offset: u32| {
+            let view = view(slot, offset)?;
+            let (address, len) = match &view {
+                View::Constant(address, size) => (*address, u64::from(*size)),
+                other => crate::descriptor::host::buffer_range(other)?,
+            };
+            let copy = crate::shadow::find_any(address, len.max(4))?;
+            let (start, have) = copy.span();
+            let len = len.min((start + have).checked_sub(address)?);
+            Some(Range { gpu: copy.gpu(address), len })
+        };
+        let strided = |slot: u8, offset: u32| {
+            let stride = crate::descriptor::host::element_stride(&view(slot, offset)?)?;
+            Some(Strided { range: sized(slot, offset)?, stride })
+        };
+        let structure = |offset: u32| {
+            let title = crate::descriptor::host::view_address(&view(1, offset)?)?;
+            Some((title, crate::dxr::mirror::host_structure(title), crate::dxr::mirror::top_indices(title)))
+        };
+        let (a, b) = (structure(8), structure(24));
+        let scene = |s: Option<(u64, Option<u64>, Option<(u64, u64)>)>| match s? {
+            (_, Some(scene), Some((gpu, len))) => Some((scene, Range { gpu, len })),
+            _ => None,
+        };
+        let found = (
+            [strided(1, 16), strided(1, 0), strided(1, 56), strided(0, 56), strided(1, 32), strided(0, 152)],
+            [sized(1, 40), sized(1, 112), sized(0, 224)],
+            [strided(1, 88), strided(1, 96), strided(1, 80), strided(1, 64)],
+            scene(a),
+        );
+        let (
+            [Some(headers), Some(rays), Some(probes), Some(words), Some(distances), Some(geometries)],
+            [Some(cam), Some(constants), Some(placed)],
+            [Some(hits), Some(zeroes), Some(bins), Some(counts)],
+            Some(scene_a),
+        ) = found
+        else {
+            static MISSING: AtomicU64 = AtomicU64::new(0);
+            let n = MISSING.fetch_add(1, Ordering::Relaxed);
+            if n == 0 || n.is_power_of_two() {
+                tracing::info!(
+                    times = n + 1,
+                    read = ?found.0.map(|v| v.is_some()),
+                    constants = ?found.1.map(|v| v.is_some()),
+                    written = ?found.2.map(|v| v.is_some()),
+                    world = ?a.map(|(t, s, i)| format!("{t:#x} host={} places={}", s.is_some(), i.is_some())),
+                    near = ?b.map(|(t, s, i)| format!("{t:#x} host={} places={}", s.is_some(), i.is_some())),
+                    tops = ?crate::dxr::mirror::recent_tops().iter().map(|a| format!("{a:#x}")).collect::<Vec<_>>(),
+                    "dxr probes: not traced here, something it reads was not found"
+                );
+            }
+            return false;
+        };
+        let inputs = crate::dxr::probes::Inputs {
+            headers,
+            list: rays,
+            probes,
+            words,
+            distances,
+            cam,
+            constants,
+            placed,
+            geometries,
+            scene_a,
+            scene_b: scene(b),
+            hits,
+            zeroes,
+            bins,
+            counts,
+        };
+        match arguments {
+            Some(arguments) => {
+                let Some(args) = crate::shadow::find_any(arguments, 12) else { return false };
+                args.refresh(list, arguments, 12);
+                let Some(bounded) = crate::indirect::bound(list, (&args.buffer, args.offset(arguments)), None, (2, 12, 1), true) else {
+                    return false;
+                };
+                crate::dxr::probes::rays(list, &inputs, Groups::Indirect(&bounded))
+            }
+            None => crate::dxr::probes::rays(list, &inputs, Groups::Direct(direct)),
+        }
+    }
+
+    /// DLSS Ray Reconstruction's passes after the title's spatial filter of the reflections
+    /// (`spatial`) or its blur (`crate::dxr::rr`): what they read and write found in the
+    /// title's tables. Whether one recorded.
+    #[cfg(windows)]
+    fn rr(&self, list: &HostList, spatial: bool) -> bool {
+        let Some(heap) = (self.heaps[0] != 0).then(|| crate::descriptor::heap(self.heaps[0] as This).host()).flatten() else {
+            return false;
+        };
+        let table = |slot: u8| match self.roots_ref(true).get(usize::from(slot)) {
+            Some(Root::Table(table)) => Some(*table),
+            _ => None,
+        };
+        let handle = |slot: u8, offset: u32| {
+            table(slot)?;
+            let start = self.user_value(true, slot, RootType::Table, 0);
+            Some(heap.gpu_handle((start + offset * 4) / 32))
+        };
+        let view = |slot: u8, offset: u32| crate::descriptor::view(table(slot)? + u64::from(offset) * 4);
+        // The size of the texture an unordered view of table 1 writes.
+        let size = |offset: u32| match view(1, offset)? {
+            View::Unordered(resource, ..) => {
+                let (w, h, _) = crate::resource::texture_kind(resource as This)?;
+                Some([u32::try_from(w).ok()?, h])
+            }
+            _ => None,
+        };
+        if !spatial {
+            let (Some(blurred), Some(size)) = (handle(1, 40), size(40)) else { return false };
+            return crate::dxr::rr::after_blur(list, heap, blurred, size);
+        }
+        let cam = view(1, 8).and_then(|v| {
+            let (address, len) = crate::descriptor::host::buffer_range(&v)?;
+            let copy = crate::shadow::find_any(address, len.max(4))?;
+            let (start, have) = copy.span();
+            let len = len.min((start + have).checked_sub(address)?);
+            Some(crate::dxr::reflect::Range { gpu: copy.gpu(address), len })
+        });
+        let found = ([handle(0, 568), handle(0, 920), handle(0, 664), handle(1, 72)], cam, size(72));
+        let ([Some(colour), Some(normal), Some(specular), Some(filtered)], Some(cam), Some(size)) = found else {
+            static MISSING: AtomicU64 = AtomicU64::new(0);
+            let n = MISSING.fetch_add(1, Ordering::Relaxed);
+            if n == 0 || n.is_power_of_two() {
+                tracing::info!(
+                    times = n + 1,
+                    views = ?found.0.map(|v| v.is_some()),
+                    cam = found.1.is_some(),
+                    size = ?found.2,
+                    "dlss rr: no guides here, something the pass reads was not found"
+                );
+            }
+            return false;
+        };
+        crate::dxr::rr::after_spatial(list, heap, &crate::dxr::rr::Spatial { colour, normal, specular, filtered, cam, size })
     }
 
     /// The stand-in for the indirect light after a dispatch of `p`
@@ -7035,6 +7351,50 @@ impl State {
         {
             unsettle_indirect(list);
             if self.far_shadow(list, p, arguments) {
+                self.host_pipeline = 0;
+                self.host_roots[1] = 0;
+            }
+        }
+        // The reflection rays traced again with the card's ray units (`crate::dxr::reflect`),
+        // over the same bins.
+        #[cfg(windows)]
+        if kind == DISPATCH
+            && !joined
+            && crate::dxr::reflect::on()
+            && p.stages.first().is_some_and(|s| s.shader.hash == crate::dxr::reflect::RAYS)
+        {
+            unsettle_indirect(list);
+            if self.reflect(list, p, arguments) {
+                self.host_pipeline = 0;
+                self.host_roots[1] = 0;
+            }
+        }
+        // The indirect light's rays traced again with the card's ray units
+        // (`crate::dxr::probes`), over the same groups.
+        #[cfg(windows)]
+        if kind == DISPATCH
+            && !joined
+            && crate::dxr::probes::on()
+            && p.stages.first().is_some_and(|s| s.shader.hash == crate::dxr::probes::RAYS)
+        {
+            unsettle_indirect(list);
+            if self.probes(list, Some(arguments), [0; 3]) {
+                self.host_pipeline = 0;
+                self.host_roots[1] = 0;
+            }
+        }
+        // DLSS Ray Reconstruction's guides after the title's spatial filter of the reflections,
+        // and the reflections before its temporal filter and blur in place of the blur's output
+        // (`crate::dxr::rr`). (The execution held back is recorded first.)
+        #[cfg(windows)]
+        if kind == DISPATCH
+            && !joined
+            && crate::dxr::rr::on()
+            && let Some(hash) = p.stages.first().map(|s| s.shader.hash.as_str())
+            && (hash == crate::dxr::rr::SPATIAL || hash == crate::dxr::rr::BLUR)
+        {
+            unsettle_indirect(list);
+            if self.rr(list, hash == crate::dxr::rr::SPATIAL) {
                 self.host_pipeline = 0;
                 self.host_roots[1] = 0;
             }

@@ -15,7 +15,7 @@ fn title_data() -> Option<PathBuf> {
 }
 
 /// `Documents\sixmoon saves`, where Windows keeps this user's Documents.
-pub(super) fn folder() -> Option<PathBuf> {
+pub(crate) fn folder() -> Option<PathBuf> {
     static FOLDER: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     FOLDER
         .get_or_init(|| {

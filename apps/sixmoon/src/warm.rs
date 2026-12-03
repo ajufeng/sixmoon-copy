@@ -361,7 +361,10 @@ fn library_workers(jobs: Option<usize>, pipelines: usize) -> usize {
 /// them and they come quickly; those that ended a process are left out. Not
 /// all the known ones: one process holding the compiler's memory for 88,000
 /// pipelines is what `AT_ONCE` keeps `run` from.
-pub fn into_library(jobs: Option<usize>) -> Result<()> {
+/// Stores pipelines in the host pipeline library: those earlier runs loaded with and the slow
+/// ones (`used`), or every known one that did not end a process (a place never visited loads
+/// its pipelines from the library, about 7 ms each, instead of making them, 0.5 to 1.2 s each).
+pub fn into_library(jobs: Option<usize>, used: bool) -> Result<()> {
     let dir = folder()?;
     let cfg = sixmoon_core::Config::load()?;
     known::use_library(cfg.cache_subdir("shaders")?);
@@ -376,12 +379,13 @@ pub fn into_library(jobs: Option<usize>) -> Result<()> {
     let mut all: Vec<usize> = (0..keys.len())
         .filter(|&n| {
             let key = keys[n].as_str();
-            !bad.contains(key) && (early.contains(key) || slow.contains(key))
+            !bad.contains(key) && (!used || early.contains(key) || slow.contains(key))
         })
         .collect();
     all.sort_by_key(|&n| (!early.contains(keys[n].as_str()), &keys[n]));
     let threads = library_workers(jobs, all.len());
-    println!("into the pipeline library: {} pipelines (loading and slow ones), {threads} threads", all.len());
+    let which = if used { "loading and slow ones" } else { "every known one" };
+    println!("into the pipeline library: {} pipelines ({which}), {threads} threads", all.len());
     let began = Instant::now();
     let (count, made) = (AtomicUsize::new(0), AtomicUsize::new(0));
     std::thread::scope(|s| {

@@ -42,10 +42,8 @@ param(
     [switch]$FrameGenReady,
     # (The default now; still taken.)
     [switch]$NoFrameGenReady,
-    # Which frame generation: auto (DLSS Frame Generation where it runs, else AMD's FSR 3), dlss, or fsr (FSR 3
-    # even on an RTX 40/50; 2X only). FSR 3 needs AMD's FidelityFX DLLs (SIXMOON_FIDELITYFX_DIR, else
-    # amd-sdk\FidelityFX\bin here, where Get-AMD-FSR.cmd puts them) and DLSS for the upscaling, on either console.
-    [ValidateSet('auto', 'dlss', 'fsr')][string]$FgType = 'auto',
+    # Which frame generation: DLSS Frame Generation (auto is the same; still taken).
+    [ValidateSet('auto', 'dlss')][string]$FgType = 'auto',
     # Frames begin every 1/Fps s whatever the title asks (it asks 1/30). 1000, the default: no cap, a frame
     # begins as soon as the last is done. 30: the title's own rate.
     [ValidateRange(1, 1000)][int]$Fps = 1000,
@@ -103,7 +101,6 @@ if ($menu.Contains('SIXMOON_MENU_FRAMEGEN')) {
     $FrameGen = $menu['SIXMOON_MENU_FRAMEGEN'] -match '^[1-6]$'
     if ($menu['SIXMOON_MENU_FRAMEGEN'] -match '^[2-6]$') { $timesWanted = [int]$menu['SIXMOON_MENU_FRAMEGEN'] }
 }
-if ($menu['SIXMOON_MENU_FG_TYPE'] -in 'auto', 'dlss', 'fsr') { $FgType = $menu['SIXMOON_MENU_FG_TYPE'] }
 # F1's FORCE 3X ON RTX 40: MFG Unlocker (github.com/dashdogy/MFG-Unlocker, someone else's MIT mod, fetched and
 # checked by scripts\get-mfg-unlocker.ps1) loaded by sixmoon.exe, and 3x where frame generation is on at 2x. The
 # layer keeps 2x if the card still reports one generated frame at most.
@@ -177,7 +174,7 @@ if (-not $SeriesS) {
     if ($Res -eq '1440') { $settings.SIXMOON_NATIVE_1440P = '1' }
     elseif ($Res -eq '1080to1440') { $settings.SIXMOON_RENDER_1080P = '1' }
 }
-# Where sixmoon.exe keeps NVIDIA's and AMD's files (its get-dlss and get-fsr, and its first start): SIXMOON_HOME,
+# Where sixmoon.exe keeps NVIDIA's files (its get-dlss, and its first start): SIXMOON_HOME,
 # else %LOCALAPPDATA%\sixmoon. Looked in after this repository's own folders, as sixmoon.exe looks there before
 # its own: without it, a PC set up with sixmoon.exe ran this launcher without DLSS and said so only in this
 # window (an RTX 5070 Ti, 2026-11-28: six measured runs with the title's own upscaling instead of DLSS Quality).
@@ -206,30 +203,6 @@ if ($Dlss -ne 'off') {
     } else {
         Write-Host "No NVIDIA files in ${sl}: running without DLSS and frame generation. Get-NVIDIA-DLSS.cmd in the"
         Write-Host "repository folder fetches them from NVIDIA once (about 70 MB); SIXMOON_STREAMLINE_DIR names another folder."
-    }
-}
-# AMD FSR 3 frame generation: made ready as DLSS Frame Generation is (on, or ready and off for the F1 menu).
-# auto: the layer uses it only where DLSS Frame Generation does not run; fsr: DLSS Frame Generation is not asked.
-if ($FgType -ne 'dlss' -and ($FrameGen -or ($FrameGenReady -and -not $NoFrameGenReady))) {
-    $fx = if ($env:SIXMOON_FIDELITYFX_DIR) { $env:SIXMOON_FIDELITYFX_DIR } else {
-        @((Join-Path $repo 'amd-sdk\FidelityFX\bin'), (Join-Path $sixmoonHome 'amd-fidelityfx')) |
-            Where-Object { Test-Path (Join-Path $_ 'amd_fidelityfx_framegeneration_dx12.dll') } | Select-Object -First 1
-    }
-    if (-not $fx) { $fx = Join-Path $repo 'amd-sdk\FidelityFX\bin' }
-    if (Test-Path -LiteralPath $fx) { $fx = (Resolve-Path -LiteralPath $fx).ProviderPath }
-    # Asked whatever is here: the layer checks the files and the card, and the start's notice (on the picture for
-    # its first 30 s, and in this window) says what runs and why not. Without DLSS it stays off, on either
-    # console: it needs DLSS for the upscaling.
-    $settings.SIXMOON_FSR_FRAMEGEN = '1'; $settings.SIXMOON_FIDELITYFX_DIR = $fx
-    if (-not (Test-Path (Join-Path $fx 'amd_fidelityfx_framegeneration_dx12.dll'))) {
-        Write-Host "No AMD FSR 3 files in ${fx}: Get-AMD-FSR.cmd in the repository's folder fetches them from AMD (about"
-        Write-Host '30 MB, once). Needed only on cards without DLSS frame generation, or with FSR 3 chosen in F1.'
-    }
-    if ($FgType -eq 'fsr') { $settings.Remove('SIXMOON_FRAMEGEN') }
-    if (-not $settings.SIXMOON_FRAMEGEN_X) { $settings.SIXMOON_FRAMEGEN_X = if ($FrameGen) { [string]$timesWanted } else { '0' } }
-    if (-not $settings.SIXMOON_TEXTURE_ROOM_PERCENT) {
-        $settings.SIXMOON_TEXTURE_ROOM_PERCENT = if ($FrameGen) { '80' } else { '86' }
-        $settings.SIXMOON_FRAMEGEN_ROOM_RESERVE = '1'
     }
 }
 if ($FixedStep) { $settings.SIXMOON_FRAME_INTERVAL_US = [string][int][math]::Round(1000000 / $fpsWanted) }
@@ -311,8 +284,7 @@ if ($ForceMfg -and $settings.SIXMOON_DLSS -eq '1') {
         Write-Warning 'MFG Unlocker did not arrive: frame generation stays at what the card gives (2x on RTX 40).'
     }
 }
-$settings.SIXMOON_MENU_FRAMEGEN = if ($settings.SIXMOON_FRAMEGEN -eq '1' -or $settings.SIXMOON_FSR_FRAMEGEN -eq '1') { [string]$settings.SIXMOON_FRAMEGEN_X } else { '0' }
-$settings.SIXMOON_MENU_FG_TYPE = $FgType
+$settings.SIXMOON_MENU_FRAMEGEN = if ($settings.SIXMOON_FRAMEGEN -eq '1') { [string]$settings.SIXMOON_FRAMEGEN_X } else { '0' }
 $settings.SIXMOON_MENU_FPS = [string]$fpsWanted
 $settings.SIXMOON_MENU_FILE = $menuFile
 $settings.SIXMOON_MENU_PLAY = $MyInvocation.MyCommand.Path

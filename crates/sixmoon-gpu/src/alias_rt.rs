@@ -49,6 +49,27 @@ pub(crate) fn on() -> bool {
     *ON.get_or_init(|| std::env::var_os("SIXMOON_ALIAS_TARGETS").is_some_and(|v| v == "1"))
 }
 
+/// Whether an aliased target or depth buffer that takes its pages over from another is told to
+/// drop what they held (`DiscardResource`), as D3D12 asks of an aliased target before it is
+/// drawn to (`SIXMOON_ALIAS_DISCARD=0`: not, as before, when the aliasing left block artifacts).
+pub(crate) fn discard_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("SIXMOON_ALIAS_DISCARD").is_none_or(|v| v != "0"))
+}
+
+/// Whether a texture in host state `state` may be discarded on a direct list: a target or a
+/// depth buffer being written.
+pub(crate) fn discardable(state: u32) -> bool {
+    state == D3D12_RESOURCE_STATE_RENDER_TARGET.0 as u32 || state == D3D12_RESOURCE_STATE_DEPTH_WRITE.0 as u32
+}
+
+/// Discards recorded since the start ([`discard_on`]).
+static DISCARDS: AtomicU64 = AtomicU64::new(0);
+
+pub(crate) fn note_discard() {
+    DISCARDS.fetch_add(1, Ordering::Relaxed);
+}
+
 /// Physical local VRAM bytes currently held by aliased RT heap chunks.
 pub(crate) fn allocated_bytes() -> u64 {
     STATS[ST_PHYSICAL].load(Ordering::Relaxed)
@@ -748,6 +769,7 @@ pub(crate) fn try_create(
             saved_mb = virt.saturating_sub(phys) >> 20,
             overflow_tiles = STATS[ST_OVERFLOW].load(Ordering::Relaxed),
             fallbacks = STATS[ST_FALLBACK].load(Ordering::Relaxed),
+            discards = DISCARDS.load(Ordering::Relaxed),
             "physical-page transient RT aliasing active"
         );
     }

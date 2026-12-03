@@ -1283,9 +1283,9 @@ mod tests {
         // RTX 20/30 with DLSS frame generation running: a mod unlocked it (MFG Unlocker).
         let unlocked = lines(facts(true, true, true, false), true, false);
         assert!(unlocked.contains("UNLOCKED BY A MOD") && !unlocked.contains("SUPPORTED HERE"), "{unlocked}");
-        // RTX 20/30 on Series X with DLSS: FSR 3 instead, 2X.
-        let rtx30 = lines(facts(true, false, true, false), false, true);
-        assert!(rtx30.contains("NOT ON THIS CARD") && rtx30.contains("FSR 3") && rtx30.contains("2X"));
+        // RTX 20/30 on Series X with DLSS: the mod that unlocks it is named.
+        let rtx30 = lines(facts(true, false, true, false), false, false);
+        assert!(rtx30.contains("NOT ON THIS CARD") && rtx30.contains("MFG UNLOCKER") && !rtx30.contains("FSR"), "{rtx30}");
         // No DLSS at all, either console: FSR 3 stays off, as the title stops without DLSS.
         for series_s in [false, true] {
             let amd = lines(facts(false, false, false, series_s), false, false);

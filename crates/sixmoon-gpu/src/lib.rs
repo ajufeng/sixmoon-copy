@@ -16,6 +16,9 @@
 //! `present` (swap chain).
 
 #[cfg(windows)]
+pub mod achieve;
+pub mod cheats;
+#[cfg(windows)]
 mod ahead;
 #[cfg(windows)]
 mod alert;
@@ -37,6 +40,8 @@ mod compose;
 pub mod console;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod copystat;
+#[cfg(all(windows, feature = "diagnostics"))]
+mod vramledger;
 #[cfg(all(windows, feature = "diagnostics"))]
 mod memprobe;
 #[cfg(all(windows, feature = "diagnostics"))]

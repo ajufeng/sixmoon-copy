@@ -1108,6 +1108,7 @@ extern "system" fn barrier(this: This, count: u32, barriers: *const Barrier) -> 
             };
             // SAFETY: an open list and live resources.
             unsafe { crate::barstat::rb(&list.list, host) };
+            list.flush_alias_discards();
         };
         // With `SIXMOON_NARROW_BARRIERS` (`legacy`), skip read-only buffer
         // transitions and split-barrier begins, and scope write-involving
@@ -1237,6 +1238,7 @@ pub(crate) fn ensure_state(list: &crate::host::HostList, resource: This, state: 
         let barrier = crate::host::transition(texture, State(before as i32), State(state as i32));
         // SAFETY: an open list and a live texture.
         unsafe { crate::barstat::rb(&list.list, &[barrier]) };
+        list.flush_alias_discards();
     }
 }
 
@@ -2106,6 +2108,7 @@ extern "system" fn clear_rtv(
                     State(before as i32),
                     State(RENDER_TARGET as i32),
                 )]);
+                list.flush_alias_discards();
             }
             list.list.ClearRenderTargetView(rtv, color, rects);
         }

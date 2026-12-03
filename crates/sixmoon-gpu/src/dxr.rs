@@ -23,6 +23,12 @@
 pub mod mirror;
 #[cfg(windows)]
 pub mod shadow;
+#[cfg(windows)]
+pub mod reflect;
+#[cfg(windows)]
+pub mod rr;
+#[cfg(windows)]
+pub mod probes;
 
 use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::ffi::c_void;
@@ -30,6 +36,16 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 
 /// `SIXMOON_BVH_SIZE_ANSWER`'s meaning: on unless `0`.
+/// Whether a part of the ray tracing on the card's own ray units is on: its own switch when it is
+/// set (`SIXMOON_DXR_MIRROR`, `_SHADOW`, `_REFLECT`, `_PROBES`; `0` off), otherwise `SIXMOON_DXR=1` (the F1
+/// menu's "Ray tracing on the card") turns them all on.
+pub(crate) fn part(name: &str) -> bool {
+    match std::env::var_os(name) {
+        Some(v) => v != "0",
+        None => crate::switch::on("SIXMOON_DXR"),
+    }
+}
+
 pub fn parse_answers(value: Option<&str>) -> bool {
     value.is_none_or(|v| v.trim() != "0")
 }

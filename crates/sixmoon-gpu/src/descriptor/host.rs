@@ -5131,6 +5131,24 @@ impl HostHeap {
         self.keep(index, None);
     }
 
+    /// Makes slot `index` (a dynamic one) a view of the whole of `texture`, a 2D texture of
+    /// ours: unordered access (`uav`) or shader reading, as its own format; the slot holds it.
+    pub(crate) fn texture_at(&self, index: u32, texture: &ID3D12Resource, uav: bool) {
+        let Some(host) = host() else { return };
+        // SAFETY: a slot of our heap and a live texture (made for unordered access when `uav`).
+        unsafe {
+            if uav {
+                host.device.CreateUnorderedAccessView(texture, None::<&ID3D12Resource>, None, self.at(index));
+            } else {
+                host.device.CreateShaderResourceView(texture, None, self.at(index));
+            }
+        }
+        self.put(index);
+        self.clear_twin(index);
+        self.write_stride(index, 0);
+        self.keep_ref(index, Some(texture));
+    }
+
     /// Makes slot `index` (a dynamic one) a raw unordered access view of
     /// `len` bytes of `buffer` from byte `offset` (a multiple of 16): a
     /// root UAV with a size, whose accesses past it do nothing instead of
@@ -5829,6 +5847,32 @@ pub(crate) fn buffer_range(view: &View) -> Option<(u64, u64)> {
     let buffer = unsafe { desc.Anonymous.Buffer };
     let address = base.checked_add(buffer.FirstElement.checked_mul(element)?)?;
     Some((address, u64::from(buffer.NumElements) * element))
+}
+
+/// The bytes from one element of a buffer shader view to the next (its
+/// structure's stride, 4 for raw views, else its format's size).
+pub(crate) fn buffer_stride(view: &View) -> Option<u64> {
+    let words: &[u32; 10] = match view {
+        View::Shader(_, Some(desc)) => desc,
+        View::Placed(false, resource, desc) if resource[0] == 1 => desc[..10].try_into().ok()?,
+        _ => return None,
+    };
+    Some(element_size(&srv_desc(words))).filter(|&s| s > 0)
+}
+
+/// [`buffer_stride`] for unordered views as well (their structure's stride, 4 for raw views,
+/// else their format's size).
+pub(crate) fn element_stride(view: &View) -> Option<u64> {
+    let words: &[u32; 10] = match view {
+        View::Unordered(_, _, Some(desc)) => desc,
+        View::Placed(true, resource, desc) if resource[0] == 1 => desc[..10].try_into().ok()?,
+        other => return buffer_stride(other),
+    };
+    let (_, len) = unordered_range(0, words)?;
+    let desc = uav_desc(words);
+    // SAFETY: a buffer view's union member.
+    let count = u64::from(unsafe { desc.Anonymous.Buffer }.NumElements);
+    (count > 0).then(|| len / count).filter(|&s| s > 0)
 }
 
 /// The guest address where a constant buffer or buffer view starts,

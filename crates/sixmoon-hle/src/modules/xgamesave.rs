@@ -530,7 +530,29 @@ impl Update {
             let _ = std::fs::remove_dir_all(&old.dir);
             step();
         }
+        if sixmoon_gpu::cheats::is_slot(&self.name)
+            && let Ok(Some(now)) = self::current(&self.dir)
+        {
+            note_save(&now, true);
+        }
         S_OK
+    }
+}
+
+/// Tells `sixmoon_gpu::cheats` what a save slot holds now (every blob, by name), read or just
+/// written: what keeps achievements to saves played without cheats or mods, on this PC.
+fn note_save(version: &Version, written: bool) {
+    let data: Vec<(&str, Vec<u8>)> = version
+        .blobs
+        .iter()
+        .enumerate()
+        .filter_map(|(i, n)| std::fs::read(version.blob(i)).ok().map(|d| (n.as_str(), d)))
+        .collect();
+    let parts: Vec<(&str, &[u8])> = data.iter().map(|(n, d)| (*n, d.as_slice())).collect();
+    if written {
+        sixmoon_gpu::cheats::save_written(&version.name, &parts);
+    } else {
+        sixmoon_gpu::cheats::save_read(&version.name, &parts);
     }
 }
 
@@ -560,6 +582,9 @@ fn read(c: &Container, names: Option<Vec<String>>) -> Result<Vec<(String, Vec<u8
     let version = current_named(&c.dir, &c.name)
         .map_err(|e| io_error(&c.dir, &e))?
         .ok_or(BLOB_NOT_FOUND)?;
+    if sixmoon_gpu::cheats::is_slot(&c.name) {
+        note_save(&version, false);
+    }
     let names = names.unwrap_or_else(|| version.blobs.clone());
     names
         .into_iter()

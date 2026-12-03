@@ -224,14 +224,19 @@ extern "system" fn token_async(
     url: *const c_char,
     _header_count: usize,
     _headers: *const c_void,
-    _body_size: usize,
-    _body: *const c_void,
+    body_size: usize,
+    body: *const c_void,
     block: *mut AsyncBlock,
 ) -> HRESULT {
-    tracing::info!(
-        url = text(url).unwrap_or_default(),
-        "token and signature: offline"
-    );
+    let url = text(url).unwrap_or_default();
+    tracing::info!(url, "token and signature: offline");
+    // The achievements the title reached, which no service takes offline, are kept on this PC.
+    #[cfg(windows)]
+    if !body.is_null() && body_size > 0 && body_size < 1 << 20 {
+        // SAFETY: the title hands a body of `body_size` bytes for the call.
+        let bytes = unsafe { std::slice::from_raw_parts(body.cast::<u8>(), body_size) };
+        sixmoon_gpu::achieve::noted_update(&url, bytes);
+    }
     xasync::finished(block, (&raw const TOKEN).cast(), FAILED_TO_GET_TOKEN)
 }
 extern "system" fn token_size(_: This, block: *mut AsyncBlock, out: *mut usize) -> HRESULT {

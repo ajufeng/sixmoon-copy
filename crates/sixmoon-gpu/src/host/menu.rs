@@ -103,18 +103,32 @@ pub(crate) fn locale() -> String {
 /// What the menu says, per language.
 struct Texts {
     title: L3,
-    tabs: [L3; 6],
+    tabs: [L3; 8],
+    cheat_names: [L3; 28],
+    cheat_about: [L3; 28],
+    cheat_on: L3,
+    cheat_off: L3,
+    cheat_do: L3,
+    cheat_warning: L3,
+    cheat_notes: [L3; 5],
+    achievements_locked: [L3; 4],
     save_button: L3,
     help_click: L3,
     about_key: L3,
     about_bind: L3,
     about_head: L3,
+    achievement_points: L3,
+    achievement_got: L3,
+    achievement_not_yet: L3,
+    achievement_totals: L3,
+    achievements_none: L3,
+    achievement_card: L3,
+    achievement_platinum: L3,
     press_key: L3,
     key_changed: L3,
     no_bindings: L3,
     keys_need_mnk: L3,
     preset_locked: L3,
-    rt_confirm: L3,
     more: L3,
     mouse_buttons: [L3; 5],
     help_pick: L3,
@@ -129,6 +143,7 @@ struct Texts {
     dlss_unavailable: L3,
     /// Said when one of them is changed there.
     dlss_nvidia_only: L3,
+    framegen_needs_dlss: L3,
     actions: [L3; 8],
     about_actions: [L3; 8],
     /// Said after the first Enter on "close the game".
@@ -172,15 +187,100 @@ const T: Texts = Texts {
         L3("CONTROLES", "CONTROLS", "CONTROLES"),
         L3("SISTEMA", "SYSTEM", "SISTEMA"),
         L3("AÇÕES", "ACTIONS", "ACCIONES"),
+        L3("CONQUISTAS", "ACHIEVEMENTS", "LOGROS"),
+        L3("CHEATS", "CHEATS", "TRUCOS"),
+    ],
+    cheat_names: [
+        L3("Modo deus", "God mode", "Modo dios"),
+        L3("Munição infinita", "Infinite ammo", "Munición infinita"),
+        L3("Foco, fôlego e vida sempre cheios", "Focus, stamina and health always full", "Foco, aguante y vida siempre llenos"),
+        L3("Nunca procurado", "Never wanted", "Nunca buscado"),
+        L3("Não cair (sem ragdoll)", "Never fall (no ragdoll)", "No caer (sin ragdoll)"),
+        L3("Correr rápido", "Fast run", "Correr rápido"),
+        L3("Invisível", "Invisible", "Invisible"),
+        L3("Polícia ignora você", "Police ignore you", "La policía te ignora"),
+        L3("Todos ignoram você", "Everyone ignores you", "Todos te ignoran"),
+        L3("Fôlego infinito na água", "Endless breath underwater", "Aliento infinito bajo el agua"),
+        L3("Veículo invencível", "Invincible vehicle", "Vehículo invencible"),
+        L3("Câmera lenta", "Slow motion", "Cámara lenta"),
+        L3("Ruas vazias", "Empty streets", "Calles vacías"),
+        L3("Curar", "Heal", "Curar"),
+        L3("Tirar procurado", "Clear wanted level", "Quitar búsqueda"),
+        L3("Mais uma estrela de procurado", "One more wanted star", "Una estrella más de búsqueda"),
+        L3("Armas: básicas", "Weapons: basic", "Armas: básicas"),
+        L3("Armas: pistoleiro", "Weapons: gunslinger", "Armas: pistolero"),
+        L3("Armas: pesadas", "Weapons: heavy", "Armas: pesadas"),
+        L3("Armas: furtivas", "Weapons: stealth", "Armas: sigilo"),
+        L3("Consertar veículo", "Repair vehicle", "Reparar vehículo"),
+        L3("Desvirar veículo", "Flip vehicle upright", "Enderezar vehículo"),
+        L3("Turbo no veículo", "Vehicle boost", "Turbo del vehículo"),
+        L3("Ir 10 m para frente", "Go 10 m ahead", "Ir 10 m adelante"),
+        L3("Hora: manhã (6h)", "Time: morning (6:00)", "Hora: mañana (6:00)"),
+        L3("Hora: meio-dia", "Time: noon", "Hora: mediodía"),
+        L3("Hora: fim de tarde (18h)", "Time: evening (18:00)", "Hora: tarde (18:00)"),
+        L3("Hora: meia-noite", "Time: midnight", "Hora: medianoche"),
+    ],
+    cheat_about: [
+        L3("Você não perde vida com tiro, queda, fogo ou explosão.", "You lose no health to shots, falls, fire or explosions.", "No pierdes vida por disparos, caídas, fuego o explosiones."),
+        L3("A arma nunca precisa recarregar.", "Your weapon never needs reloading.", "El arma nunca necesita recargar."),
+        L3("Enche o tempo todo o Foco de combate, o fôlego, a vida e as outras barras do personagem.", "Keeps Combat Focus, stamina, health and the character's other bars full all the time.", "Llena todo el tiempo el Foco de combate, el aguante, la vida y las otras barras del personaje."),
+        L3("A polícia nunca vem atrás de você: as estrelas ficam em zero.", "The police never come after you: the stars stay at zero.", "La policía nunca te persigue: las estrellas quedan en cero."),
+        L3("O personagem não cai nem desaba com batidas e empurrões.", "The character does not fall or go limp from hits and shoves.", "El personaje no cae ni se desploma con golpes y empujones."),
+        L3("Corre mais rápido a pé.", "Runs faster on foot.", "Corre más rápido a pie."),
+        L3("Os outros não te veem na tela (você também some).", "Others cannot see you (you vanish from the picture too).", "Los demás no te ven (tú también desapareces)."),
+        L3("A polícia não reage ao que você faz.", "The police do not react to what you do.", "La policía no reacciona a lo que haces."),
+        L3("Ninguém reage ao que você faz.", "Nobody reacts to what you do.", "Nadie reacciona a lo que haces."),
+        L3("Fica embaixo da água o quanto quiser.", "Stay underwater as long as you like.", "Quédate bajo el agua lo que quieras."),
+        L3("O veículo em que você está não quebra nem fura pneu.", "The vehicle you are in does not break or burst a tyre.", "El vehículo en el que estás no se rompe ni pincha."),
+        L3("O jogo inteiro fica mais devagar.", "The whole game slows down.", "Todo el juego va más lento."),
+        L3("Tira os carros e as pessoas das ruas enquanto estiver ligado.", "Takes the cars and the people off the streets while on.", "Quita los coches y la gente de las calles mientras esté activado."),
+        L3("Enche a vida e as barras do personagem uma vez.", "Fills health and the character's bars once.", "Llena la vida y las barras del personaje una vez."),
+        L3("Some com as estrelas de procurado agora.", "Removes the wanted stars now.", "Quita las estrellas de búsqueda ahora."),
+        L3("Sobe uma estrela de procurado.", "Raises the wanted level by one star.", "Sube una estrella de búsqueda."),
+        L3("O conjunto de armas básicas do próprio jogo.", "The game's own basic weapon set.", "El conjunto de armas básicas del propio juego."),
+        L3("O conjunto de armas de pistoleiro do próprio jogo.", "The game's own gunslinger weapon set.", "El conjunto de armas de pistolero del propio juego."),
+        L3("O conjunto de armas pesadas do próprio jogo.", "The game's own heavy weapon set.", "El conjunto de armas pesadas del propio juego."),
+        L3("O conjunto de armas furtivas do próprio jogo.", "The game's own stealth weapon set.", "El conjunto de armas de sigilo del propio juego."),
+        L3("Conserta e limpa o veículo em que você está.", "Repairs and cleans the vehicle you are in.", "Repara y limpia el vehículo en el que estás."),
+        L3("Põe o veículo em pé de novo, virado para o mesmo lado.", "Puts the vehicle back on its wheels, facing the same way.", "Pone el vehículo de pie otra vez, mirando al mismo lado."),
+        L3("Dá um empurrão forte para frente no veículo.", "Gives the vehicle a strong push forward.", "Da un empujón fuerte hacia adelante al vehículo."),
+        L3("Leva você (ou o seu veículo) 10 metros para frente.", "Takes you (or your vehicle) 10 metres ahead.", "Te lleva (o a tu vehículo) 10 metros adelante."),
+        L3("Muda a hora do jogo para 6 da manhã.", "Sets the game's clock to 6 in the morning.", "Pone el reloj del juego a las 6 de la mañana."),
+        L3("Muda a hora do jogo para meio-dia.", "Sets the game's clock to noon.", "Pone el reloj del juego al mediodía."),
+        L3("Muda a hora do jogo para 6 da tarde.", "Sets the game's clock to 6 in the evening.", "Pone el reloj del juego a las 6 de la tarde."),
+        L3("Muda a hora do jogo para meia-noite.", "Sets the game's clock to midnight.", "Pone el reloj del juego a medianoche."),
+    ],
+    cheat_on: L3("LIGADO", "ON", "ACTIVADO"),
+    cheat_off: L3("DESLIGADO", "OFF", "DESACTIVADO"),
+    cheat_do: L3("FAZER", "DO IT", "HACER"),
+    cheat_warning: L3("Usar qualquer cheat desliga as conquistas até fechar o jogo, e o save gravado depois fica sem conquistas para sempre.", "Using any cheat turns achievements off until the game closes, and the save written after it never gives achievements again.", "Usar cualquier truco desactiva los logros hasta cerrar el juego, y la partida guardada después ya no da logros nunca."),
+    cheat_notes: [
+        L3("Feito: {name}.", "Done: {name}.", "Hecho: {name}."),
+        L3("Preparando os cheats (só na primeira vez, um segundo)...", "Getting the cheats ready (the first time only, a second)...", "Preparando los trucos (solo la primera vez, un segundo)..."),
+        L3("Sem personagem agora (tela de carregar ou menu): tento de novo quando tiver.", "No character now (a loading screen or a menu): tried again when there is one.", "Sin personaje ahora (pantalla de carga o menú): se intenta otra vez cuando haya."),
+        L3("Entre num veículo primeiro.", "Get in a vehicle first.", "Sube a un vehículo primero."),
+        L3("Este cheat não funciona nesta versão do jogo.", "This cheat does not work in this build of the game.", "Este truco no funciona en esta versión del juego."),
+    ],
+    achievements_locked: [
+        L3("Conquistas desligadas nesta partida: um cheat foi usado.", "Achievements are off this session: a cheat was used.", "Logros desactivados en esta sesión: se usó un truco."),
+        L3("Conquistas desligadas nesta partida: há um mod ligado.", "Achievements are off this session: a mod is on.", "Logros desactivados en esta sesión: hay un mod activado."),
+        L3("Conquistas desligadas: este save foi jogado com cheats ou mods.", "Achievements are off: this save was played with cheats or mods.", "Logros desactivados: esta partida se jugó con trucos o mods."),
+        L3("Conquistas desligadas: este save não foi feito neste PC (baixado ou copiado).", "Achievements are off: this save was not made on this PC (downloaded or copied).", "Logros desactivados: esta partida no se hizo en este PC (descargada o copiada)."),
     ],
     save_button: L3("SALVAR", "SAVE", "GUARDAR"),
     help_click: L3("CLICAR", "CLICK", "CLIC"),
     about_key: L3("Fixo pela camada: para o jogo, o teclado e o mouse viram um controle de Xbox (o jogo só entende controle). As teclas não trocam de lugar aqui; as do próprio jogo são as de controle, nas opções dele.", "Set by the layer: to the game, the keyboard and the mouse are an Xbox pad (the game only knows pads). The keys cannot be moved here; the game's own are the pad's, in its options.", "Fijo por la capa: para el juego, el teclado y el ratón son un mando de Xbox (el juego solo entiende mandos). Las teclas no se cambian aquí; las del propio juego son las del mando, en sus opciones."),
     about_bind: L3("Enter ou clique para trocar: a próxima tecla (ou botão do mouse) que apertar vira este atalho. Esc cancela. Vale na hora e fica salvo.", "Enter or a click to change it: the next key (or mouse button) pressed becomes this binding. Esc cancels. Applies at once and is saved.", "Enter o clic para cambiarlo: la próxima tecla (o botón del ratón) que pulses será este atajo. Esc cancela. Vale al instante y queda guardado."),
     about_head: L3("Escolha uma linha para ver o que ela faz.", "Pick a line to see what it does.", "Elige una línea para ver qué hace."),
+    achievement_points: L3("{n} PONTOS", "{n} POINTS", "{n} PUNTOS"),
+    achievement_got: L3("Ganha em {date}.", "Earned on {date}.", "Conseguido el {date}."),
+    achievement_not_yet: L3("Ainda não ganha.", "Not earned yet.", "Aún no conseguido."),
+    achievement_totals: L3("{got} de {all} ganhas, {points} de {most} pontos. Ficam guardadas neste PC e em Documentos\\sixmoon saves.", "{got} of {all} earned, {points} of {most} points. Kept on this PC and in Documents\\sixmoon saves.", "{got} de {all} conseguidos, {points} de {most} puntos. Se guardan en este PC y en Documentos\\sixmoon saves."),
+    achievements_none: L3("Nenhuma conquista ainda: cada uma que o jogo der aparece aqui, com um aviso e um som na hora. Ficam guardadas neste PC e em Documentos\\sixmoon saves.", "No achievements yet: each one the game gives shows here, with a card and a sound at once. They are kept on this PC and in Documents\\sixmoon saves.", "Ningún logro aún: cada uno que dé el juego aparece aquí, con un aviso y un sonido al momento. Se guardan en este PC y en Documentos\\sixmoon saves."),
+    achievement_card: L3("CONQUISTA DESBLOQUEADA", "ACHIEVEMENT UNLOCKED", "LOGRO DESBLOQUEADO"),
+    achievement_platinum: L3("PLATINA! TODAS AS CONQUISTAS", "PLATINUM! EVERY ACHIEVEMENT", "¡PLATINO! TODOS LOS LOGROS"),
     press_key: L3("APERTE UMA TECLA...", "PRESS A KEY...", "PULSA UNA TECLA..."),
     key_changed: L3("Tecla trocada e salva", "Key changed and saved", "Tecla cambiada y guardada"),
-    rt_confirm: L3("O ray tracing nativo do jogo já está ligado. Este é um extra EXPERIMENTAL, só para testar: custa muitos fps e a luz pode atrasar. Aperte de novo para ligar", "The game's native ray tracing is already on. This is an EXPERIMENTAL extra, only to try: it costs a lot of fps and the light may lag. Press again to turn it on", "El ray tracing nativo del juego ya está activado. Esto es un extra EXPERIMENTAL, solo para probar: cuesta muchos fps y la luz puede retrasarse. Pulsa otra vez para activarlo"),
     preset_locked: L3("Travado pelo modo: escolha Modo > Personalizado para mexer", "Locked by the mode: pick Mode > Custom to change it", "Bloqueado por el modo: elige Modo > Personalizado para cambiarlo"),
     keys_need_mnk: L3("Teclas e sensibilidade do mouse: só com Teclado e mouse ligado", "Keys and mouse sensitivity: only with Mouse and keyboard on", "Teclas y sensibilidad del ratón: solo con Teclado y ratón activado"),
     no_bindings: L3("Ligue Teclado e mouse (acima) e reinicie: o arquivo de teclas é criado então", "Turn Mouse and keyboard on (above) and restart: the key file is made then", "Activa Teclado y ratón (arriba) y reinicia: el archivo de teclas se crea entonces"),
@@ -196,6 +296,7 @@ const T: Texts = Texts {
     standard: L3("padrão", "default", "predeterminado"),
     dlss_unavailable: L3("Indisponível (só NVIDIA RTX)", "Unavailable (NVIDIA RTX only)", "No disponible (solo NVIDIA RTX)"),
     dlss_nvidia_only: L3("O DLSS só funciona em placas NVIDIA RTX. Nesta placa o jogo usa o upscaler dele (FidelityFX).", "DLSS only runs on NVIDIA RTX cards. On this card the game uses its own upscaler (FidelityFX).", "El DLSS solo funciona en tarjetas NVIDIA RTX. En esta tarjeta el juego usa su propio upscaler (FidelityFX)."),
+    framegen_needs_dlss: L3("A geração de quadros precisa do DLSS ligado. Ligue o DLSS primeiro.", "Frame generation needs DLSS on. Turn DLSS on first.", "La generación de cuadros necesita el DLSS activado. Activa el DLSS primero."),
     actions: [
         L3("SALVAR", "SAVE", "GUARDAR"),
         L3("PRÉ-TRADUZIR SHADERS (REINICIA O JOGO)", "PRELOAD SHADERS (RESTARTS THE GAME)", "PRETRADUCIR SHADERS (REINICIA EL JUEGO)"),
@@ -209,7 +310,7 @@ const T: Texts = Texts {
     about_actions: [
         L3("Grava o que mudou. Se algo só valer depois de reiniciar, pergunta se reinicia agora.", "Saves what changed. If something applies only after a restart, asks whether to restart now.", "Guarda lo que cambió. Si algo solo vale tras reiniciar, pregunta si reinicia ahora."),
         L3("Traduz todos os shaders antes e depois abre o jogo de novo. Demora (até uns 20 minutos) e tira os engasgos da primeira vez. Uma versão nova pode pedir de novo.", "Makes every shader ahead, then starts the game again. Takes a while (up to about 20 minutes) and removes the first run's stutter. A new build may need it again.", "Traduce todos los shaders antes y luego abre el juego de nuevo. Tarda (hasta unos 20 minutos) y quita los tirones de la primera vez. Una versión nueva puede pedirlo otra vez."),
-        L3("Lê o processador, a memória e a placa de vídeo e mostra a configuração de melhor desempenho para eles (console, DLSS, geração de quadros, memória).", "Reads the processor, the memory and the graphics card and shows the best-performing settings for them (console, DLSS, frame generation, memory).", "Lee el procesador, la memoria y la tarjeta gráfica y muestra los ajustes de mejor rendimiento para ellos (consola, DLSS, generación de cuadros, memoria)."),
+        L3("Lê o processador, a memória e a placa de vídeo e mostra a configuração de melhor desempenho para eles (console, DLSS, geração de quadros).", "Reads the processor, the memory and the graphics card and shows the best-performing settings for them (console, DLSS, frame generation).", "Lee el procesador, la memoria y la tarjeta gráfica y muestra los ajustes de mejor rendimiento para ellos (consola, DLSS, generación de cuadros)."),
         L3("Apaga o arquivo de configuração: os padrões do launcher na próxima vez.", "Removes the settings file: the launcher's defaults at the next start.", "Borra el archivo de ajustes: los valores del launcher la próxima vez."),
         L3("Copia o save do jogo para Documentos\\sixmoon saves (uma pasta com a data e a hora) e abre a pasta. Dá para guardar, mandar para outro PC ou importar depois.", "Copies the game's save to Documents\\sixmoon saves (a folder named with the date and time) and opens it. Keep it, take it to another PC or import it later.", "Copia la partida a Documentos\\sixmoon saves (una carpeta con la fecha y la hora) y la abre. Puedes guardarla, llevarla a otro PC o importarla después."),
         L3("Usa o save mais novo de Documentos\\sixmoon saves (uma exportação ou uma pasta com 'saves' dentro, posta lá). Ele entra na próxima vez que o jogo abrir, antes de carregar; o save de agora é guardado antes, numa pasta 'antes-de-importar'.", "Takes the newest save in Documents\\sixmoon saves (an export, or a folder with 'saves' in it put there). It goes in at the next start, before the game loads; the current save is kept first, in an 'antes-de-importar' folder.", "Usa la partida más nueva de Documentos\\sixmoon saves (una exportación o una carpeta con 'saves' dentro). Entra la próxima vez que se abra el juego, antes de cargar; la partida actual se guarda antes, en una carpeta 'antes-de-importar'."),
@@ -249,11 +350,15 @@ const T: Texts = Texts {
 
 /// The tabs, in order; the last one holds the actions.
 #[cfg(test)]
-const TABS: usize = 6;
+const TABS: usize = 8;
 const CONTROLS_TAB: usize = 3;
+/// The achievements the game sent, kept on this PC (`crate::achieve`): a list to read.
+const ACHIEVEMENTS_TAB: usize = 6;
+const CHEATS_TAB: usize = 7;
 /// The tabs F1 shows: not CONTROLS, whose settings and keys are the launcher's Controls page
 /// (2026-12-01: one place for them). Its items stay listed for the launcher (`launcher_json`).
-const F1_TABS: [usize; 5] = [0, 1, 2, 4, 5];
+/// Nor SPEED (2): it has no settings left ([`LOCKED_TABS`]).
+const F1_TABS: [usize; 6] = [0, 1, 4, 5, ACHIEVEMENTS_TAB, CHEATS_TAB];
 
 /// The tab `step` places from `tab` among [`F1_TABS`].
 fn f1_tab_after(tab: usize, step: isize) -> usize {
@@ -289,7 +394,6 @@ const ON: L3 = L3("Ligado", "On", "Activado");
 const OFF: L3 = L3("Desligado", "Off", "Desactivado");
 const ON_UNSET: &[(&str, L3)] = &[("1", ON), ("", OFF)];
 const UNSET_ON: &[(&str, L3)] = &[("", OFF), ("1", ON)];
-const STAGES: &[(&str, L3)] = &[("2", L3("2 (tudo)", "2 (all)", "2 (todo)")), ("1", L3("1", "1", "1")), ("0", OFF)];
 const fn same(s: &'static str) -> L3 {
     L3(s, s, s)
 }
@@ -298,14 +402,12 @@ const fn same(s: &'static str) -> L3 {
 #[rustfmt::skip]
 const ITEMS: &[Item] = &[
     // ---- Imagem ----
-    Item { var: PRESET, tab: 0, label: L3("Modo", "Mode", "Modo"), values: &[("", L3("Personalizado", "Custom", "Personalizado")), ("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento"))], live: false,
-        about: L3("Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Os três travam Imagem, Luz e Velocidade. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.", "Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. The three lock Picture, Light and Speed. Custom lets you change everything. Controls and System are always yours.", "Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Los tres bloquean Imagen, Luz y Velocidad. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.") },
+    Item { var: PRESET, tab: 0, label: L3("Modo", "Mode", "Modo"), values: &[("", L3("Personalizado", "Custom", "Personalizado")), ("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("portwatch", L3("Teste do Portwatch", "Portwatch test", "Prueba de Portwatch"))], live: false,
+        about: L3("Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Teste do Portwatch é o que o site pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros. Os quatro travam Imagem e Luz. O que dá velocidade fica sempre ligado em todos. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.", "Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. Portwatch test is what the site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation. The four lock Picture and Light. Everything for speed is always on in all of them. Custom lets you change everything. Controls and System are always yours.", "Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Prueba de Portwatch es lo que el sitio pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas. Los cuatro bloquean Imagen y Luz. Todo lo que da velocidad queda siempre activado en todos. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.") },
     Item { var: "SIXMOON_MENU_DLSS", tab: 0, label: L3("DLSS", "DLSS", "DLSS"), values: &[("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("ultraperformance", L3("Ultra desempenho", "Ultra performance", "Ultra rendimiento")), ("dlaa", L3("DLAA (nativo)", "DLAA (native)", "DLAA (nativo)")), ("off", OFF)], live: false,
         about: L3("O upscaler da NVIDIA (só placas RTX) no lugar do do jogo. Qualidade = melhor imagem; Desempenho = mais fps; Ultra desempenho = o mais leve, para placa fraca (imagem mais mole; use com o modelo L); DLAA = sem upscale, mais pesado; Desligado = o upscaler do próprio jogo.", "NVIDIA's upscaler (RTX cards only) in place of the game's. Quality = best picture; Performance = more fps; Ultra performance = the lightest, for a weak card (softer picture; use it with model L); DLAA = no upscale, heavier; Off = the game's own upscaler.", "El upscaler de NVIDIA en lugar del del juego. Calidad = mejor imagen; Rendimiento = más fps; DLAA = sin upscale, más pesado; Desactivado = el del propio juego.") },
     Item { var: "SIXMOON_MENU_FRAMEGEN", tab: 0, label: L3("Geração de quadros", "Frame generation", "Generación de cuadros"), values: &[("0", OFF), ("2", same("2x")), ("3", same("3x")), ("4", same("4x")), ("5", same("5x")), ("6", L3("6x (máximo)", "6x (most)", "6x (máximo)")), ("7", L3("Dinâmico (RTX 50)", "Dynamic (RTX 50)", "Dinámico (RTX 50)"))], live: false,
         about: L3("Quadros que a placa gera entre os renderizados: 2x mostra o dobro, 4x o quádruplo. Mais de 2x só em RTX 50. Dinâmico: a placa escolhe sozinha quantos gerar para chegar na taxa do monitor (só RTX 50; nas outras fica 2x). Aumenta a fluidez, não a resposta dos controles.", "Frames the card makes between the rendered ones: 2x shows twice as many, 4x four times. More than 2x needs an RTX 50. Dynamic: the card picks how many to make to reach the display's refresh rate (RTX 50 only; 2x on others). Smoother, not more responsive.", "Cuadros que la tarjeta genera entre los renderizados: 2x muestra el doble, 4x el cuádruple. Más de 2x solo en RTX 50. Dinámico: la tarjeta elige cuántos generar para llegar a la tasa del monitor (solo RTX 50; en las demás queda 2x). Más fluidez, no más respuesta.") },
-    Item { var: "SIXMOON_MENU_FG_TYPE", tab: 0, label: L3("Tipo de geração", "Frame gen type", "Tipo de generación"), values: &[("auto", same("Auto")), ("dlss", same("DLSS")), ("fsr", L3("FSR 3 (placas antigas)", "FSR 3 (older cards)", "FSR 3 (tarjetas antiguas)"))], live: false,
-        about: L3("Auto: DLSS onde a placa tem (RTX 40 e 50), senão FSR 3. FSR 3: o da AMD, só 2x, precisa dos arquivos da AMD.", "Auto: DLSS where the card has it (RTX 40 and 50), else FSR 3. FSR 3: AMD's, 2x at most, needs AMD's files.", "Auto: DLSS donde la tarjeta lo tiene (RTX 40 y 50), si no FSR 3. FSR 3: el de AMD, solo 2x, necesita los archivos de AMD.") },
     Item { var: MFG, tab: 0, label: L3("MFG Unlocker (RTX 20/30)", "MFG Unlocker (RTX 20/30)", "MFG Unlocker (RTX 20/30)"), values: UNSET_ON, live: false,
         about: L3("Um mod de terceiros: geração de quadros DLSS em RTX 20 e 30. Ligado: baixa do GitHub dele na próxima vez e roda. A NVIDIA não dá suporte; se o jogo falhar, desligue.", "A mod, not ours: DLSS frame generation on RTX 20 and 30 cards. On: downloaded from its GitHub at the next start, then run. NVIDIA does not support it; if the game fails, turn it off.", "Un mod de terceros: generación de cuadros DLSS en RTX 20 y 30. Activado: se descarga de su GitHub la próxima vez y se ejecuta. NVIDIA no lo soporta; si el juego falla, desactívalo.") },
     Item { var: "SIXMOON_MENU_FPS", tab: 0, label: L3("Limite de fps", "Frame rate cap", "Límite de fps"), values: &[("1000", L3("Sem limite", "None", "Sin límite")), ("120", same("120")), ("60", same("60")), ("30", L3("30 (do jogo)", "30 (the game's)", "30 (del juego)"))], live: false,
@@ -323,33 +425,14 @@ const ITEMS: &[Item] = &[
         about: L3("Estimativa dos reflexos no lugar dos do ray tracing.", "An estimate of the reflections in place of the ray-traced ones.", "Estimación de los reflejos en lugar de los del ray tracing.") },
     Item { var: "SIXMOON_AMBIENT_AIR", tab: 1, label: L3("Limite da neblina", "Fog cap", "Límite de la niebla"), values: &[("1.5", same("1.5")), ("1", same("1")), ("2", same("2")), ("", L3("Nenhum", "None", "Ninguno"))], live: false,
         about: L3("Sem ray tracing a neblina dos ambientes fica clara demais. Isto limita quanto o ar espalha de luz.", "Without ray tracing the air of a room is lit too much. This bounds what the air scatters.", "Sin ray tracing la niebla de los ambientes queda demasiado clara. Esto limita cuánta luz dispersa el aire.") },
-    Item { var: "SIXMOON_BVH_BUILDER", tab: 1, label: L3("Ray tracing completo (experimental)", "Full ray tracing (experimental)", "Ray tracing completo (experimental)"), values: UNSET_ON, live: false,
-        about: L3("O ray tracing nativo do jogo já roda; isto monta também a cena para os raios a cada quadro, para eles iluminarem tudo. Experimental, ainda em ajuste: custa muitos fps e a luz demora a acompanhar giros rápidos da câmera. Desligado = a luz estimada do sixmoon (acima).", "The game's native ray tracing already runs; this also builds the scene for the rays every frame, so they light everything. Experimental, still being fixed: it costs a lot of fps and the light lags behind fast camera turns. Off = sixmoon's light estimate (above).", "El ray tracing nativo del juego ya funciona; esto también monta la escena para los rayos en cada cuadro, para que iluminen todo. Experimental, aún en ajuste: cuesta muchos fps y la luz tarda en seguir los giros rápidos de la cámara. Desactivado = la luz estimada de sixmoon (arriba).") },
+    Item { var: "SIXMOON_DXR", tab: 1, label: L3("Ray tracing (RTX)", "Ray tracing (RTX)", "Ray tracing (RTX)"), values: UNSET_ON, live: false,
+        about: L3("Os raios do jogo rodam nos núcleos de ray tracing da placa RTX: sombras distantes com folhas, reflexos de verdade na água e no chão e a luz que rebate nas coisas. Em teste e desligado em todos os modos: pesa no processador e pode picotar o som.", "The game's rays run on the RTX card's ray-tracing cores: far shadows through the leaves, real reflections on water and floors and the light that bounces off things. Being tested, and off in every mode: it weighs on the processor and can break up the sound.", "Los rayos del juego corren en los núcleos de ray tracing de la tarjeta RTX: sombras lejanas con hojas, reflejos reales en el agua y el suelo y la luz que rebota en las cosas. En prueba y desactivado en todos los modos: pesa en el procesador y puede entrecortar el sonido.") },
     Item { var: "SIXMOON_WATER_LIGHT", tab: 1, label: L3("Luz da água", "Water light", "Luz del agua"), values: &[("", ON), ("0", OFF)], live: false,
         about: L3("Dois programas de luz da água. Desligado: água mais escura e azul, sem blocos pretos, e uns 15 ms a menos na placa.", "Two of the game's water light programs. Off: darker, bluer water without black blocks, and about 15 ms less on the card.", "Dos programas de luz del agua. Desactivado: agua más oscura y azul, sin bloques negros, y unos 15 ms menos en la tarjeta.") },
     Item { var: "SIXMOON_LEAVE_OUT", tab: 1, label: L3("Calor e decal defrag", "Heat haze and decal defrag", "Calor y decal defrag"), values: &[("02384a60fda6f2d0,731a39171b568298", L3("Deixados de fora", "Left out", "Omitidos")), ("", L3("Rodam (lento, borra)", "Run (slower, smears)", "Se ejecutan (lento, borra)"))], live: false,
         about: L3("Dois passos que borram blocos da imagem, também na água. Deixados de fora = imagem limpa e mais fps.", "Two passes that smear blocks of the picture, on water too. Left out = a clean picture and more fps.", "Dos pasos que emborronan bloques de la imagen, también en el agua. Omitidos = imagen limpia y más fps.") },
     Item { var: "SIXMOON_EARLY_DEPTH", tab: 1, label: L3("Teste de profundidade cedo", "Early depth test", "Test de profundidad temprano"), values: ON_UNSET, live: false,
         about: L3("Os pixel shaders testam a profundidade antes, como no console. Ligado = mais fps; só desligue para testar.", "Pixel programs keep the console's early depth test. On = more fps; turn it off only to test.", "Los pixel shaders prueban la profundidad antes, como en la consola. Activado = más fps; desactívalo solo para probar.") },
-    // ---- Velocidade ----
-    Item { var: "SIXMOON_LEAN", tab: 2, label: L3("Economizar memória", "Save memory", "Ahorrar memoria"), values: &[("", OFF), ("low", L3("Baixo", "Low", "Bajo")), ("1", L3("Médio", "Medium", "Medio")), ("high", L3("Alto", "High", "Alto"))], live: false,
-        about: L3("Menos RAM para o jogo. Baixo: menos cópias e sobras liberadas, nada a mais na placa de vídeo (placas de 8 GB). Médio: e até 6 GB de cópias na placa no lugar da RAM (precisa do Resizable BAR). Alto: as cópias e as texturas usam toda a memória livre da placa, deixando só uma folga para o Windows e os outros programas (pouca RAM e placa de 16 GB ou mais). Medido no Médio: de 21 para 16 a 17 GB de RAM, com os mesmos fps.", "Less RAM for the game. Low: fewer copies and spares freed, nothing more on the graphics card (8 GB cards). Medium: and up to 6 GB of copies on the card instead of RAM (needs Resizable BAR). High: the copies and the textures take all of the card's free memory, leaving only a margin for Windows and other programs (little RAM and a card of 16 GB or more). Measured at Medium: 21 down to 16-17 GB of RAM, at the same fps.", "Menos RAM para el juego. Bajo: menos copias y sobras liberadas, nada más en la tarjeta (tarjetas de 8 GB). Medio: y hasta 6 GB de copias en la tarjeta en lugar de la RAM (necesita Resizable BAR). Alto: las copias y las texturas usan toda la memoria libre de la tarjeta, dejando solo un margen para Windows y los otros programas (poca RAM y tarjeta de 16 GB o más). Medido en Medio: de 21 a 16-17 GB de RAM, con los mismos fps.") },
-    Item { var: "SIXMOON_WC_NO_BACK", tab: 2, label: L3("Pular cópias grandes", "Skip big copy-backs", "Saltar copias grandes"), values: ON_UNSET, live: false,
-        about: L3("Não copia de volta o que os shaders escrevem em buffers grandes. Ligado = mais fps.", "Shader writes into big write-combined copies are not copied back. On = more fps.", "No copia de vuelta lo que los shaders escriben en búferes grandes. Activado = más fps.") },
-    Item { var: "SIXMOON_SOFT_VIEWS", tab: 2, label: L3("Views leves (sem travar)", "Soft views (no cut freezes)", "Vistas ligeras (sin congelar)"), values: &[("copies", ON), ("", OFF)], live: false,
-        about: L3("Evita as travadas nos cortes de cena.", "No freezes at scene cuts.", "Evita las congeladas en los cortes de escena.") },
-    Item { var: "SIXMOON_TEXTURE_NO_WAIT", tab: 2, label: L3("Texturas sem espera", "Texture no wait", "Texturas sin espera"), values: ON_UNSET, live: false,
-        about: L3("Não espera a textura subir: ela pode aparecer um quadro depois. Ligado = mais fps.", "Does not wait for a texture's upload: it may show a frame later. On = more fps.", "No espera a que la textura suba: puede aparecer un cuadro después. Activado = más fps.") },
-    Item { var: "SIXMOON_RELAY", tab: 2, label: L3("Relay (velocidade)", "Relay (speed)", "Relay (velocidad)"), values: STAGES, live: false,
-        about: L3("Envios à placa vão na frente e pousam numa thread própria. 2 = tudo; 0 = o jeito antigo, lento.", "Submissions go ahead and land on a thread of their own. 2 = all; 0 = the old, slow way.", "Los envíos a la tarjeta van por delante y aterrizan en un hilo propio. 2 = todo; 0 = el modo antiguo, lento.") },
-    Item { var: "SIXMOON_CARD_STEPS", tab: 2, label: L3("Passos na placa", "Card steps", "Pasos en la tarjeta"), values: STAGES, live: false,
-        about: L3("Cópias que precisam do que a placa escreveu são feitas na própria placa em vez de esperar. 2 = tudo.", "Copies that need what the card wrote are done on the card instead of waiting. 2 = all.", "Las copias que necesitan lo que escribió la tarjeta se hacen en la tarjeta en vez de esperar. 2 = todo.") },
-    Item { var: "SIXMOON_INDIRECT_BATCH", tab: 2, label: L3("Lote de desenhos indiretos", "Indirect batch", "Lote de dibujos indirectos"), values: STAGES, live: false,
-        about: L3("Agrupa os desenhos indiretos. 2 = tudo.", "Batches the indirect draws. 2 = all.", "Agrupa los dibujos indirectos. 2 = todo.") },
-    Item { var: "SIXMOON_CARD_BUFFERS_MIN_KB", tab: 2, label: L3("Comparar na placa de (KB)", "Card compares from (KB)", "Comparar en la tarjeta desde (KB)"), values: &[("64", same("64")), ("1024", same("1024"))], live: false,
-        about: L3("Buffers deste tamanho para cima ficam na memória da placa. 64 = mais buffers lá, menos CPU.", "Buffers of this size and up live in the card's memory. 64 = more of them there, less CPU.", "Los búferes de este tamaño en adelante viven en la memoria de la tarjeta. 64 = más allí, menos CPU.") },
-    Item { var: "SIXMOON_PORT_CONSTANTS", tab: 2, label: L3("Constantes no lugar", "Constants heap in place", "Constantes en el sitio"), values: UNSET_ON, live: false,
-        about: L3("Lê o heap de constantes do jogo no lugar: menos CPU, mas em placas de 12 GB a placa espera (mais lento no total).", "The game's constants heap read in place: less CPU, but on a 12 GB card the GPU then waits (slower overall).", "Lee el heap de constantes del juego en el sitio: menos CPU, pero en tarjetas de 12 GB la tarjeta espera (más lento en total).") },
     // ---- Sistema ----
     Item { var: LANG_VAR, tab: 4, label: L3("Idioma do jogo", "Game language", "Idioma del juego"), values: &[("", L3("Auto (o do Windows)", "Auto (Windows')", "Auto (el de Windows)")), ("pt-BR", same("Português (Brasil)")), ("en-US", same("English")), ("es-ES", same("Español (España)")), ("es-MX", same("Español (México)")), ("fr-FR", same("Français")), ("de-DE", same("Deutsch")), ("it-IT", same("Italiano")), ("pl-PL", same("Polski")), ("ru-RU", same("Русский")), ("ja-JP", same("日本語")), ("ko-KR", same("한국어")), ("zh-Hans", same("中文 (简体)")), ("zh-Hant", same("中文 (繁體)"))], live: false,
         about: L3("O idioma que a camada informa ao jogo como idioma do console (os 13 que o jogo aceita). Vale quando o jogo abrir de novo.", "The language the layer tells the game is the console's (the 13 the game accepts). Applies at the next start.", "El idioma que la capa informa al juego como idioma de la consola (los 13 que acepta el juego). Vale al próximo inicio.") },
@@ -383,18 +466,6 @@ const ITEMS: &[Item] = &[
         about: L3("Clareia as sombras que ficam cinzas e escuras demais. Ao vivo: muda na hora.", "Lifts shadows that come out too gray and dark. Live: changes at once.", "Aclara las sombras que quedan demasiado grises y oscuras. En vivo: cambia al instante.") },
     Item { var: "SIXMOON_PROBE_NEUTRAL", tab: 1, label: L3("Luz estimada neutra", "Neutral probe light", "Luz estimada neutra"), values: &[("0.3", ON), ("0", OFF)], live: false,
         about: L3("Ligado: luz cinza simples onde a estimativa de luz não tem nada, no lugar de uma cor estranha. Sem efeito com ray tracing ligado ou estimativa de luz desligada.", "On: plain gray light where the light estimate has none, in place of a coloured cast. No effect with ray tracing on or the light estimate off.", "Activado: luz gris simple donde la estimación de luz no tiene nada, en lugar de un tono extraño. Sin efecto con ray tracing activado o estimación de luz desactivada.") },
-    Item { var: "SIXMOON_PAINTED_EVERY", tab: 2, label: L3("Texturas repintadas", "Repainted textures", "Texturas repintadas"), values: &[("", OFF), ("1", L3("Todo quadro", "Every frame", "Cada cuadro")), ("4", L3("A cada 4 quadros", "Every 4 frames", "Cada 4 cuadros"))], live: false,
-        about: L3("Texturas que o jogo pinta de novo sem avisar são olhadas com essa frequência. Mais vezes mostra mudanças antes, mas custa tempo. Desligado: as checagens normais.", "Textures the game paints again without saying so are looked at this often. Oftener shows changes sooner, but costs time. Off: the usual checks.", "Las texturas que el juego repinta sin avisar se miran con esta frecuencia. Más veces muestra cambios antes, pero cuesta tiempo. Desactivado: las comprobaciones normales.") },
-    Item { var: "SIXMOON_THIN", tab: 2, label: L3("Listas finas", "Thin lists", "Listas finas"), values: ON_UNSET, live: false,
-        about: L3("Ligado: os comandos de desenho do jogo são gravados em threads nossas. Normalmente mais rápido. A geração de quadros precisa disto, ou do envio separado.", "On: the game's drawing calls are recorded on our threads. Usually faster. Frame generation needs it, or async submit.", "Activado: las llamadas de dibujo del juego se graban en hilos nuestros. Normalmente más rápido. La generación de cuadros lo necesita, o el envío aparte.") },
-    Item { var: "SIXMOON_JOIN_PARTS", tab: 2, label: L3("Juntar partes", "Join parts", "Unir partes"), values: &[("8", same("8")), ("", L3("1 (desligado)", "1 (off)", "1 (desactivado)"))], live: false,
-        about: L3("Quantas partes do trabalho do jogo vão para a placa de uma vez. 8 manda menos pedaços, maiores: menos tempo de processador.", "How many parts of the game's work are sent to the card as one. 8 sends fewer, bigger pieces: less CPU time.", "Cuántas partes del trabajo del juego van a la tarjeta de una vez. 8 manda menos piezas, más grandes: menos tiempo de procesador.") },
-    Item { var: "SIXMOON_ASYNC_SUBMIT", tab: 2, label: L3("Envio separado", "Async submit", "Envío aparte"), values: UNSET_ON, live: false,
-        about: L3("Ligado: o trabalho para a placa sai de uma thread nossa, em ordem. Deixa a geração de quadros funcionar com Listas finas desligado.", "On: work for the card is sent from a thread of ours, in order. Lets frame generation run with thin lists off.", "Activado: el trabajo para la tarjeta sale de un hilo nuestro, en orden. Deja funcionar la generación de cuadros con listas finas desactivado.") },
-    Item { var: "SIXMOON_NARROW_BARRIERS", tab: 2, label: L3("Esperas estreitas na placa", "Narrow GPU barriers", "Esperas estrechas en la tarjeta"), values: UNSET_ON, live: false,
-        about: L3("Ligado: as esperas entre trabalhos da placa cobrem só o que é usado, não tudo. Pode ser mais rápido. É um teste: desligue se a imagem quebrar.", "On: the waits between GPU work cover only what is used, not everything. Can be faster. A test: off if the picture breaks.", "Activado: las esperas entre trabajos de la tarjeta cubren solo lo usado, no todo. Puede ser más rápido. Es una prueba: desactívalo si la imagen se rompe.") },
-    Item { var: "SIXMOON_PLACED_FILLS", tab: 2, label: L3("Constantes depois das cópias", "Constants after placed copies", "Constantes tras las copias"), values: UNSET_ON, live: false,
-        about: L3("Ligado: um preenchimento que lê o que uma cópia acabou de escrever pega direto da placa, sem esperar. Mais rápido em alguns PCs.", "On: a fill that reads what a copy just wrote takes it from the card, not after a wait. Faster on some PCs.", "Activado: un relleno que lee lo que una copia acaba de escribir lo toma de la tarjeta, sin esperar. Más rápido en algunos PC.") },
     Item { var: "SIXMOON_IME_ENGLISH", tab: 4, label: L3("Teclado em inglês", "English keyboard", "Teclado en inglés"), values: UNSET_ON, live: false,
         about: L3("Força o layout de teclado em inglês dentro do jogo.", "Forces the English keyboard layout inside the game.", "Fuerza la disposición de teclado en inglés dentro del juego.") },
     // `crate::memguard`'s commit floor: off only for a PC whose commit is nearly all taken
@@ -482,12 +553,10 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
         ("SIXMOON_MENU_RES", "1440"),
         ("SIXMOON_MENU_DLSS", dlss),
         ("SIXMOON_MENU_FRAMEGEN", framegen),
-        ("SIXMOON_MENU_FG_TYPE", "auto"),
         ("SIXMOON_MFG_UNLOCKER", ""),
         // 60 rendered at most: the game renders 25 to 33 in its world, so this only stops the
         // title screen and menus running at hundreds a second for nothing.
         ("SIXMOON_MENU_FPS", "60"),
-        ("SIXMOON_LEAN", if pc.ram_mb < 48 * 1024 { "1" } else { "" }),
         ("SIXMOON_MNK", "1"),
         ("SIXMOON_FULLSCREEN", "1"),
     ]
@@ -495,28 +564,30 @@ fn recommend(pc: &Pc) -> Vec<(&'static str, &'static str)> {
 
 /// The setting that picks a mode ([`presets`]): `""` custom, else the mode's name.
 const PRESET: &str = "SIXMOON_PRESET";
-/// The tabs a mode locks: the picture, the light and the speed (the controls and the system
-/// stay the player's: keys, language, full screen and panels change no frame rate).
-const LOCKED_TABS: [usize; 3] = [0, 1, 2];
+/// The tabs a mode locks: the picture and the light (the controls and the system stay the
+/// player's: keys, language, full screen and panels change no frame rate). The speed tab is
+/// gone (the player's choice, 3 December 2026): everything for speed is always on, in every
+/// mode, and saving memory follows the PC by itself (`apps/sixmoon/src/play.rs`); the modes
+/// change only the picture.
+const LOCKED_TABS: [usize; 2] = [0, 1];
 
 /// The modes' settings (`SIXMOON_PRESET`): Balanced is the recommended ones for `pc`
 /// ([`recommend`]); Quality and Performance are the two ends sixmoon has, whatever the PC
 /// (the player's choice, 2026-11-30): Quality the 3840x2160 output with DLAA, the Series X
-/// profile and no memory saving; Performance the Series S profile at 540 lines, memory saved
-/// and frame generation (4x on an RTX 50, 2x on the others, where FSR 3 makes it on cards
-/// without DLSS frame generation). Frame generation
-/// follows the card in all three: a factor it cannot make is refused. The title's own full
-/// ray tracing off in all three (experimental, and it costs most of the frame rate).
-fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 3] {
-    const KEYS: [&str; 6] =
-        ["SIXMOON_MENU_CONSOLE", "SIXMOON_MENU_RES", "SIXMOON_MENU_DLSS", "SIXMOON_MENU_FRAMEGEN", "SIXMOON_MENU_FG_TYPE", "SIXMOON_LEAN"];
+/// profile; Performance the Series S profile at 540 lines and frame generation (4x on an RTX 50, 2x on the others). Frame generation
+/// follows the card in all three: a factor it cannot make is refused. The ray tracing on the
+/// card is off in all three (the player's choice, 3 December 2026: with it on, the processor is
+/// so busy that the sound broke up where many voices play; the menu's row still turns it on).
+/// Portwatch test is the site's test settings: Series X, 4K out of 1440 lines, no frame generation.
+fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 4] {
+    const KEYS: [&str; 4] = ["SIXMOON_MENU_CONSOLE", "SIXMOON_MENU_RES", "SIXMOON_MENU_DLSS", "SIXMOON_MENU_FRAMEGEN"];
     let rec = recommend(pc);
     let get = |key: &str| -> &'static str { rec.iter().find(|(k, _)| *k == key).map_or("", |(_, v)| *v) };
     // 4x on an RTX 50, not its 6x: from the frozen save, 6x rendered 23.2 fps in the middle and
-    // 4x 28.0 (making five frames for each costs the card); 2x and FSR 3's on the others.
+    // 4x 28.0 (making five frames for each costs the card); 2x on the others.
     let most_frames = if rtx_model(&pc.gpu).is_some_and(|m| m / 100 == 50) { "4" } else { "2" };
-    // (console, picture, DLSS, frame generation, memory saving)
-    let mode = |set: [&'static str; 5]| -> Vec<(&'static str, &'static str)> {
+    // (console, picture, DLSS, frame generation)
+    let mode = |set: [&'static str; 4], rays: &'static str| -> Vec<(&'static str, &'static str)> {
         let mut values: Vec<(&'static str, &'static str)> = KEYS
             .iter()
             .map(|&key| {
@@ -525,26 +596,29 @@ fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 3] {
                     "SIXMOON_MENU_RES" => set[1],
                     "SIXMOON_MENU_DLSS" => set[2],
                     "SIXMOON_MENU_FRAMEGEN" => set[3],
-                    "SIXMOON_LEAN" => set[4],
                     _ => get(key),
                 };
                 (key, value)
             })
             .collect();
-        values.push(("SIXMOON_BVH_BUILDER", ""));
+        values.push(("SIXMOON_DXR", rays));
         values
     };
     let framegen = get("SIXMOON_MENU_FRAMEGEN");
     [
-        ("quality", mode(["series-x", "4k", "dlaa", framegen, ""])),
+        ("quality", mode(["series-x", "4k", "dlaa", framegen], "")),
         (
             "balanced",
-            mode([get("SIXMOON_MENU_CONSOLE"), get("SIXMOON_MENU_RES"), get("SIXMOON_MENU_DLSS"), framegen, get("SIXMOON_LEAN")]),
+            mode([get("SIXMOON_MENU_CONSOLE"), get("SIXMOON_MENU_RES"), get("SIXMOON_MENU_DLSS"), framegen], ""),
         ),
         // (DLSS Performance: the Series S scene at 540 lines, 23.3-28.0-30.0 fps; at 720 it was
         // 24.9 in the middle, and Ultra performance's 360 lines made the character flicker, as
         // the title's people do in scenes drawn that small.)
-        ("performance", mode(["series-s", "1440", "performance", most_frames, "1"])),
+        ("performance", mode(["series-s", "1440", "performance", most_frames], "")),
+        // What the Portwatch site asks for its tests (the player's choice, 3 December 2026):
+        // the scene at 2560x1440 and a 3840x2160 output (DLSS Quality), no frame generation.
+        // 22.5 fps in the middle on the street save, 14.5 at the 1 % low.
+        ("portwatch", mode(["series-x", "4k", "quality", "0"], "")),
     ]
 }
 
@@ -662,7 +736,7 @@ fn notice_line(line: &str, lang: Lang) -> String {
         ("DLSS UPSCALING IS OFF: TURN IT ON IN F1 > DLSS", L3("O DLSS está desligado: ligue em F1, IMAGEM, DLSS", "DLSS upscaling is off: turn it on in F1, PICTURE, DLSS", "El DLSS está desactivado: actívalo en F1, IMAGEN, DLSS")),
         ("FRAME GEN OFF: AMD FSR 3 FILES NOT FOUND", L3("Geração de quadros desligada: os arquivos do FSR 3 da AMD não foram encontrados", "Frame generation off: AMD's FSR 3 files were not found", "Generación de cuadros desactivada: no se encontraron los archivos de FSR 3 de AMD")),
         ("(AMD FIDELITYFX DLLS, SIXMOON_FIDELITYFX_DIR)", L3("(as DLLs FidelityFX da AMD)", "(AMD's FidelityFX DLLs)", "(las DLL FidelityFX de AMD)")),
-        ("F1 > FRAME GEN TYPE > FSR 3 GIVES 2X ON THIS CARD", L3("F1, IMAGEM, Tipo de geração, FSR 3: dá 2x nesta placa", "F1, PICTURE, Frame gen type, FSR 3: gives 2x on this card", "F1, IMAGEN, Tipo de generación, FSR 3: da 2x en esta tarjeta")),
+        ("F1 > MFG UNLOCKER (A MOD) GIVES IT ON RTX 20 AND 30", L3("F1, IMAGEM, MFG Unlocker (um mod): libera nas RTX 20 e 30", "F1, PICTURE, MFG Unlocker (a mod): unlocks it on RTX 20 and 30", "F1, IMAGEN, MFG Unlocker (un mod): lo libera en RTX 20 y 30")),
         ("FRAME GEN: DLSS DID NOT START (SEE THE LOG)", L3("Geração de quadros: o DLSS não iniciou (veja o log)", "Frame generation: DLSS did not start (see the log)", "Generación de cuadros: el DLSS no arrancó (mira el log)")),
     ];
     LINES.iter().find(|(english, _)| *english == line).map_or_else(|| line.to_owned(), |(_, t)| t.get(lang).to_owned())
@@ -785,6 +859,11 @@ fn index_of(item: &Item, value: &str) -> Option<usize> {
 }
 
 /// The settings that only NVIDIA's cards can use: DLSS and its model.
+/// DLSS is off in `values` (`SIXMOON_MENU_DLSS=off`): frame generation then has nothing to run on.
+fn dlss_off(values: &[String]) -> bool {
+    ITEMS.iter().position(|i| i.var == "SIXMOON_MENU_DLSS").is_some_and(|at| values.get(at).is_some_and(|v| v == "off"))
+}
+
 fn needs_nvidia(item: &Item) -> bool {
     matches!(item.var, "SIXMOON_MENU_DLSS" | "SIXMOON_DLSS_PRESET")
 }
@@ -1084,6 +1163,12 @@ fn rows_of(tab: usize) -> Vec<Row> {
     if tab == ACTIONS_TAB {
         rows.extend((0..T.actions.len()).map(Row::Action));
     }
+    if tab == ACHIEVEMENTS_TAB {
+        rows.extend((0..crate::achieve::all().len()).map(Row::Achievement));
+    }
+    if tab == CHEATS_TAB {
+        rows.extend((0..crate::cheats::LIST.len()).map(Row::Cheat));
+    }
     rows
 }
 
@@ -1095,6 +1180,10 @@ enum Row {
     Head(usize),
     /// A key of section `.0`, number `.1`.
     Key(usize, usize),
+    /// An achievement, by its place in `crate::achieve::all` (read only).
+    Achievement(usize),
+    /// A cheat, by its place in `crate::cheats::LIST`.
+    Cheat(usize),
 }
 
 impl Row {
@@ -1187,6 +1276,8 @@ const WHITE: Rgba = Rgba(255, 255, 255, 255);
 const DIM: Rgba = Rgba(214, 200, 228, 255);
 const INK: Rgba = Rgba(34, 22, 48, 255);
 const PINK: Rgba = Rgba(243, 93, 170, 255);
+/// An achievement reached.
+const GOLD: Rgba = Rgba(252, 211, 77, 255);
 const TAB_OFF: Rgba = Rgba(255, 255, 255, 48);
 const TAB_OVER: Rgba = Rgba(255, 255, 255, 110);
 const BAR: Rgba = Rgba(255, 255, 255, 230);
@@ -1226,6 +1317,10 @@ pub(super) struct Menu {
     /// The alert shown now (`crate::alert`) and since when, and whether the canvas holds it.
     alert: Option<(crate::alert::Kind, std::time::Instant)>,
     alert_painted: bool,
+    /// The achievement card shown now (`crate::achieve`) and since when, and whether the canvas
+    /// holds it.
+    toast: Option<(crate::achieve::Toast, std::time::Instant)>,
+    toast_painted: bool,
     /// The question "restart now?" is shown (after a save that needs one).
     asking: bool,
     /// The question at the start "preload the shaders?" is shown, or was asked already.
@@ -1242,8 +1337,6 @@ pub(super) struct Menu {
     capturing: Option<usize>,
     /// Bindings changed in this run, saved with the settings.
     bindings: Vec<(String, String)>,
-    /// The full ray tracing's warning was said ([`T`]'s `rt_confirm`): the next press turns it on.
-    rt_asked: bool,
 }
 
 impl Menu {
@@ -1257,7 +1350,7 @@ impl Menu {
         let values: Vec<String> = ITEMS.iter().map(|i| get(i.var)).collect();
         note_mnk(&values);
         let notice = start_notice();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, alert: None, alert_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), rt_asked: false }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
     }
 
     fn open() -> bool {
@@ -1280,15 +1373,22 @@ impl Menu {
             self.note = T.preset_locked.get(lang()).to_owned();
             return;
         }
+        // Frame generation runs on DLSS's upscaling: with DLSS off it stays off.
+        if item.var == "SIXMOON_MENU_FRAMEGEN" && dlss_off(&self.values) {
+            self.note = T.framegen_needs_dlss.get(lang()).to_owned();
+            return;
+        }
         let n = item.values.len() as isize;
         let now = index_of(item, &self.values[i]).map_or(-1, |x| x as isize);
         let next = if now < 0 { if step > 0 { 0 } else { n - 1 } } else { (now + step).rem_euclid(n) };
-        // The full ray tracing: said what it is first, on at the next press.
-        if item.var == "SIXMOON_BVH_BUILDER" && item.values[next as usize].0 == "1" && !std::mem::replace(&mut self.rt_asked, true) {
-            self.note = T.rt_confirm.get(lang()).to_owned();
-            return;
-        }
         self.values[i] = item.values[next as usize].0.to_owned();
+        // DLSS off takes frame generation off with it (shown off, not left at 2x unused).
+        if item.var == "SIXMOON_MENU_DLSS"
+            && dlss_off(&self.values)
+            && let Some(fg) = ITEMS.iter().position(|i| i.var == "SIXMOON_MENU_FRAMEGEN")
+        {
+            self.values[fg] = "0".to_owned();
+        }
         if live(item) {
             self.apply_live(i);
         }
@@ -1886,6 +1986,12 @@ impl Menu {
                     CAPTURE.store(true, Ordering::Relaxed);
                 }
             }
+            Row::Cheat(c) if step > 0 => {
+                if let Some(cheat) = crate::cheats::LIST.get(c) {
+                    crate::cheats::press(*cheat);
+                    self.note.clear();
+                }
+            }
             Row::Action(a) if step > 0 => match a {
                 0 => self.save_and_ask(),
                 PRELOAD if !confirmed => self.note = T.confirm_preload.get(lang()).to_owned(),
@@ -1957,6 +2063,7 @@ impl Menu {
         }
         // Rows.
         let rows = rows_of(self.tab);
+        let achievements = if self.tab == ACHIEVEMENTS_TAB { crate::achieve::all() } else { Vec::new() };
         let row_h = s(54.0);
         let list_w = (w as f32 * 0.58) as i32;
         let value_x = left + (list_w as f32 * 0.62) as i32;
@@ -2019,6 +2126,31 @@ impl Menu {
                     canvas.text(&name, left + kw / 2, y + s(15.0), Style { colour: if picked || capturing { WHITE } else { INK }, ..cap });
                     canvas.text(key.what.get(lang), left + s(260.0).max(kw + s(20.0)), y + s(12.0), body(26.0, ink));
                 }
+                Row::Cheat(c) => {
+                    let cheat = crate::cheats::LIST[c];
+                    canvas.text(T.cheat_names[c].get(lang), left, y + s(12.0), body(26.0, ink));
+                    let (state, colour) = match cheat.kind() {
+                        crate::cheats::Kind::Toggle if crate::cheats::on(cheat) => (T.cheat_on.get(lang), if picked { INK } else { GOLD }),
+                        crate::cheats::Kind::Toggle => (T.cheat_off.get(lang), if picked { INK } else { DIM }),
+                        crate::cheats::Kind::Action => (T.cheat_do.get(lang), if picked { INK } else { PINK }),
+                    };
+                    canvas.text(state, left + list_w - s(36.0), y + s(14.0), Style { face: Face::Heading, size: s(22.0) as u32, colour, align: Align::Right, upper: true });
+                }
+                Row::Achievement(n) => {
+                    if let Some((entry, at)) = achievements.get(n) {
+                        let colour = if picked { INK } else if at.is_some() { GOLD } else { DIM };
+                        // Its picture when this PC has it (in grey until reached), else a star.
+                        if let Some(icon) = crate::achieve::icon(entry.id) {
+                            canvas.image(left, y + s(5.0), s(44.0), (icon.w, icon.h, &icon.rgba), at.is_none());
+                        } else {
+                            let mark = if at.is_some() { "★" } else { "☆" };
+                            canvas.text(mark, left + s(6.0), y + s(10.0), body(28.0, colour));
+                        }
+                        canvas.text(&entry.name, left + s(56.0), y + s(12.0), body(26.0, if picked { INK } else if at.is_some() { WHITE } else { DIM }));
+                        let points = T.achievement_points.get(lang).replace("{n}", &entry.points.to_string());
+                        canvas.text(&points, left + list_w - s(36.0), y + s(14.0), Style { face: Face::Heading, size: s(22.0) as u32, colour, align: Align::Right, upper: true });
+                    }
+                }
             }
             hits.push(hit);
             y += row_h;
@@ -2031,11 +2163,24 @@ impl Menu {
             canvas.text(&format!("▼ {}", T.more.get(lang)), left + list_w - s(40.0), y + s(2.0), Style { face: Face::Heading, size: s(20.0) as u32, colour: PINK, align: Align::Right, upper: true });
         }
         // The explanation of the row picked, wrapped.
+        let about_owned: String;
         let about = match rows.get(self.at) {
             Some(Row::Item(i)) => ITEMS[*i].about.get(lang),
             Some(Row::Action(a)) => T.about_actions[*a].get(lang),
             Some(Row::Key(section, k)) => if CONTROLS[*section].1[*k].action.is_some() { T.about_bind.get(lang) } else { T.about_key.get(lang) },
             Some(Row::Head(_)) => T.about_head.get(lang),
+            Some(Row::Achievement(n)) => {
+                about_owned = match locked_text(lang) {
+                    Some(locked) => format!("{} {locked}", achievement_about(achievements.get(*n), lang)),
+                    None => achievement_about(achievements.get(*n), lang),
+                };
+                &about_owned
+            }
+            Some(Row::Cheat(c)) => {
+                about_owned = format!("{} {}", T.cheat_about[*c].get(lang), locked_text(lang).unwrap_or_else(|| T.cheat_warning.get(lang).to_owned()));
+                &about_owned
+            }
+            None if self.tab == ACHIEVEMENTS_TAB => T.achievements_none.get(lang),
             None => "",
         };
         let about_y = h - s(290.0);
@@ -2047,8 +2192,13 @@ impl Menu {
             yy += s(28.0);
         }
         // The note, the key prompts, the buttons and the credit.
-        let note = if self.note.is_empty() { T.changed.get(lang).to_owned() } else { self.note.clone() };
-        canvas.text(&note, left, h - s(150.0), light(20.0, if self.note.is_empty() { DIM } else { PINK }));
+        let cheat_note = if self.tab == CHEATS_TAB && self.note.is_empty() { crate::cheats::last_note().map(|n| cheat_note_text(n, lang)) } else { None };
+        let note = match &cheat_note {
+            Some(n) => n.clone(),
+            None if self.note.is_empty() => T.changed.get(lang).to_owned(),
+            None => self.note.clone(),
+        };
+        canvas.text(&note, left, h - s(150.0), light(20.0, if self.note.is_empty() && cheat_note.is_none() { DIM } else { PINK }));
         let mut px = left;
         let py = h - s(92.0);
         for (what, key) in [(T.help_pick.get(lang), "▲▼"), (T.help_change.get(lang), "◄ ►"), (T.help_tab.get(lang), "TAB"), (T.help_back.get(lang), "ESC"), (T.help_click.get(lang), "🖱")] {
@@ -2231,7 +2381,20 @@ impl Menu {
             self.alert = Some((kind, std::time::Instant::now()));
         }
         let alert_on = self.alert.filter(|_| !open);
-        if !open && line.is_none() && cursor.is_none() && !notice_on && alert_on.is_none() {
+        // An achievement reached (`crate::achieve`): its card for a few seconds, not over the menu.
+        crate::achieve::test_poll();
+        if self.toast.as_ref().is_some_and(|(t, at)| at.elapsed() >= Duration::from_secs(if t.entry.platinum { 12 } else { 8 })) {
+            self.toast = None;
+        }
+        if self.toast.is_none() && !open && let Some(t) = crate::achieve::take_toast() {
+            self.toast = Some((t, std::time::Instant::now()));
+        }
+        let toast_on = self.toast.clone().filter(|_| !open).map(|(t, _)| t);
+        if self.toast_painted != toast_on.is_some() {
+            self.toast_painted = toast_on.is_some();
+            self.changed = true;
+        }
+        if !open && line.is_none() && cursor.is_none() && !notice_on && alert_on.is_none() && toast_on.is_none() {
             if self.alert_painted {
                 self.alert_painted = false;
                 self.changed = true;
@@ -2302,6 +2465,9 @@ impl Menu {
                 } else if let Some((kind, _)) = alert_on {
                     paint_alert(&mut canvas, kind, lang());
                 }
+                if let Some(t) = &toast_on {
+                    paint_toast(&mut canvas, t, lang());
+                }
             }
             if let Some(overlay) = &mut self.overlay {
                 overlay.upload(list, &canvas);
@@ -2342,9 +2508,9 @@ fn alert_text(kind: crate::alert::Kind, lang: Lang) -> (&'static str, Vec<String
                     "Windows está usando el disco en lugar de la RAM, y eso es lo que traba el juego.",
                 ).get(lang).to_owned(),
                 L3(
-                    "Feche programas pesados, ou no launcher ligue \"Economizar memória\" no Alto (com o Resizable BAR ligado).",
-                    "Close heavy programs, or in the launcher set \"Save memory\" to High (with Resizable BAR on).",
-                    "Cierra programas pesados, o en el launcher pon \"Ahorrar memoria\" en Alto (con Resizable BAR activado).",
+                    "Feche programas pesados e ligue o Resizable BAR na BIOS (o sixmoon já economiza memória sozinho e põe cópias na placa de vídeo com ele).",
+                    "Close heavy programs and turn Resizable BAR on in the BIOS (sixmoon already saves memory by itself and puts copies on the graphics card with it).",
+                    "Cierra programas pesados y activa Resizable BAR en la BIOS (sixmoon ya ahorra memoria solo y pone copias en la tarjeta gráfica con él).",
                 ).get(lang).to_owned(),
             ],
         ),
@@ -2386,6 +2552,111 @@ fn paint_alert(canvas: &mut Canvas, kind: crate::alert::Kind, lang: Lang) {
     for line in &wrapped {
         canvas.text(line, x + s(28.0), yy, body);
         yy += line_h;
+    }
+}
+
+/// A day as `dd/mm/yyyy` from unix seconds (the day in UTC).
+fn day_of(unix: u64) -> String {
+    // Days to a civil date (Howard Hinnant's algorithm).
+    let z = (unix / 86_400) as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{d:02}/{m:02}/{y}")
+}
+
+/// What the F1 menu says of an achievement: what it asks, its points, when it was earned, and
+/// the totals.
+fn achievement_about(entry: Option<&(crate::achieve::Entry, Option<u64>)>, lang: Lang) -> String {
+    let Some((entry, at)) = entry else { return String::new() };
+    let what = &entry.about[lang as usize];
+    let when = match at {
+        Some(at) if *at > 0 => T.achievement_got.get(lang).replace("{date}", &day_of(*at)),
+        Some(_) => T.achievement_got.get(lang).replace(" {date}", "").replace("{date}", ""),
+        None => T.achievement_not_yet.get(lang).to_owned(),
+    };
+    let (got, all, points, most) = crate::achieve::totals();
+    let totals = T
+        .achievement_totals
+        .get(lang)
+        .replace("{got}", &got.to_string())
+        .replace("{all}", &all.to_string())
+        .replace("{points}", &points.to_string())
+        .replace("{most}", &most.to_string());
+    format!("{what} {when} {totals}").trim().to_owned()
+}
+
+/// Why achievements are off now, if they are, in the player's language.
+fn locked_text(lang: Lang) -> Option<String> {
+    use crate::cheats::Reason;
+    let i = match crate::cheats::locked()? {
+        Reason::Cheats => 0,
+        Reason::Mods => 1,
+        Reason::MarkedSave => 2,
+        Reason::NotOwnSave => 3,
+    };
+    Some(T.achievements_locked[i].get(lang).to_owned())
+}
+
+/// What came of a cheat, for the menu's line.
+fn cheat_note_text((cheat, note): (Option<crate::cheats::Cheat>, crate::cheats::Note), lang: Lang) -> String {
+    use crate::cheats::Note;
+    let i = match note {
+        Note::Done => 0,
+        Note::Preparing => 1,
+        Note::NoPlayer => 2,
+        Note::NoVehicle => 3,
+        Note::NotHere => 4,
+    };
+    let name = cheat.map_or("", |c| T.cheat_names[c.index()].get(lang));
+    T.cheat_notes[i].get(lang).replace("{name}", name)
+}
+
+/// An achievement reached, as a card at the top right of the picture with a gold edge; the one
+/// for all of them larger, all in gold.
+fn paint_toast(canvas: &mut Canvas, toast: &crate::achieve::Toast, lang: Lang) {
+    let e = &toast.entry;
+    let (w, h) = (canvas.w as i32, canvas.h as i32);
+    let s = |v: f32| (v * h as f32 / 1080.0).round() as i32;
+    let head = Style { face: Face::Heading, size: s(if e.platinum { 24.0 } else { 20.0 }) as u32, colour: GOLD, align: Align::Left, upper: true };
+    let name = Style { face: Face::Heading, size: s(if e.platinum { 34.0 } else { 28.0 }) as u32, colour: WHITE, align: Align::Left, upper: false };
+    let body = Style { face: Face::Body, size: s(20.0) as u32, colour: DIM, align: Align::Left, upper: false };
+    let box_w = s(if e.platinum { 720.0 } else { 600.0 }).min(w - s(40.0));
+    let badge = s(if e.platinum { 92.0 } else { 76.0 });
+    let text_x = s(24.0) + badge + s(20.0);
+    let about = Canvas::wrap(&e.about[lang as usize], box_w - text_x - s(24.0), body);
+    let box_h = (s(96.0) + s(26.0) * about.len().min(3) as i32 + s(16.0)).max(badge + s(40.0));
+    let (x, y) = (w - box_w - s(36.0), s(36.0));
+    canvas.rect(x, y, box_w, box_h, PANEL_DARK);
+    canvas.rect(x, y, if e.platinum { box_w } else { s(6.0) }, s(6.0), GOLD);
+    canvas.rect(x, y, s(6.0), box_h, GOLD);
+    // The badge: a gold square with the points (a star for the one for all).
+    let (bx, by) = (x + s(24.0), y + (box_h - badge) / 2);
+    canvas.rect(bx, by, badge, badge, GOLD);
+    if let Some(icon) = crate::achieve::icon(e.id) {
+        // Its picture in a thin gold frame, when this PC has it.
+        let edge = s(3.0).max(1);
+        canvas.image(bx + edge, by + edge, badge - 2 * edge, (icon.w, icon.h, &icon.rgba), false);
+    } else {
+        let mark = if e.platinum { "★".to_owned() } else { e.points.to_string() };
+        canvas.text(&mark, bx + badge / 2, by + badge / 2 - s(if e.platinum { 30.0 } else { 20.0 }), Style { face: Face::Heading, size: s(if e.platinum { 52.0 } else { 34.0 }) as u32, colour: INK, align: Align::Center, upper: true });
+    }
+    let heading = if e.platinum { T.achievement_platinum.get(lang) } else { T.achievement_card.get(lang) };
+    canvas.text(heading, x + text_x, y + s(18.0), head);
+    if !e.platinum {
+        let points = T.achievement_points.get(lang).replace("{n}", &e.points.to_string());
+        canvas.text(&points, x + box_w - s(24.0), y + s(18.0), Style { align: Align::Right, ..head });
+    }
+    canvas.text(&e.name, x + text_x, y + s(46.0), name);
+    let mut yy = y + s(92.0);
+    for line in about.iter().take(3) {
+        canvas.text(line, x + text_x, yy, body);
+        yy += s(26.0);
     }
 }
 
@@ -2489,17 +2760,54 @@ pub(crate) fn launcher_json() -> String {
             format!("{{\"id\":{},\"values\":[{}]}}", json_str(name), values.join(","))
         })
         .collect();
-    out.push_str(&format!("],\"presets\":[{}],\"locked_tabs\":[0,1,2", modes.join(",")));
+    out.push_str(&format!("],\"presets\":[{}],\"locked_tabs\":[0,1", modes.join(",")));
     out.push_str(&format!(
-        "],\"pc\":{{\"cpu\":{},\"threads\":{},\"ram_mb\":{},\"gpu\":{},\"vram_mb\":{}}},\"recommended\":[{}]}}",
+        "],\"pc\":{{\"cpu\":{},\"threads\":{},\"ram_mb\":{},\"gpu\":{},\"vram_mb\":{}}},\"recommended\":[{}],\"achievements\":[{}],\"cheats\":[{}],\"cheat_warning\":{}}}",
         json_str(&pc.cpu),
         pc.threads,
         pc.ram_mb,
         json_str(&pc.gpu),
         pc.vram_mb,
-        rec.join(",")
+        rec.join(","),
+        achievements_json(),
+        crate::cheats::LIST
+            .iter()
+            .enumerate()
+            .map(|(i, c)| format!(
+                "{{\"id\":{},\"name\":{},\"about\":{},\"toggle\":{}}}",
+                json_str(c.id()),
+                json_l3(&T.cheat_names[i]),
+                json_l3(&T.cheat_about[i]),
+                c.kind() == crate::cheats::Kind::Toggle
+            ))
+            .collect::<Vec<_>>()
+            .join(","),
+        json_l3(&T.cheat_warning)
     ));
     out
+}
+
+/// The achievements for the launcher's page: each with when it was reached (unix seconds, 0 if
+/// not yet). Their names and texts come from the list on this PC, never from here.
+fn achievements_json() -> String {
+    crate::achieve::all()
+        .iter()
+        .map(|(e, at)| {
+            format!(
+                "{{\"id\":{},\"points\":{},\"name\":{},\"about\":[{},{},{}],\"platinum\":{},\"hidden\":{},\"at\":{}}}",
+                e.id,
+                e.points,
+                json_str(&e.name),
+                json_str(&e.about[0]),
+                json_str(&e.about[1]),
+                json_str(&e.about[2]),
+                e.platinum,
+                e.hidden,
+                at.unwrap_or(0)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(",")
 }
 
 #[cfg(test)]
@@ -2508,7 +2816,7 @@ mod tests {
 
     fn menu() -> Menu {
         let values: Vec<String> = ITEMS.iter().map(|_| String::new()).collect();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, alert: None, alert_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), rt_asked: false }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
     }
 
     #[test]
@@ -2543,9 +2851,11 @@ mod tests {
 
     #[test]
     fn every_tab_has_rows_and_every_item_a_tab() {
-        for tab in 0..TABS {
+        // The achievements' rows come from the list on this PC, which a bare runner has not.
+        for tab in F1_TABS.into_iter().chain([CONTROLS_TAB]).filter(|&t| t != ACHIEVEMENTS_TAB) {
             assert!(!rows_of(tab).is_empty(), "tab {tab}");
         }
+        assert!(rows_of(2).is_empty(), "the speed tab has no settings: all of it is always on");
         for item in ITEMS {
             assert!(item.tab < TABS, "{}", item.var);
             assert!(!item.about.0.is_empty() && !item.about.1.is_empty() && !item.about.2.is_empty(), "{}", item.var);
@@ -2573,11 +2883,11 @@ mod tests {
         let pc = |gpu: &str, vram_gb: u64, ram_gb: u64| Pc { cpu: "x".into(), threads: 16, ram_mb: ram_gb * 1024, gpu: gpu.into(), vram_mb: vram_gb * 1024 };
         let get = |r: &[(&str, &str)], var: &str| r.iter().find(|(v, _)| *v == var).map(|(_, x)| *x).unwrap_or("?").to_owned();
         let big = recommend(&pc("NVIDIA GeForce RTX 5090", 32, 64));
-        assert_eq!((get(&big, "SIXMOON_MENU_CONSOLE"), get(&big, "SIXMOON_MENU_DLSS"), get(&big, "SIXMOON_MENU_FRAMEGEN"), get(&big, "SIXMOON_LEAN")), ("series-x".into(), "quality".into(), "4".into(), "".into()));
+        assert_eq!((get(&big, "SIXMOON_MENU_CONSOLE"), get(&big, "SIXMOON_MENU_DLSS"), get(&big, "SIXMOON_MENU_FRAMEGEN")), ("series-x".into(), "quality".into(), "4".into()));
         let friend = recommend(&pc("NVIDIA GeForce RTX 5060 Ti", 16, 16));
-        assert_eq!((get(&friend, "SIXMOON_MENU_CONSOLE"), get(&friend, "SIXMOON_MENU_DLSS"), get(&friend, "SIXMOON_MENU_FRAMEGEN"), get(&friend, "SIXMOON_LEAN")), ("series-s".into(), "performance".into(), "4".into(), "1".into()));
+        assert_eq!((get(&friend, "SIXMOON_MENU_CONSOLE"), get(&friend, "SIXMOON_MENU_DLSS"), get(&friend, "SIXMOON_MENU_FRAMEGEN")), ("series-s".into(), "performance".into(), "4".into()));
         let ti = recommend(&pc("NVIDIA GeForce RTX 4070 Ti", 12, 32));
-        assert_eq!((get(&ti, "SIXMOON_MENU_CONSOLE"), get(&ti, "SIXMOON_LEAN")), ("series-x".into(), "1".into()));
+        assert_eq!(get(&ti, "SIXMOON_MENU_CONSOLE"), "series-x");
         let old = recommend(&pc("NVIDIA GeForce RTX 3070", 8, 32));
         assert_eq!((get(&old, "SIXMOON_MENU_DLSS"), get(&old, "SIXMOON_MENU_FRAMEGEN")), ("balanced".into(), "0".into()));
         let amd = recommend(&pc("AMD Radeon RX 7900 XTX", 24, 64));
@@ -2610,21 +2920,26 @@ mod tests {
     #[test]
     fn modes_lock_the_picture_and_set_their_values() {
         let big = Pc { gpu: "NVIDIA GeForce RTX 5090".into(), ram_mb: 64 * 1024, vram_mb: 32 * 1024, ..Default::default() };
-        let [quality, balanced, performance] = presets(&big);
+        let [quality, balanced, performance, portwatch] = presets(&big);
         fn dlss(m: &(&'static str, Vec<(&'static str, &'static str)>)) -> Option<&'static str> {
             m.1.iter().find(|(k, _)| *k == "SIXMOON_MENU_DLSS").map(|(_, v)| *v)
         }
         assert_eq!((dlss(&quality), dlss(&balanced), dlss(&performance)), (Some("dlaa"), Some("quality"), Some("performance")));
         assert!(quality.1.contains(&("SIXMOON_MENU_RES", "4k")) && quality.1.contains(&("SIXMOON_MENU_CONSOLE", "series-x")));
-        assert!(performance.1.contains(&("SIXMOON_MENU_CONSOLE", "series-s")) && performance.1.contains(&("SIXMOON_LEAN", "1")));
+        assert!(performance.1.contains(&("SIXMOON_MENU_CONSOLE", "series-s")));
         assert!(performance.1.contains(&("SIXMOON_MENU_FRAMEGEN", "4")), "4x on an RTX 50: its 6x renders fewer frames");
         // The ends do not follow the PC: a small one gets the same Quality and Performance.
         let small = Pc { gpu: "NVIDIA GeForce RTX 3060".into(), ram_mb: 16 * 1024, vram_mb: 8 * 1024, ..Default::default() };
-        let [q2, _, p2] = presets(&small);
+        let [q2, _, p2, _] = presets(&small);
         assert_eq!((dlss(&q2), dlss(&p2)), (Some("dlaa"), Some("performance")));
         assert!(q2.1.contains(&("SIXMOON_MENU_RES", "4k")) && p2.1.contains(&("SIXMOON_MENU_FRAMEGEN", "2")));
-        for (_, values) in [&quality, &balanced, &performance] {
-            assert!(values.contains(&("SIXMOON_BVH_BUILDER", "")), "ray tracing off in every mode");
+        // Portwatch test: the 1440 lines inside a 4K output, Series X, no frame generation.
+        assert_eq!(portwatch.0, "portwatch");
+        assert_eq!(dlss(&portwatch), Some("quality"));
+        assert!(portwatch.1.contains(&("SIXMOON_MENU_RES", "4k")) && portwatch.1.contains(&("SIXMOON_MENU_CONSOLE", "series-x")));
+        assert!(portwatch.1.contains(&("SIXMOON_MENU_FRAMEGEN", "0")), "the site asks for no frame generation");
+        for (_, values) in [&quality, &balanced, &performance, &portwatch] {
+            assert!(values.contains(&("SIXMOON_DXR", "")), "ray tracing off in every mode");
             assert!(values.iter().all(|(k, _)| *k != "SIXMOON_MNK" && *k != "SIXMOON_FULLSCREEN"), "controls and the screen are the player's");
             for (k, _) in values {
                 assert!(ITEMS.iter().any(|i| i.var == *k && LOCKED_TABS.contains(&i.tab)), "{k} is a setting a mode locks");
@@ -2646,13 +2961,13 @@ mod tests {
         assert_eq!(menu.values[mode], "");
         menu.change(dlss_at, 1);
         assert_ne!(menu.values[dlss_at], "dlaa", "free again");
-        // A mode puts back what was changed in its tabs (a lifted shadow, a slower relay) and
+        // A mode puts back what was changed in its tabs (a lifted shadow, early depth off) and
         // leaves the other tabs alone.
         let lift = ITEMS.iter().position(|i| i.var == "SIXMOON_SHADOW_LIFT").expect("listed");
-        let relay = ITEMS.iter().position(|i| i.var == "SIXMOON_RELAY").expect("listed");
+        let relay = ITEMS.iter().position(|i| i.var == "SIXMOON_EARLY_DEPTH").expect("listed");
         let mnk = ITEMS.iter().position(|i| i.var == "SIXMOON_MNK").expect("listed");
         menu.values[lift] = "0.3".to_owned();
-        menu.values[relay] = "1".to_owned();
+        menu.values[relay] = String::new();
         menu.values[mnk] = "1".to_owned();
         menu.change(mode, 1);
         assert_eq!((menu.values[lift].as_str(), menu.values[relay].as_str()), (DEFAULT_MARK, DEFAULT_MARK));
@@ -2662,15 +2977,22 @@ mod tests {
     }
 
     #[test]
-    fn full_ray_tracing_asks_first() {
+    fn frame_generation_needs_dlss_on() {
         let mut menu = menu();
         menu.values = ITEMS.iter().map(|i| i.values[0].0.to_owned()).collect();
-        let rt = ITEMS.iter().position(|i| i.var == "SIXMOON_BVH_BUILDER").expect("listed");
-        menu.change(rt, 1);
-        assert_eq!(menu.values[rt], "", "the first press only warns");
-        assert_eq!(menu.note, T.rt_confirm.get(lang()));
-        menu.change(rt, 1);
-        assert_eq!(menu.values[rt], "1", "the second turns it on");
+        let at = |var: &str| ITEMS.iter().position(|i| i.var == var).expect("listed");
+        let (dlss, fg) = (at("SIXMOON_MENU_DLSS"), at("SIXMOON_MENU_FRAMEGEN"));
+        menu.values[fg] = "2".to_owned();
+        // to DLSS off (its last value): frame generation goes off with it
+        menu.change(dlss, -1);
+        assert_eq!((menu.values[dlss].as_str(), menu.values[fg].as_str()), ("off", "0"));
+        // and stays off while DLSS is
+        menu.change(fg, 1);
+        assert_eq!(menu.values[fg], "0");
+        assert_eq!(menu.note, T.framegen_needs_dlss.get(lang()));
+        menu.change(dlss, 1);
+        menu.change(fg, 1);
+        assert_eq!(menu.values[fg], "2");
     }
 
     #[test]
@@ -2754,7 +3076,7 @@ mod tests {
             menu.values[i] = "ja-JP".to_owned();
         }
         menu.started = menu.values.clone();
-        for tab in 0..TABS {
+        for tab in F1_TABS {
             menu.go_tab(tab);
             menu.at = step_rows(&rows_of(tab), menu.at, 1);
             // The pointer over the second tab's box, and the cursor drawn.

@@ -509,6 +509,93 @@ fn big_blocks() -> String {
     if text.is_empty() { "none".into() } else { text.join(", ") }
 }
 
+/// Where our blocks of 64 KiB to 16 MiB are made (`SIXMOON_ALLOC_SITES=1`, diagnostics
+/// builds): one in [`SITE_EVERY`] of them keeps its backtrace while it is alive, and the
+/// memory census sums the live ones by the frames that made them. Our blocks of 64 KiB to
+/// 1 MiB grew by some 6 MB a second in the world with nothing to say whose (bench
+/// qualidade-base, 3 December 2026).
+fn sites_on() -> bool {
+    SITES_ON.load(Relaxed) == 1
+}
+
+/// [`sites_on`]: 0 not read yet, 1 on, 2 off. Read at the first census ([`log_sites`]), not at
+/// the first block: the switches a run is given are put in its environment after the first
+/// blocks are made.
+static SITES_ON: AtomicU8 = AtomicU8::new(0);
+
+/// One block in so many of those sizes is followed.
+const SITE_EVERY: u64 = 16;
+
+thread_local! {
+    /// Set while a site is noted or dropped: what that allocates is not followed.
+    static IN_SITES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// The blocks followed: where each is, its bytes and how it was made.
+static SITES: Mutex<Option<std::collections::HashMap<usize, (usize, std::backtrace::Backtrace)>>> = Mutex::new(None);
+
+/// A block of `size` bytes was made at `at` (`made`) or released there.
+fn site(at: *mut u8, size: usize, made: bool) {
+    if !(0x1_0000..0x100_0000).contains(&size) || !sites_on() {
+        return;
+    }
+    if IN_SITES.with(|g| g.replace(true)) {
+        return;
+    }
+    if made {
+        static N: AtomicU64 = AtomicU64::new(0);
+        if N.fetch_add(1, Relaxed).is_multiple_of(SITE_EVERY) {
+            let trace = std::backtrace::Backtrace::force_capture();
+            SITES.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(Default::default).insert(at as usize, (size, trace));
+        }
+    } else if let Some(map) = SITES.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+        map.remove(&(at as usize));
+    }
+    IN_SITES.with(|g| g.set(false));
+}
+
+/// The census of [`site`]: the live blocks followed, summed by the frames that made them
+/// (the allocator's own frames left out), the largest ten, scaled to all blocks.
+fn log_sites() {
+    if SITES_ON.load(Relaxed) == 0 {
+        let on = std::env::var_os("SIXMOON_ALLOC_SITES").is_some_and(|v| v == "1");
+        SITES_ON.store(if on { 1 } else { 2 }, Relaxed);
+    }
+    if !sites_on() {
+        return;
+    }
+    IN_SITES.with(|g| g.set(true));
+    let taken: Vec<(usize, String)> = {
+        let map = SITES.lock().unwrap_or_else(|e| e.into_inner());
+        let Some(map) = map.as_ref() else {
+            IN_SITES.with(|g| g.set(false));
+            return;
+        };
+        map.values().map(|(size, trace)| (*size, format!("{trace}"))).collect()
+    };
+    let mut by: std::collections::HashMap<String, (u64, u64)> = std::collections::HashMap::new();
+    for (size, text) in taken {
+        // The frames of ours after the allocator's, up to eight of them.
+        let frames: Vec<&str> = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.starts_with("at ") && l.contains(": "))
+            .map(|l| l.split_once(": ").map_or(l, |x| x.1))
+            .filter(|f| !(f.starts_with("std::") || f.starts_with("alloc::") || f.starts_with("core::") || f.contains("copystat::") || f.starts_with("hashbrown::")))
+            .take(8)
+            .collect();
+        let e = by.entry(frames.join(" < ")).or_insert((0, 0));
+        e.0 += size as u64 * SITE_EVERY;
+        e.1 += SITE_EVERY;
+    }
+    let mut by: Vec<_> = by.into_iter().collect();
+    by.sort_by_key(|(_, (b, _))| std::cmp::Reverse(*b));
+    for (where_, (bytes, n)) in by.into_iter().take(10) {
+        tracing::info!("  blocks of 64 KiB to 16 MiB alive (SIXMOON_ALLOC_SITES, estimate): {:.0} MB in {n}, made by {where_}", bytes as f64 / 1e6);
+    }
+    IN_SITES.with(|g| g.set(false));
+}
+
 /// The system's allocator with every block counted in [`OWN`] (two atomic
 /// additions per allocation and per release: diagnostics builds only).
 #[allow(dead_code)]
@@ -523,6 +610,7 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
         if !at.is_null() {
             own(layout.size(), true);
             big(at, layout.size(), true);
+            site(at, layout.size(), true);
         }
         at
     }
@@ -533,6 +621,7 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
         if !at.is_null() {
             own(layout.size(), true);
             big(at, layout.size(), true);
+            site(at, layout.size(), true);
         }
         at
     }
@@ -540,6 +629,7 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
     unsafe fn dealloc(&self, at: *mut u8, layout: std::alloc::Layout) {
         own(layout.size(), false);
         big(at, layout.size(), false);
+        site(at, layout.size(), false);
         // SAFETY: the caller's contract, passed on.
         unsafe { std::alloc::System.dealloc(at, layout) };
     }
@@ -552,6 +642,8 @@ unsafe impl std::alloc::GlobalAlloc for Counting {
             own(size, true);
             big(at, layout.size(), false);
             big(moved, size, true);
+            site(at, layout.size(), false);
+            site(moved, size, true);
         }
         moved
     }
@@ -995,6 +1087,7 @@ fn log_console_private(regions: &[(usize, usize, usize, bool, u32, u32)], whole:
 fn log_memory() {
     use std::sync::atomic::Ordering::Relaxed;
     crate::memprobe::start();
+    log_sites();
     let mb = |v: u64| v as f64 / (1 << 20) as f64;
     let (working, private) = process_memory();
     let (free, left) = system_memory();
@@ -1976,6 +2069,27 @@ pub(crate) fn log(frames: f64) {
         tracing::info!("  list calls by method, all threads (SIXMOON_CALL_STATS=1): {}", top.join(", "));
     }
     log_memory();
+    let [n, asking, after, pages, bytes] = crate::shadow::big_refreshes();
+    if n > 0 {
+        tracing::info!(
+            "  refreshes of 64 MiB or more per frame: {:.1}, {:.2} ms asking what was written, {:.2} ms after it, {:.0} pages found written, {:.2} MB copied",
+            n as f64 / frames,
+            asking as f64 / 1e6 / frames,
+            after as f64 / 1e6 / frames,
+            pages as f64 / frames,
+            bytes as f64 / 1e6 / frames
+        );
+    }
+    let [copies, span, exact, near] = crate::host::big_covers();
+    if copies > 0 {
+        tracing::info!(
+            "  copies of 64 MiB or more refreshed in front per frame: {:.1}, their spans {:.1} MB, what the steps refresh {:.1} MB, with gaps under 1 MiB closed {:.1} MB",
+            copies as f64 / frames,
+            span as f64 / 1e6 / frames,
+            exact as f64 / 1e6 / frames,
+            near as f64 / 1e6 / frames
+        );
+    }
     let ranges = RANGES.lock().unwrap_or_else(|e| e.into_inner()).take();
     let mut ranges: Vec<_> = ranges.into_iter().flatten().collect();
     ranges.sort_by_key(|&(_, (_, bytes, _, _))| std::cmp::Reverse(bytes));

@@ -13,10 +13,6 @@
 //! fetch them from NVIDIA's own GitHub (`sixmoon get-dlss` does it later);
 //! without them the title runs with its own upscaling.
 //!
-//! AMD's FSR 3 frame generation files are AMD's, likewise: on a card without
-//! DLSS Frame Generation (or with FSR 3 chosen in F1) the first start asks
-//! once whether to fetch them from AMD's own GitHub (`sixmoon get-fsr`).
-//!
 //! The one thing that goes beside the program: on a PC whose Direct3D 12 runs
 //! no shader model 6.6 (Windows 10's own stops at 6.5), Microsoft's newer
 //! runtime, `D3D12\D3D12Core.dll` from Microsoft's NuGet package, after asking
@@ -41,14 +37,8 @@ const GAME: &str = "game_scarlett_master.exe";
 /// `scripts\get-nvidia-sdks.ps1`, run by Windows PowerShell.
 const FETCH: &str = include_str!("../../../scripts/get-nvidia-sdks.ps1");
 
-/// `scripts\get-amd-fsr.ps1`, run by Windows PowerShell.
-const FETCH_FSR: &str = include_str!("../../../scripts/get-amd-fsr.ps1");
-
 /// `scripts\get-d3d12.ps1`, run by Windows PowerShell.
 const FETCH_D3D12: &str = include_str!("../../../scripts/get-d3d12.ps1");
-
-/// The two AMD files FSR 3 frame generation loads.
-const FSR_FILES: [&str; 2] = ["amd_fidelityfx_loader_dx12.dll", "amd_fidelityfx_framegeneration_dx12.dll"];
 
 /// The settings the title is started with (`scripts\play-foxhound.ps1` has
 /// the same, with what each is for).
@@ -170,6 +160,12 @@ const SETTINGS: &[(&str, &str)] = &[
     // the heaviest, 30.1 -> 28.8 ms preparing; the picture unchanged.
     ("SIXMOON_ASK_FIRST", "1"),
     ("SIXMOON_ASK_EARLY", "2"),
+    // A window of title memory covers only what was asked for in its 4 MiB cell and grows when
+    // more is, instead of the whole cell and a reach past it, which overlapped their neighbours.
+    // Portwatch test (Series X, 4K out of 1440 lines, no frame generation; 3 December 2026,
+    // RTX 5090, 3 minutes on the street save): windows 5,370 MB -> 3,666 MB, the card's memory
+    // 12,890 MB -> 12,252 MB, 22.5 -> 22.8 fps, the 1 % low 14.5 -> 14.3; the picture unchanged.
+    ("SIXMOON_WINDOW_GROW", "1"),
 ];
 
 /// Settings a start keeps from its surroundings; every other
@@ -208,7 +204,8 @@ fn stale_switch(name: &str) -> bool {
     name.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("SIXMOON_")) && !KEPT.iter().any(|kept| name.eq_ignore_ascii_case(kept))
 }
 
-const FG_TYPES: [&str; 4] = ["auto", "dlss", "fsr", "fsr4"];
+/// Frame generation is NVIDIA's DLSS Frame Generation (auto is the same; others are no more).
+const FG_TYPES: [&str; 2] = ["auto", "dlss"];
 /// Not a switch: what `settings` turned off for want of DLSS, for `prepare` to say and take out.
 const NO_DLSS_NOTE: &str = "SIXMOON_MENU_NO_DLSS_NOTE";
 /// The default mouse and keyboard bindings, written beside the settings on first use.
@@ -258,11 +255,7 @@ pub(crate) struct Play {
     /// (The default now; still taken.)
     #[arg(long)]
     no_framegen_ready: bool,
-    /// Which frame generation: auto (DLSS frame generation where the card has
-    /// it, RTX 40 and later, else AMD FSR 3), dlss, fsr, or experimental fsr4 (2X at most).
-    /// FSR 4 can use the SDK's PC FidelityFX upscaler. FSR 3
-    /// needs AMD's FidelityFX DLLs (`SIXMOON_FIDELITYFX_DIR`, else a
-    /// `fidelityfx` folder beside this program) and DLSS on, on either console.
+    /// Which frame generation: DLSS Frame Generation (auto is the same; still taken).
     #[arg(long, default_value = "auto", value_parser = FG_TYPES)]
     fg_type: String,
     /// Frames a second at most (30: the title's own rate; 1000: no cap).
@@ -443,15 +436,13 @@ pub(crate) fn downloads() -> String {
     let nvidia = card.to_ascii_uppercase().contains("NVIDIA");
     let rtx = card.to_ascii_uppercase().contains("RTX");
     let dlss = streamline_dir(&here).is_some();
-    let fsr = fidelityfx_dir(&here).is_some();
     let d3d12 = d3d12_dir().is_ok_and(|d| d.join("D3D12Core.dll").is_file());
     let win10 = windows_build().is_some_and(|b| b < 22000);
     let mfg = mfg_home().is_ok_and(|d| d.join(MFG_DLL).is_file());
     let item = |id: &str, have: bool, wanted: bool, mb: u32| format!("{{\"id\":\"{id}\",\"have\":{have},\"wanted\":{wanted},\"mb\":{mb}}}");
     format!(
-        "[{},{},{},{}]",
+        "[{},{},{}]",
         item("dlss", dlss, nvidia && rtx, 70),
-        item("fsr", fsr, !(nvidia && rtx) || older_rtx(&card), 30),
         item("d3d12", d3d12, win10, 22),
         item("mfg", mfg, older_rtx(&card), 5)
     )
@@ -619,23 +610,61 @@ fn streamline_dir(here: &Path) -> Option<PathBuf> {
     named.into_iter().chain(ours).chain(beside).find(|d| has_streamline(d))
 }
 
-/// Where `sixmoon get-fsr` puts AMD's files.
-fn amd_home() -> Result<PathBuf> {
-    Ok(home()?.join("amd-fidelityfx"))
+/// The speed settings and memory saving that left the menu (3 December 2026, the player's
+/// choice: all of it always on, in every mode; the modes change only the picture). A value a
+/// file still has is not passed: the speed switches keep [`SETTINGS`]' values and memory saving
+/// follows the PC ([`auto_lean`]). `--set` still sets them, for measuring.
+const FIXED: [&str; 15] = [
+    "SIXMOON_LEAN",
+    "SIXMOON_WC_NO_BACK",
+    "SIXMOON_SOFT_VIEWS",
+    "SIXMOON_TEXTURE_NO_WAIT",
+    "SIXMOON_RELAY",
+    "SIXMOON_CARD_STEPS",
+    "SIXMOON_INDIRECT_BATCH",
+    "SIXMOON_CARD_BUFFERS_MIN_KB",
+    "SIXMOON_PORT_CONSTANTS",
+    "SIXMOON_PAINTED_EVERY",
+    "SIXMOON_THIN",
+    "SIXMOON_JOIN_PARTS",
+    "SIXMOON_ASYNC_SUBMIT",
+    "SIXMOON_NARROW_BARRIERS",
+    "SIXMOON_PLACED_FILLS",
+];
+
+/// The PC's RAM and its card's memory, in MB (0 where unknown).
+fn pc_memory_mb() -> (u64, u64) {
+    let vram = sixmoon_shader::emit::host::hardware_adapter().map_or(0, |(_, _, vram)| vram >> 20);
+    (total_ram() >> 20, vram)
 }
 
-fn has_fsr(dir: &Path) -> bool {
-    FSR_FILES.iter().all(|f| dir.join(f).is_file())
+#[cfg(windows)]
+fn total_ram() -> u64 {
+    use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+    // SAFETY: a zeroed MEMORYSTATUSEX with its length set is what the call takes.
+    let mut status: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+    status.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+    // SAFETY: `status` is valid and sized.
+    if unsafe { GlobalMemoryStatusEx(&mut status) } != 0 { status.ullTotalPhys } else { 0 }
 }
 
-/// The folder with AMD's FSR 3 files: the one `SIXMOON_FIDELITYFX_DIR` names,
-/// where `get-fsr` puts them, or beside this program (a `fidelityfx` folder,
-/// a repository's `amd-sdk`, or the files themselves).
-fn fidelityfx_dir(here: &Path) -> Option<PathBuf> {
-    let named = std::env::var_os("SIXMOON_FIDELITYFX_DIR").filter(|v| !v.is_empty()).map(PathBuf::from);
-    let ours = amd_home().ok();
-    let beside = [here.join("fidelityfx"), here.join("amd-sdk").join("FidelityFX").join("bin"), here.to_path_buf()];
-    named.into_iter().chain(ours).chain(beside).find(|d| has_fsr(d))
+#[cfg(not(windows))]
+fn total_ram() -> u64 {
+    0
+}
+
+/// How much memory to save on a PC with `ram_mb` of RAM and `vram_mb` on its card: none with
+/// 48 GB of RAM or more (Windows shows 48 GB as a little under), else `low` on a card under
+/// 10 GB (its memory is the textures'), else `high`: the copies move to the card while it has
+/// room, so the game takes of the card what it needs. Unknown RAM: none.
+fn auto_lean((ram_mb, vram_mb): (u64, u64)) -> Option<&'static str> {
+    if ram_mb == 0 || ram_mb >= 46 * 1024 {
+        None
+    } else if vram_mb > 0 && vram_mb < 10 * 1024 {
+        Some("low")
+    } else {
+        Some("high")
+    }
 }
 
 /// The lines `NAME=value` of the menu's file.
@@ -680,8 +709,6 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
             times = n;
         }
     }
-    let fg_type = saved("SIXMOON_MENU_FG_TYPE").filter(|t| FG_TYPES.contains(t)).unwrap_or(&o.fg_type);
-    let pc_fsr = fg_type == "fsr4";
     let fps = saved("SIXMOON_MENU_FPS")
         .and_then(|f| f.parse::<u32>().ok())
         .filter(|f| (1..=1000).contains(f))
@@ -697,11 +724,7 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
         }
     }
     let (mut dlss_on, mut framegen_x) = (false, None);
-    if pc_fsr {
-        set("SIXMOON_PC_FSR", "1");
-        set("SIXMOON_DLSS_MODE", "quality");
-    }
-    if !pc_fsr && dlss != "off"
+    if dlss != "off"
         && let Some(dir) = streamline
     {
         dlss_on = true;
@@ -723,32 +746,19 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
             set("SIXMOON_FRAMEGEN_ROOM_RESERVE", "1");
         }
     }
-    // AMD FSR 3 frame generation, made ready as DLSS frame generation is: auto, the layer uses
-    // it only where DLSS frame generation does not run; fsr, DLSS frame generation is not asked.
-    // The layer checks the files and the card and says at the start what runs and why not.
-    // Only with DLSS upscaling on (not DLAA, which runs at native resolution): it never runs
-    // without DLSS's upscaling, and made ready without it (the
-    // title's FidelityFX then left with AMD's files) the title stopped during the boot screens
-    // (0x80000003 at +0x2219650, or exit code 3; #331, #459: --no-framegen-ready avoided it).
-    let wants_fg = framegen || o.framegen_ready && !o.no_framegen_ready;
-    if (pc_fsr || dlss_on && dlss != "dlaa" && fg_type != "dlss") && wants_fg {
-        set("SIXMOON_FSR_FRAMEGEN", if pc_fsr { "4" } else { "1" });
-        if matches!(fg_type, "fsr" | "fsr4") {
-            s.remove("SIXMOON_FRAMEGEN");
-        }
-        let mut set = |k: &str, v: &str| drop(s.insert(k.to_owned(), v.to_owned()));
-        let x = *framegen_x.get_or_insert(if framegen { times } else { 0 });
-        set("SIXMOON_FRAMEGEN_X", &x.to_string());
-        if !s.contains_key("SIXMOON_TEXTURE_ROOM_PERCENT") {
-            s.insert("SIXMOON_TEXTURE_ROOM_PERCENT".to_owned(), if framegen { "70" } else { "86" }.to_owned());
-            s.insert("SIXMOON_FRAMEGEN_ROOM_RESERVE".to_owned(), "1".to_owned());
-        }
-    }
     let mut set = |k: &str, v: &str| drop(s.insert(k.to_owned(), v.to_owned()));
     set("SIXMOON_FRAME_INTERVAL_US", &(1_000_000.0 / f64::from(fps)).round().to_string());
     // (The languages are both the menu's choices and switches: the layer tells the title the
     // console's locale, and the menu shows in its own.)
-    let passed = |k: &str| !k.starts_with("SIXMOON_MENU_") || k == "SIXMOON_MENU_LANG" || k == "SIXMOON_MENU_UI_LANG";
+    // (Nor the old full ray tracing, `SIXMOON_BVH_BUILDER`: no longer in the menu, a saved 1
+    // would stay on with nothing to turn it off; the ray tracing is the menu's `SIXMOON_DXR`.)
+    // (Nor the speed settings and memory saving the menu no longer has, `FIXED`: a value an
+    // older file kept would hold a speed switch off for good.)
+    let passed = |k: &str| {
+        (!k.starts_with("SIXMOON_MENU_") || k == "SIXMOON_MENU_LANG" || k == "SIXMOON_MENU_UI_LANG")
+            && k != "SIXMOON_BVH_BUILDER"
+            && !FIXED.contains(&k)
+    };
     for (k, v) in menu.iter().filter(|(k, _)| passed(k)) {
         if k == "SIXMOON_TEXTURE_ROOM_PERCENT" {
             s.remove("SIXMOON_FRAMEGEN_ROOM_RESERVE");
@@ -759,14 +769,22 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
             s.insert(k.clone(), v.clone());
         }
     }
-    // The menu's "save memory" (SIXMOON_LEAN=1), as scripts\play-foxhound.ps1 has it: fewer and
-    // smaller host copies, spares trimmed, and the copies of windows of title memory in the card's
-    // memory where the card maps it for the CPU (measured: 21 GB of RAM in use down to 16-17 GB).
-    // Its levels (1 December 2026): `low` keeps the card's memory as without it (8 GB cards),
-    // `1` (medium, as before) puts up to 6 GB of windows there, `high` lets the copies and the
-    // textures take the card's memory up to a margin (`crate::residency::card_room_high`: a PC
-    // short of RAM whose card has room). A value the file sets itself is kept.
-    let lean = menu.iter().find(|(k, _)| k == "SIXMOON_LEAN").map(|(_, v)| v.trim()).filter(|v| matches!(*v, "low" | "1" | "high"));
+    // Saving memory ("save memory", once the menu's SIXMOON_LEAN): fewer and smaller host
+    // copies, spares trimmed, and the copies of windows of title memory in the card's memory
+    // where the card maps it for the CPU (measured: 21 GB of RAM in use down to 16-17 GB). Its
+    // levels (1 December 2026): `low` keeps the card's memory as without it (8 GB cards), `1`
+    // (medium) puts up to 6 GB of windows there, `high` lets the copies and the textures take
+    // the card's memory up to a margin (`crate::residency::card_room_high`: a PC short of RAM
+    // whose card has room), each window only while the card has that room. Since 3 December
+    // 2026 (the player's choice) the layer picks it from what the PC has ([`auto_lean`]), with
+    // no menu line. A value the file sets itself is kept.
+    // (`--set SIXMOON_LEAN=low|1|high|0` picks a level for measuring; 0 none.)
+    let asked = o.more.iter().filter_map(|m| m.split_once('=')).filter(|(k, _)| k.trim() == "SIXMOON_LEAN").map(|(_, v)| v.trim()).next_back();
+    let lean = match asked {
+        Some(level @ ("low" | "1" | "high")) => Some(level),
+        Some(_) => None,
+        None => auto_lean(pc_memory_mb()),
+    };
     if let Some(level) = lean {
         for (k, v) in [("SIXMOON_ALLOCATOR_TRIM", "1"), ("SIXMOON_WINDOW_KB", "1024"), ("SIXMOON_KEEP_FREED", "0")] {
             s.entry(k.to_owned()).or_insert_with(|| v.to_owned());
@@ -777,7 +795,12 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
             }
         };
         match level {
-            "low" => set_unless_file(&mut s, "SIXMOON_WINDOWS_BAR_MB", "0"),
+            // (`low` once took the windows off the card too, SIXMOON_WINDOWS_BAR_MB=0: with an
+            // 8 GB card the card then read every window through the bus, 133 ms of the card a
+            // frame and 7.3 fps, against 21.4 with the default's 4 GB, which the card's own line
+            // holds to what fits: 0.5 GB of windows there, the card's memory the same. Portwatch
+            // test, the card's budget held to 7,000 MB, 3 December 2026.)
+            "low" => {}
             "high" => {
                 set_unless_file(&mut s, "SIXMOON_WINDOWS_BAR_MB", "65536");
                 set_unless_file(&mut s, "SIXMOON_CARD_ROOM_HIGH", "1");
@@ -800,14 +823,12 @@ fn settings(o: &Play, menu: &[(String, String)], streamline: Option<&Path>) -> (
     set("SIXMOON_MENU_S_RES", if dlss_on { s_res } else { "720" });
     // A failed SDK download disables the runtime for this start. F1 still edits the saved mode.
     set("SIXMOON_MENU_DLSS", if dlss_on { dlss } else { saved_dlss.unwrap_or("off") });
-    let menu_framegen = if pc_fsr && framegen { times } else { framegen_x.unwrap_or(0) };
-    set("SIXMOON_MENU_FRAMEGEN", &menu_framegen.to_string());
-    set("SIXMOON_MENU_FG_TYPE", fg_type);
+    set("SIXMOON_MENU_FRAMEGEN", &framegen_x.unwrap_or(0).to_string());
     set("SIXMOON_MENU_FPS", &fps.to_string());
     if !dlss_on {
         let mut off = Vec::new();
-        if fg_type != "dlss" && (framegen || o.framegen_ready && !o.no_framegen_ready) {
-            off.push("FRAME GEN OFF: DLSS IS OFF (FSR 3 NEEDS DLSS'S UPSCALING)");
+        if framegen {
+            off.push("FRAME GEN OFF: IT NEEDS DLSS ON");
         }
         if series_s && s_res != "720" {
             off.push("SERIES S PICTURE SET BACK TO 1280X720: OTHER SIZES NEED DLSS");
@@ -959,62 +980,6 @@ fn offer_dlss(picked: bool) {
     }
 }
 
-/// Runs the AMD fetcher: AMD's FSR 3 files from AMD's GitHub into `to`.
-fn fetch_fsr(to: &Path) -> Result<()> {
-    std::fs::create_dir_all(to).with_context(|| format!("creating {}", to.display()))?;
-    let script = to.join("get-amd-fsr.ps1");
-    std::fs::write(&script, FETCH_FSR).with_context(|| format!("writing {}", script.display()))?;
-    let status = std::process::Command::new("powershell.exe")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"])
-        .arg(&script)
-        .arg("-To")
-        .arg(to)
-        .status()
-        .context("starting Windows PowerShell")?;
-    let _ = std::fs::remove_file(&script);
-    anyhow::ensure!(
-        status.success() && has_fsr(to),
-        "AMD's files did not arrive (see above); the title runs without FSR 3 frame generation"
-    );
-    Ok(())
-}
-
-/// `sixmoon get-fsr`.
-pub(crate) fn get_fsr() -> Result<()> {
-    let to = amd_home()?;
-    let _ = std::fs::remove_file(to.join("declined"));
-    fetch_fsr(&to)
-}
-
-/// Asks once, at a start that would use FSR 3 without AMD's files, whether to fetch them.
-fn offer_fsr(card: &str) {
-    let Ok(to) = amd_home() else { return };
-    let declined = to.join("declined");
-    if declined.exists() || !crate::launcher::interactive() {
-        println!("No AMD FSR 3 files: frame generation stays off on this card (`sixmoon get-fsr` fetches them).");
-        return;
-    }
-    if card.is_empty() {
-        println!("FSR 3 frame generation is chosen, and AMD's files for it are not on this PC yet.");
-    } else {
-        println!("This card ({card}) has no DLSS frame generation (it needs an RTX 40 or later), but AMD's");
-        println!("FSR 3 frame generation runs on it (2x). AMD's files for it are not on this PC yet.");
-    }
-    println!("They are AMD's own, under AMD's licence, and come from github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK");
-    println!("(about 30 MB, once).");
-    print!("Download them now? [Y/n] ");
-    let _ = std::io::stdout().flush();
-    let mut answer = String::new();
-    let _ = std::io::stdin().read_line(&mut answer);
-    if answer.trim().to_ascii_lowercase().starts_with('n') {
-        let _ = std::fs::create_dir_all(&to);
-        let _ = std::fs::write(&declined, "asked once; `sixmoon get-fsr` fetches them\r\n");
-        println!("Not downloaded. `sixmoon get-fsr` does it later; the title runs without frame generation.");
-    } else if let Err(e) = fetch_fsr(&to) {
-        println!("{e:#}");
-    }
-}
-
 /// `scripts\get-mfg-unlocker.ps1`, run by Windows PowerShell.
 const FETCH_MFG: &str = include_str!("../../../scripts/get-mfg-unlocker.ps1");
 
@@ -1077,8 +1042,7 @@ fn offer_mfg(card: &str, menu_file: &Path) -> bool {
     println!("MFG Unlocker, someone else's mod (github.com/dashdogy/MFG-Unlocker, MIT licence, about 5 MB),");
     println!("unlocks it on RTX 20 and 30 cards. NVIDIA does not support that, and it was not tested with");
     println!("this game. On, it is downloaded now and loaded by sixmoon.exe at every start with DLSS frame");
-    println!("generation on or ready; F1, MFG UNLOCKER turns it off again. Off, the game uses AMD's FSR 3");
-    println!("frame generation (2x) on this card.");
+    println!("generation on or ready; F1, MFG UNLOCKER turns it off again.");
     print!("Turn MFG Unlocker on? [y/N] ");
     let _ = std::io::stdout().flush();
     let mut answer = String::new();
@@ -1127,7 +1091,7 @@ fn mfg_dll() -> Option<PathBuf> {
 
 /// Whether a start with these settings loads MFG Unlocker: on (F1, MFG UNLOCKER), with DLSS frame
 /// generation on or made ready (`SIXMOON_FRAMEGEN=1`), the one thing it unlocks. Without that
-/// (off, AMD's FSR 3 picked, or no DLSS) it would only be someone else's hooks in the game's
+/// (off, or no DLSS) it would only be someone else's hooks in the game's
 /// DirectX, for nothing: on an RTX 3060 with frame generation off, black and glitching textures
 /// went away once it was off (#955).
 fn mfg_loaded(s: &BTreeMap<String, String>) -> bool {
@@ -1167,8 +1131,8 @@ pub(crate) fn load_mfg_from_menu() {
         return;
     }
     if !on("SIXMOON_FRAMEGEN") {
-        println!("MFG Unlocker is on but not loaded: this start has no DLSS frame generation (off, or");
-        println!("AMD's FSR 3 picked), the one thing it unlocks. A start with it on or ready loads it.");
+        println!("MFG Unlocker is on but not loaded: this start has no DLSS frame generation (off),");
+        println!("the one thing it unlocks. A start with it on or ready loads it.");
         return;
     }
     if let Some(dll) = mfg_dll() {
@@ -1180,6 +1144,12 @@ pub(crate) fn load_mfg_from_menu() {
 /// slot: mods that are not it, in their own place, each named in the log. A DLL that does not
 /// load says so and costs the run nothing.
 pub(crate) fn load_mods() {
+    // A mod menu beside this program (as `xinput1_4.dll`, which Windows loads in its place)
+    // counts as a mod for achievements too.
+    let beside = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("xinput1_4.dll")));
+    if beside.is_some_and(|p| p.is_file()) {
+        sixmoon_hle::cheats::mod_loaded("xinput1_4 (beside sixmoon.exe)");
+    }
     let Some(dir) = home().ok().map(|h| h.join("mods")) else {
         return;
     };
@@ -1195,7 +1165,10 @@ pub(crate) fn load_mods() {
     for dll in dlls {
         let name = dll.file_stem().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         match sixmoon_hle::streamline::load_mod(&format!("mod {name} (sixmoon\\mods)"), &dll) {
-            Ok(()) => println!("Mod {name} loaded ({}).", dll.display()),
+            Ok(()) => {
+                sixmoon_hle::cheats::mod_loaded(&name);
+                println!("Mod {name} loaded ({}).", dll.display())
+            }
             Err(code) => println!("Mod {name} did not load (Windows error {code}): running without it."),
         }
     }
@@ -1526,8 +1499,7 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
     let menu = parse_menu(&std::fs::read_to_string(&menu_file).unwrap_or_default());
     let picked = menu.iter().rev().find(|(k, _)| k == "SIXMOON_MENU_DLSS").map(|(_, v)| v.as_str());
     let (planned, _) = settings(o, &menu, Some(Path::new(".")));
-    let uses_pc_fsr = planned.get("SIXMOON_PC_FSR").is_some_and(|v| v == "1");
-    if !uses_pc_fsr && planned.contains_key("SIXMOON_DLSS") && streamline_dir(&here).is_none() {
+    if planned.contains_key("SIXMOON_DLSS") && streamline_dir(&here).is_none() {
         offer_dlss(picked.is_some_and(|d| DLSS_MODES.contains(&d)));
     }
     let streamline = streamline_dir(&here);
@@ -1544,20 +1516,6 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
         if file.is_file() {
             println!("mouse/keyboard on: keys and sensitivity in {}", file.display());
             s.insert("SIXMOON_MNK_BINDINGS".to_owned(), file.to_string_lossy().into_owned());
-        }
-    }
-    // FSR 3 made ready: AMD's files, asked for only where they would be used (FSR 3 chosen,
-    // or a card without DLSS Frame Generation).
-    if s.contains_key("SIXMOON_FSR_FRAMEGEN") || uses_pc_fsr {
-        if !uses_pc_fsr && fidelityfx_dir(&here).is_none() {
-            let chosen = s.get("SIXMOON_MENU_FG_TYPE").is_some_and(|t| matches!(t.as_str(), "fsr" | "fsr4"));
-            let card = sixmoon_hle::streamline::adapter_name().unwrap_or_default();
-            if chosen || !sixmoon_hle::streamline::dlss_framegen_card(&card) {
-                offer_fsr(if chosen { "" } else { &card });
-            }
-        }
-        if let Some(dir) = fidelityfx_dir(&here) {
-            s.insert("SIXMOON_FIDELITYFX_DIR".to_owned(), dir.to_string_lossy().into_owned());
         }
     }
     // MFG Unlocker (F1, MFG UNLOCKER): DLSS frame generation on RTX 20 and 30 cards. Asked once
@@ -1588,8 +1546,8 @@ pub(crate) fn prepare(o: &Play) -> Result<Ready> {
         if mfg_loaded(&s) {
             s.insert("SIXMOON_MFG_UNLOCKER_DLL".to_owned(), dll.to_string_lossy().into_owned());
         } else {
-            println!("MFG Unlocker is on but not loaded: this start has no DLSS frame generation (off, or");
-            println!("AMD's FSR 3 picked), the one thing it unlocks. A start with it on or ready loads it.");
+            println!("MFG Unlocker is on but not loaded: this start has no DLSS frame generation (off),");
+            println!("the one thing it unlocks. A start with it on or ready loads it.");
         }
     }
     // The first start of this sixmoon.exe (no mark for its bytes yet): every shader is made
@@ -1951,10 +1909,9 @@ mod tests {
         let get = |k: &str| s.get(k).map(String::as_str);
         assert!(!s.contains_key("SIXMOON_DLSS") && !s.contains_key("SIXMOON_FRAMEGEN"));
         assert_eq!(get("SIXMOON_MENU_DLSS"), Some("off"));
-        // nor FSR 3 frame generation, off and not made ready
-        assert!(!s.contains_key("SIXMOON_FSR_FRAMEGEN") && !s.contains_key("SIXMOON_FRAMEGEN_X"));
+        // nor frame generation, off and not made ready
+        assert!(!s.contains_key("SIXMOON_FRAMEGEN_X"));
         assert!(!s.contains_key("SIXMOON_TEXTURE_ROOM_PERCENT"));
-        assert_eq!(get("SIXMOON_MENU_FG_TYPE"), Some("auto"));
         // nor when asked: made ready without DLSS, the title's own FidelityFX check stopped the
         // game (#331, #459)
         let mut o = options();
@@ -1978,20 +1935,6 @@ mod tests {
     }
 
     #[test]
-    fn experimental_fsr4_uses_pc_upscaling_without_streamline() {
-        let mut options = options();
-        options.fg_type = "fsr4".to_owned();
-        options.framegen = Some(2);
-        let (settings, _) = settings(&options, &[], None);
-        assert_eq!(settings["SIXMOON_PC_FSR"], "1");
-        assert_eq!(settings["SIXMOON_FSR_FRAMEGEN"], "4");
-        assert_eq!(settings["SIXMOON_DLSS_MODE"], "quality");
-        assert_eq!(settings["SIXMOON_MENU_FRAMEGEN"], "2");
-        assert!(!settings.contains_key("SIXMOON_DLSS"));
-        assert!(!settings.contains_key("SIXMOON_FRAMEGEN"));
-    }
-
-    #[test]
     fn what_dlss_off_turns_off_is_said() {
         let note = |o: &Play, menu: &str, dir: Option<&Path>| settings(o, &parse_menu(menu), dir).0.remove(NO_DLSS_NOTE);
         let mut o = options();
@@ -2006,25 +1949,7 @@ mod tests {
     }
 
     #[test]
-    fn fsr_chosen_leaves_dlss_frame_generation_unasked() {
-        let mut o = options();
-        o.framegen = Some(3);
-        let menu = parse_menu("SIXMOON_MENU_FG_TYPE=fsr\r\n");
-        let (s, _) = settings(&o, &menu, Some(Path::new("x")));
-        let get = |k: &str| s.get(k).map(String::as_str);
-        assert_eq!((get("SIXMOON_DLSS"), get("SIXMOON_FRAMEGEN")), (Some("1"), None));
-        assert_eq!((get("SIXMOON_FSR_FRAMEGEN"), get("SIXMOON_FRAMEGEN_X")), (Some("1"), Some("3")));
-        assert_eq!((get("SIXMOON_MENU_FG_TYPE"), get("SIXMOON_MENU_FRAMEGEN")), (Some("fsr"), Some("3")));
-        // dlss: no FSR 3
-        o.fg_type = "dlss".to_owned();
-        let (s, _) = settings(&o, &[], Some(Path::new("x")));
-        assert_eq!((s.get("SIXMOON_FRAMEGEN").map(String::as_str), s.get("SIXMOON_FSR_FRAMEGEN")), (Some("1"), None));
-    }
-
-    #[test]
-    fn dlaa_does_not_enable_fsr_frame_generation() {
-        // DLAA runs at native resolution (scale 1.0), not upscaling; FSR 3 frame generation
-        // crashes without DLSS upscaling (0x80000003 at +0x2219650, #663).
+    fn dlaa_keeps_dlss_frame_generation() {
         let mut o = options();
         o.dlss = "dlaa".to_owned();
         o.framegen = Some(3);
@@ -2032,9 +1957,7 @@ mod tests {
         let get = |k: &str| s.get(k).map(String::as_str);
         assert_eq!(get("SIXMOON_DLSS"), Some("1"));
         assert_eq!(get("SIXMOON_DLSS_MODE"), Some("dlaa"));
-        // FSR 3 must not be set: DLAA is not upscaling
-        assert!(!s.contains_key("SIXMOON_FSR_FRAMEGEN"));
-        // DLSS frame generation itself is fine with DLAA
+        // DLSS frame generation is fine with DLAA
         assert_eq!(get("SIXMOON_FRAMEGEN"), Some("1"));
     }
 
@@ -2042,7 +1965,7 @@ mod tests {
     fn what_the_menu_saved_goes_over_the_options() {
         let menu = parse_menu(
             "# Saved by the F1 menu\r\nSIXMOON_MENU_FRAMEGEN=6\r\nSIXMOON_MENU_CONSOLE=series-s\r\n\
-             SIXMOON_MENU_DLSS=performance\r\nSIXMOON_MENU_FPS=60\r\nSIXMOON_BVH_BUILDER=\r\n\
+             SIXMOON_MENU_DLSS=performance\r\nSIXMOON_MENU_FPS=60\r\nSIXMOON_BVH_BUILDER=1\r\n\
              SIXMOON_AMBIENT=0.5\r\nSIXMOON_EARLY_DEPTH=\r\nnot a setting=1\r\n",
         );
         let (s, series_s) = settings(&options(), &menu, Some(Path::new("x")));
@@ -2055,6 +1978,7 @@ mod tests {
         assert_eq!(get("SIXMOON_FRAME_INTERVAL_US"), Some("16667"));
         // a switch with a value is set, an empty one unset; the menu's own choices are not switches
         assert_eq!((get("SIXMOON_AMBIENT"), get("SIXMOON_EARLY_DEPTH")), (Some("0.5"), None));
+        // (the old full ray tracing, saved on, no longer in the menu: not passed)
         assert_eq!(get("SIXMOON_BVH_BUILDER"), None);
         assert_eq!(get("SIXMOON_MENU_FRAMEGEN"), Some("6"));
     }
@@ -2131,7 +2055,7 @@ SIXMOON_MENU_S_RES=360
         assert!(!s.contains_key("SIXMOON_FRAMEGEN_ROOM_RESERVE"));
     }
 
-    /// AMD's files are offered only to cards without DLSS Frame Generation (or FSR 3 chosen).
+    /// The cards DLSS Frame Generation runs on.
     #[test]
     fn cards_with_dlss_frame_generation() {
         use sixmoon_hle::streamline::dlss_framegen_card as fg;
@@ -2200,7 +2124,7 @@ SIXMOON_MENU_S_RES=360
     }
 
     /// MFG Unlocker on is loaded only in a start with DLSS frame generation on or ready, the one
-    /// thing it unlocks: not with it off, as in #955's run, nor with FSR 3 picked.
+    /// thing it unlocks: not with it off, as in #955's run.
     #[test]
     fn mfg_unlocker_is_loaded_only_with_dlss_frame_generation() {
         let dir = Path::new(r"C:\nvidia");
@@ -2211,7 +2135,6 @@ SIXMOON_MENU_S_RES=360
         assert!(!loaded(&o, &on));
         o.framegen = Some(2);
         assert!(loaded(&o, &on));
-        assert!(!loaded(&o, &parse_menu("SIXMOON_MFG_UNLOCKER=1\r\nSIXMOON_MENU_FG_TYPE=fsr\r\n")));
         // the option off: never asked, or turned off in the menu
         assert!(!loaded(&o, &[]));
         assert!(!loaded(&o, &parse_menu("SIXMOON_MFG_UNLOCKER=1\r\nSIXMOON_MFG_UNLOCKER=\r\n")));
@@ -2272,5 +2195,27 @@ SIXMOON_MENU_S_RES=360
         assert_eq!(memory_warning(32 * GB, &files(&[r"C:\pagefile.sys 16384 20480"])), None, "52 GB");
         assert_eq!(memory_warning(64 * GB, &[]), None);
         assert_eq!(memory_warning(16 * GB, &files(&[r"?:\pagefile.sys"])), None);
+    }
+
+    /// Memory saving follows the PC, and a speed setting or memory level an older file kept is
+    /// not passed (all of it is always on now).
+    #[test]
+    fn memory_saving_follows_the_pc_and_old_speed_lines_are_ignored() {
+        assert_eq!(auto_lean((64 * 1024, 32 * 1024)), None);
+        assert_eq!(auto_lean((32 * 1024, 12 * 1024)), Some("high"));
+        assert_eq!(auto_lean((10 * 1024, 12 * 1024)), Some("high"));
+        assert_eq!(auto_lean((16 * 1024, 8 * 1024)), Some("low"));
+        assert_eq!(auto_lean((0, 12 * 1024)), None);
+        // `low` keeps the windows the card can hold on the card (7.3 fps without them).
+        let mut low = options();
+        low.more.push("SIXMOON_LEAN=low".into());
+        let (s, _) = settings(&low, &[], None);
+        assert_eq!(s.get("SIXMOON_WINDOWS_BAR_MB").map(String::as_str), Some("4096"));
+        assert_eq!(s.get("SIXMOON_WINDOW_KB").map(String::as_str), Some("1024"));
+        let menu = parse_menu("SIXMOON_THIN=\r\nSIXMOON_LEAN=1\r\nSIXMOON_NARROW_BARRIERS=1\r\nSIXMOON_RELAY=0\r\n");
+        let (s, _) = settings(&options(), &menu, None);
+        assert_eq!(s.get("SIXMOON_THIN").map(String::as_str), Some("1"));
+        assert_eq!(s.get("SIXMOON_RELAY").map(String::as_str), Some("2"));
+        assert!(!s.contains_key("SIXMOON_LEAN") && !s.contains_key("SIXMOON_NARROW_BARRIERS"));
     }
 }

@@ -258,6 +258,8 @@ struct Plan {
     asked: Asked,
     dlss: bool,
     framegen: bool,
+    /// DLSS Ray Reconstruction is loaded and supported (`crate::dxr::rr`).
+    rr: bool,
 }
 
 static PLAN: OnceLock<Plan> = OnceLock::new();
@@ -267,6 +269,7 @@ static PLAN: OnceLock<Plan> = OnceLock::new();
 struct Functions {
     dlss_optimal: Option<abi::SlDlssGetOptimalSettings>,
     dlss_set_options: Option<abi::SlDlssSetOptions>,
+    dlssd_set_options: Option<abi::SlDlssdSetOptions>,
     dlssg_set_options: Option<abi::SlDlssgSetOptions>,
     dlssg_get_state: Option<abi::SlDlssgGetState>,
     reflex_set_options: Option<abi::SlReflexSetOptions>,
@@ -275,6 +278,8 @@ struct Functions {
 
 static FUNCTIONS: OnceLock<Functions> = OnceLock::new();
 static DLSS_READY: AtomicBool = AtomicBool::new(false);
+/// DLSS Ray Reconstruction's functions are in: an upscaling with the guides written goes to it.
+static RR_READY: AtomicBool = AtomicBool::new(false);
 static FG_READY: AtomicBool = AtomicBool::new(false);
 
 /// Streamline's proxies kept for frame generation: the device that made the
@@ -312,6 +317,8 @@ struct Calls {
     simulating: Option<u32>,
     /// Whether Reflex low latency is on ([`set_reflex`]).
     reflex_on: bool,
+    /// The last upscaling went to DLSS Ray Reconstruction.
+    rr: bool,
 }
 
 static CALLS: Mutex<Calls> = Mutex::new(Calls {
@@ -321,6 +328,7 @@ static CALLS: Mutex<Calls> = Mutex::new(Calls {
     framegen_times: 0,
     simulating: None,
     reflex_on: false,
+    rr: false,
 });
 
 fn calls() -> std::sync::MutexGuard<'static, Calls> {
@@ -672,7 +680,7 @@ fn notice_of(f: &Facts, dlss_live: bool, fsr_live: bool) -> Vec<String> {
         lines.push("FRAME GEN OFF: AMD FSR 3 FILES NOT FOUND".into());
         lines.push("(AMD FIDELITYFX DLLS, SIXMOON_FIDELITYFX_DIR)".into());
     } else if no_dlss_fg {
-        lines.push("F1 > FRAME GEN TYPE > FSR 3 GIVES 2X ON THIS CARD".into());
+        lines.push("F1 > MFG UNLOCKER (A MOD) GIVES IT ON RTX 20 AND 30".into());
     } else if f.dlss_fg_supported {
         lines.push("FRAME GEN: DLSS DID NOT START (SEE THE LOG)".into());
     } else {
@@ -703,6 +711,10 @@ fn load_and_init(asked: &Asked, require_line: bool, mfg_loaded: bool) -> Result<
     let mut features = Vec::new();
     if asked.dlss {
         features.push(abi::FEATURE_DLSS);
+    }
+    let rr_asked = asked.dlss && crate::dxr::rr::on();
+    if rr_asked {
+        features.push(abi::FEATURE_DLSS_RR);
     }
     if framegen_asked {
         features.extend([abi::FEATURE_DLSS_G, abi::FEATURE_REFLEX, abi::FEATURE_PCL]);
@@ -754,6 +766,7 @@ fn load_and_init(asked: &Asked, require_line: bool, mfg_loaded: bool) -> Result<
         .dlss
         .then(|| report("DLSS Super Resolution", abi::FEATURE_DLSS, supported(abi::FEATURE_DLSS), sl));
     let dlss = matches!(dlss_res, Some(Ok(())));
+    let rr = dlss && rr_asked && report("DLSS Ray Reconstruction", abi::FEATURE_DLSS_RR, supported(abi::FEATURE_DLSS_RR), sl).is_ok();
     let no_dlss = match dlss_res {
         Some(Err(code)) => Some(NoDlss::from_code(code)),
         _ => None,
@@ -790,12 +803,13 @@ fn load_and_init(asked: &Asked, require_line: bool, mfg_loaded: bool) -> Result<
         adapter = adapter.as_ref().map_or("?", |a| a.0.as_str()),
         dlss,
         framegen,
+        ray_reconstruction = rr,
         mfg_loaded,
         mode = asked.mode.name(),
         preset = plan::preset_name(asked.preset),
         "Streamline loaded (manual hooking, no downloads)"
     );
-    let _ = PLAN.set(Plan { asked: asked.clone(), dlss, framegen });
+    let _ = PLAN.set(Plan { asked: asked.clone(), dlss, framegen, rr });
     Ok(InitOutcome { available: Available { dlss, framegen, fsr_framegen: false }, no_dlss, no_dlss_fg })
 }
 
@@ -1252,6 +1266,11 @@ pub(crate) fn device_made(device: &ID3D12Device) -> Option<ID3D12CommandQueue> {
         let ready = functions.dlss_optimal.is_some() && functions.dlss_set_options.is_some();
         log_version(sl, abi::FEATURE_DLSS, "DLSS Super Resolution");
         DLSS_READY.store(ready, Release);
+        if plan.rr {
+            functions.dlssd_set_options = f!(abi::FEATURE_DLSS_RR, c"slDLSSDSetOptions", abi::SlDlssdSetOptions);
+            log_version(sl, abi::FEATURE_DLSS_RR, "DLSS Ray Reconstruction");
+            RR_READY.store(ready && functions.dlssd_set_options.is_some(), Release);
+        }
     }
     let mut queue = None;
     if plan.framegen {
@@ -2128,15 +2147,40 @@ fn record_mode(list: *mut c_void, textures: &Textures, camera: &plan::Camera, pr
         }
         return Err(format!("no DLSS mode takes a {:?} render for a {output:?} output", camera.render));
     };
-    let mut options = abi::DlssOptions::new(mode, output, plan::resolve(plan.asked.preset, mode));
-    options.pre_exposure = if pre_exposure > 0.0 { pre_exposure } else { 1.0 };
-    options.color_buffers_hdr = abi::boolean(camera.flags & plan::FFX_HIGH_DYNAMIC_RANGE != 0);
-    options.use_auto_exposure = abi::boolean(textures[EXPOSURE].is_none());
+    // DLSS Ray Reconstruction in its place when its guides were written for this picture
+    // (`crate::dxr::rr`): its denoiser takes the reflections before the title's filters.
+    let guides = functions
+        .dlssd_set_options
+        .filter(|_| RR_READY.load(Acquire))
+        .and_then(|set| Some((set, crate::dxr::rr::guides(camera.render)?)));
     let viewport = abi::ViewportHandle::new(VIEWPORT_DLSS);
-    // SAFETY: filled options for our viewport.
-    let code = unsafe { set_options(&viewport, &options) };
-    if code != 0 {
-        return Err(format!("slDLSSSetOptions: {} ({code})", abi::result_name(code)));
+    let pre_exposure = if pre_exposure > 0.0 { pre_exposure } else { 1.0 };
+    let hdr = abi::boolean(camera.flags & plan::FFX_HIGH_DYNAMIC_RANGE != 0);
+    if let Some((set_rr, _)) = &guides {
+        let mut options = abi::DlssdOptions::new(mode, output, 0);
+        options.pre_exposure = pre_exposure;
+        options.color_buffers_hdr = hdr;
+        options.normal_roughness_mode = abi::NORMAL_ROUGHNESS_PACKED;
+        // SAFETY: filled options for our viewport.
+        let code = unsafe { set_rr(&viewport, &options) };
+        if code != 0 {
+            return Err(format!("slDLSSDSetOptions: {} ({code})", abi::result_name(code)));
+        }
+    } else {
+        let mut options = abi::DlssOptions::new(mode, output, plan::resolve(plan.asked.preset, mode));
+        options.pre_exposure = pre_exposure;
+        options.color_buffers_hdr = hdr;
+        options.use_auto_exposure = abi::boolean(textures[EXPOSURE].is_none());
+        // SAFETY: filled options for our viewport.
+        let code = unsafe { set_options(&viewport, &options) };
+        if code != 0 {
+            return Err(format!("slDLSSSetOptions: {} ({code})", abi::result_name(code)));
+        }
+    }
+    let rr = guides.is_some();
+    if calls.rr != rr {
+        tracing::info!(ray_reconstruction = rr, render = ?camera.render, "DLSS: Ray Reconstruction {}", if rr { "takes the upscaling (with NVIDIA's denoiser)" } else { "left: Super Resolution upscales" });
+        calls.rr = rr;
     }
     let changed = calls.last != Some((mode, camera.render, output));
     calls.last = Some((mode, camera.render, output));
@@ -2162,17 +2206,28 @@ fn record_mode(list: *mut c_void, textures: &Textures, camera: &plan::Camera, pr
             textures[i].as_ref().map(|(t, state)| (abi::Resource::texture(t.as_raw(), *state), kind, size))
         })
         .collect();
+    // The guides, in the unordered access state they are always in.
+    const UNORDERED: u32 = D3D12_RESOURCE_STATE_UNORDERED_ACCESS.0 as u32;
+    if let Some((_, g)) = &guides {
+        for (texture, kind) in g.iter().zip([abi::BUFFER_NORMAL_ROUGHNESS, abi::BUFFER_ALBEDO, abi::BUFFER_SPECULAR_ALBEDO]) {
+            resources.push((abi::Resource::texture(texture.as_raw(), UNORDERED), kind, camera.render));
+        }
+    }
     let mut tags: Vec<abi::ResourceTag> = resources
         .iter_mut()
         .map(|(r, kind, size)| abi::ResourceTag::new(r, *kind, abi::VALID_UNTIL_EVALUATE, abi::Extent::sized(*size)))
         .collect();
     let mut inputs: Vec<*const abi::BaseStructure> = vec![std::ptr::from_ref(&viewport.base)];
     inputs.extend(tags.iter_mut().map(|t| std::ptr::from_ref(&t.base)));
+    let feature = if rr { abi::FEATURE_DLSS_RR } else { abi::FEATURE_DLSS };
     // SAFETY: an open command list; inputs that live through the call.
-    let code = unsafe { (sl.evaluate_feature)(abi::FEATURE_DLSS, token, inputs.as_ptr(), inputs.len() as u32, list) };
+    let code = unsafe { (sl.evaluate_feature)(feature, token, inputs.as_ptr(), inputs.len() as u32, list) };
     let Some(over_budget) = evaluated(code) else {
         return Err(format!("slEvaluateFeature: {} ({code})", abi::result_name(code)));
     };
+    if rr {
+        crate::dxr::rr::denoised();
+    }
     if let Some(began) = began {
         spent(T_UPSCALE, began);
     }
@@ -2196,6 +2251,10 @@ pub fn upscaler_destroyed(context: usize) {
     let mut calls = calls();
     // SAFETY: our viewport; nothing that names it is in flight.
     let code = unsafe { (sl.free_resources)(abi::FEATURE_DLSS, &viewport) };
+    if PLAN.get().is_some_and(|p| p.rr) {
+        // SAFETY: as above.
+        unsafe { (sl.free_resources)(abi::FEATURE_DLSS_RR, &viewport) };
+    }
     calls.last = None;
     tracing::info!(code, result = abi::result_name(code), "DLSS: the title's upscaler was destroyed; DLSS let go of its resources");
 }

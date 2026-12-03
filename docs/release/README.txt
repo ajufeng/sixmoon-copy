@@ -1,8 +1,47 @@
-sixmoon 1.1.7 (by srmoon)
+sixmoon 1.2.0 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.2.0
+- ACHIEVEMENTS: the game's 55 achievements, with name, description, points
+  and icon, in the launcher (Achievements page) and in F1 (ACHIEVEMENTS
+  tab). When the game gives one, a card with its icon shows on the picture
+  with a sound; a platinum sound plays when you have them all. They are kept
+  on this PC and in Documents\sixmoon saves: an uninstall does not lose
+  them. The list and the icons are not in the zip (sixmoon carries nothing
+  of the game).
+- CHEATS: a CHEATS tab in F1 and a Cheats page in the launcher, with 28
+  cheats. On and off: god mode, infinite ammo, focus/stamina/health always
+  full, never wanted, never fall, fast run, invisible, police ignore you,
+  everyone ignores you, endless breath underwater, invincible vehicle, slow
+  motion and empty streets. Once: heal, clear or raise the wanted level, the
+  game's 4 weapon sets, repair, flip, vehicle boost, go 10 m ahead and the
+  time of day. In the launcher you pick which start on. Written from scratch
+  in sixmoon with the game's own functions, after GHST Trainer (GPL-3.0).
+- HONEST ACHIEVEMENTS: using a cheat or turning a mod on turns achievements
+  off until the game closes, and the save written after that never gives
+  achievements again. A save not made on your PC (downloaded or copied)
+  gives none either.
+- SPEED ALWAYS ON: everything that gives frame rate is on in every mode. The
+  Speed tab is gone and memory saving is automatic (picked from your PC's
+  RAM and card). Quality, Balanced and Performance change only the picture.
+- LESS STUTTER THE FIRST TIME IN A PLACE: Preload shaders now stores every
+  pipeline the game knows, not only those of places you already visited.
+  After updating, press PRELOAD SHADERS once more.
+- PORTWATCH TEST MODE: what the site asks for its tests (Series X, 4K output
+  with DLSS Quality, no frame generation).
+- RAY TRACING (RTX), BEING TESTED: the game's rays on the card's RTX cores:
+  far shadows through the leaves, real reflections on water and floors and
+  bounced light. OFF in every mode (it weighs on the processor and can break
+  up the sound). To try it: F1, LIGHT, "Ray tracing (RTX)".
+- SOUND: the game's sound decoder runs at a higher priority, so it does not
+  break up with many sounds at once.
+- NVIDIA CARDS ONLY: sixmoon is made and tested on NVIDIA cards only. AMD and
+  Intel cards are refused at the start, and FSR is gone.
+- RECOMPLAUNCHER: RecompLauncher's Play now opens sixmoon's launcher, where
+  every setting is.
 
 NEW IN 1.1.7
 - SEND THE LOG: when the game closes with an error, the launcher opens the
@@ -161,11 +200,10 @@ NEW IN 1.0
 
 WHAT YOU NEED
 - Windows 10 or 11, a processor with AVX2.
-- 32 GB of RAM. 16 GB is at the limit: turn "Save memory" on (the recommended
-  settings do), leave Windows' page file on automatic and close the rest.
-- A DirectX 12 graphics card (shader model 6.6). An NVIDIA GeForce RTX is
-  recommended. DLSS frame generation: RTX 40 or newer (more than 2x: RTX 50);
-  other cards: AMD FSR 3.
+- 32 GB of RAM. 16 GB is at the limit: sixmoon saves memory by itself, but
+  leave Windows' page file on automatic and close the rest.
+- An NVIDIA GeForce RTX graphics card (AMD and Intel cards are refused).
+  DLSS frame generation: RTX 40 or newer (more than 2x: RTX 50).
 - Your dump of the Xbox Series build v1.0.2.1 (the folder with
   game_scarlett_master.exe).
 
@@ -175,12 +213,14 @@ HOW TO USE IT
 3. Under "Your copy of the game", PICK: your dump's game_scarlett_master.exe.
 4. If you like, INSTALL (Start menu, desktop and the list of apps).
 5. APPLY the recommended settings.
-6. PRELOAD SHADERS (about 15 to 20 minutes, once).
+6. PRELOAD SHADERS (about 15 to 20 minutes, once; again after updating to
+   1.2.0).
 7. PLAY.
 
 IN THE GAME
 - F1 opens sixmoon's menu (mouse, keyboard or pad; View + Menu together on a
-  pad). F3: stats panel. F8: marks a bug in the log with a screenshot.
+  pad): PICTURE, LIGHT, SYSTEM, ACTIONS, ACHIEVEMENTS and CHEATS. F3: stats
+  panel. F8: marks a bug in the log with a screenshot.
 - With "Mouse and keyboard" on: WASD moves, the mouse turns the camera, left
   button fires, right aims/interacts, Shift sprints, Space jumps (car:
   handbrake), C crouches, R melee, F (or E) interacts / leaves the vehicle,
@@ -197,16 +237,18 @@ ASSETS.md.
 WHERE THINGS ARE
 %LOCALAPPDATA%\sixmoon  (saves in data, logs in logs, F8 screenshots in
 logs\marks, settings in sixmoon-settings.txt, keys in bindings.ini, shader
-cache in cache)
-Save backups: Documents\sixmoon saves
+cache in cache, achievements in achievements.txt)
+Save and achievement backups: Documents\sixmoon saves
 Installed program: %LOCALAPPDATA%\Programs\sixmoon
 
 IN RECOMPLAUNCHER
-RecompLauncher asks for your dump's folder, preloads the shaders as its
-prepare step and shows every sixmoon setting on the game's page.
+RecompLauncher asks for your dump's folder and preloads the shaders as its
+prepare step. Its Play opens sixmoon's launcher, with the settings, the
+achievements and the cheats.
 
 LICENSE
 GPL-3.0-or-later (LICENSE file). Source: https://github.com/srmooon/sixmoon
 Third-party files and the pipeline list are explained in ASSETS.md.
-DLSS and frame generation are NVIDIA's, FSR 3 is AMD's and the Agility SDK is
-Microsoft's, downloaded from them, under their licenses.
+The cheats follow GHST Trainer (GPL-3.0-or-later). DLSS and frame generation
+are NVIDIA's and the Agility SDK is Microsoft's, downloaded from them, under
+their licenses.

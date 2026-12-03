@@ -261,7 +261,9 @@ pub extern "system" fn XDspSubmitCommand(
         let (input, output) = unsafe {
             (std::slice::from_raw_parts(command.input, samples), std::slice::from_raw_parts_mut(command.output, samples))
         };
+        let started = std::time::Instant::now();
         convolver.process(input, output, gain());
+        note_block(started.elapsed());
         ramp(output, stream.frames, stream.channels, command.gains);
     } else if !command.output.is_null() {
         // SAFETY: the title's output buffer holds one block of the stream.
@@ -280,6 +282,34 @@ pub extern "system" fn XDspSubmitCommand(
         unsafe { ticket.write(next) };
     }
     S_OK
+}
+
+/// Convolved blocks since the last line: how many, their time in all and the longest (us). They
+/// are computed in the title's call, on its mixing thread: what they take, its mixing waits for.
+static BLOCKS: [std::sync::atomic::AtomicU64; 3] = [const { std::sync::atomic::AtomicU64::new(0) }; 3];
+
+fn note_block(took: std::time::Duration) {
+    use std::sync::atomic::Ordering::Relaxed;
+    let us = took.as_micros() as u64;
+    BLOCKS[0].fetch_add(1, Relaxed);
+    BLOCKS[1].fetch_add(us, Relaxed);
+    BLOCKS[2].fetch_max(us, Relaxed);
+    static LAST: std::sync::Mutex<Option<std::time::Instant>> = std::sync::Mutex::new(None);
+    let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+    let now = std::time::Instant::now();
+    if last.is_none_or(|at| now.duration_since(at).as_secs() >= 10) {
+        if last.is_some() {
+            let take = |i: usize| BLOCKS[i].swap(0, Relaxed);
+            let (n, all, longest) = (take(0), take(1), take(2));
+            tracing::info!(
+                blocks = n,
+                ms_in_all = all as f64 / 1000.0,
+                longest_ms = longest as f64 / 1000.0,
+                "audio DSP (last 10 s): convolved blocks, in the title's mixing calls"
+            );
+        }
+        *last = Some(now);
+    }
 }
 
 pub(crate) fn module() -> HleModule {

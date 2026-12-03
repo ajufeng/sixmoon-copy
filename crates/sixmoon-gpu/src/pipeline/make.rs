@@ -265,6 +265,16 @@ fn left_out(shaders: &[Arc<Shader>], dead_rt: DeadRtPolicy) -> Option<&'static s
         if builder {
             return false;
         }
+        // The host's reflection rays (`crate::dxr::reflect`) write hits for them to shade.
+        #[cfg(windows)]
+        if crate::dxr::reflect::on() {
+            return false;
+        }
+        // Nor the indirect light's (`crate::dxr::probes`).
+        #[cfg(windows)]
+        if crate::dxr::probes::on() {
+            return false;
+        }
         // Without BVH, ~1,000 CS_RaytracingResolve shaders shade no hits while
         // clogging the cold compiler queue; skip unless SIXMOON_RT_RESOLVE=1.
         std::env::var_os("SIXMOON_RT_RESOLVE").is_none_or(|v| v == "0")

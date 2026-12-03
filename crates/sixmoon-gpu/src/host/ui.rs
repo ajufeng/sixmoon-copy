@@ -170,6 +170,43 @@ impl Canvas {
         }
     }
 
+    /// A picture (RGBA8, alpha not premultiplied, `w` by `h`) shrunk or grown into the
+    /// `size` by `size` square at (x, y): each pixel the mean of the picture's pixels under it.
+    /// `grey` takes its colour away (an achievement not reached yet).
+    pub(super) fn image(&mut self, x: i32, y: i32, size: i32, (w, h, rgba): (u32, u32, &[u8]), grey: bool) {
+        if size <= 0 || w == 0 || h == 0 || rgba.len() < (w * h * 4) as usize {
+            return;
+        }
+        let size_u = size as u32;
+        for dy in 0..size_u {
+            let (y0, y1) = (dy * h / size_u, ((dy + 1) * h / size_u).max(dy * h / size_u + 1).min(h));
+            for dx in 0..size_u {
+                let (x0, x1) = (dx * w / size_u, ((dx + 1) * w / size_u).max(dx * w / size_u + 1).min(w));
+                let mut sum = [0u32; 4];
+                for sy in y0..y1 {
+                    for sx in x0..x1 {
+                        let i = ((sy * w + sx) * 4) as usize;
+                        let a = u32::from(rgba[i + 3]);
+                        for k in 0..3 {
+                            sum[k] += u32::from(rgba[i + k]) * a;
+                        }
+                        sum[3] += a;
+                    }
+                }
+                let n = (y1 - y0) * (x1 - x0);
+                if sum[3] == 0 {
+                    continue;
+                }
+                let mut c = [sum[0] / sum[3], sum[1] / sum[3], sum[2] / sum[3]];
+                if grey {
+                    let l = (c[0] * 54 + c[1] * 183 + c[2] * 19) / 256 * 3 / 5;
+                    c = [l, l, l];
+                }
+                self.blend(x + dx as i32, y + dy as i32, Rgba(c[0] as u8, c[1] as u8, c[2] as u8, 255), sum[3] / n);
+            }
+        }
+    }
+
     /// A one-pixel line.
     pub(super) fn hline(&mut self, x: i32, y: i32, w: i32, c: Rgba) {
         self.rect(x, y, w, 1, c);

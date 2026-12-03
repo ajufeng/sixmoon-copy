@@ -26,13 +26,22 @@
 //! - the texel is `history << 8 | round(sqrt(visibility) * 255)`.
 //!
 //! - the rays take only instances whose mask has bit 5 or 7 (0xa0); bit 5 (0x20) is the far
-//!   trees' cards, single quads the title tests against their leaves' picture (not read here
-//!   yet: a card leaves half the shade, `LEAVES`; traced as solid boards they darkened every
-//!   street and roof of the distance, 43 % of the rays shaded against 1 % without them);
+//!   trees' cards, single quads (traced as solid boards they darkened every street and roof of
+//!   the distance, 43 % of the rays shaded against 1 % without them);
+//! - a surface not marked opaque the ray meets at `t` (read 2 December 2026, 0x1290 to 0x1550):
+//!   its record is `(contribution & 0x3fff) + geometry` of the geometries' (structured, table 0 at
+//!   0x100); with bit 5 of its word 1 clear it stops the ray when its word 0 `& 7` is 3, with it
+//!   set the leaves' picture decides: the object `(id >> 10) & 0x1fff` (0x44-byte records, table
+//!   0 at 0x20) names the texture (word 12, in the table user data 6 starts) and, with
+//!   `id & 0x3ff`, a pair of rows (32 bytes, table 0 at 0x2a0) that give the point `O + t D`
+//!   (the ray's own space, relative to the camera) its coordinates on it, planar,
+//!   `(r0 . (P, 1), r1 . (P, 1))`; the picture's second channel at level 0 against the
+//!   threshold (the record's word 21, a float) stops the ray or lets it through;
 //!
 //! shortcut: of the 2x2 pixels a texel covers the title picks one by a checkerboard that moves
-//! every frame, and traces a second where its threads disagree; here the first one alone. Every
-//! surface is opaque (the title tests leaves' alpha). The history byte is the title's.
+//! every frame, and traces a second where its threads disagree; here the first one alone. When
+//! the leaves' tables are not found, every surface is opaque and a card leaves `LEAVES` of the
+//! shade. The history byte is the title's.
 
 use std::sync::OnceLock;
 
@@ -41,7 +50,7 @@ use windows::Win32::Graphics::Direct3D12::*;
 /// Whether the far shadows are traced here (`SIXMOON_DXR_SHADOW=1`, or `show`, with the mirror).
 pub fn on() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| super::mirror::on() && (crate::switch::on("SIXMOON_DXR_SHADOW") || show() || depth_check()))
+    *ON.get_or_init(|| super::mirror::on() && (super::part("SIXMOON_DXR_SHADOW") || show() || depth_check()))
 }
 
 /// `SIXMOON_DXR_SHADOW=depth`: a check of the host's structures against the picture. From the
@@ -81,6 +90,23 @@ pub(crate) struct Inputs {
     pub scene: u64,
     /// The title's address of that top level (for the depth check's log).
     pub title_scene: u64,
+    /// What the leaves are tested with, when found.
+    pub alpha: Option<Alpha>,
+}
+
+/// The title's tables the rays test leaves with: host addresses and lengths of the records of
+/// the geometries (and their stride), of the objects and of the planar rows, and the first slot
+/// of the textures' table in the view heap with how many slots follow it.
+pub(crate) struct Alpha {
+    pub geometries: u64,
+    pub geometries_len: u64,
+    pub geometry_stride: u64,
+    pub objects: u64,
+    pub objects_len: u64,
+    pub rows: u64,
+    pub rows_len: u64,
+    pub textures: u32,
+    pub textures_count: u32,
 }
 
 const SOURCE: &str = r#"
@@ -88,12 +114,12 @@ const SOURCE: &str = r#"
 #define MASK 0xa0
 #endif
 // The instances of mask bit 5 (0x20) are the far trees' cards: single quads the title
-// alpha-tests against their leaves' picture. Not read here yet, a card met leaves LEAVES of
-// the shade a solid occluder does.
+// alpha-tests against their leaves' picture. Without the leaves' tables, a card met leaves
+// LEAVES of the shade a solid occluder does.
 #ifndef LEAVES
 #define LEAVES 0.5
 #endif
-#define RS "DescriptorTable(SRV(t0)), DescriptorTable(SRV(t1)), DescriptorTable(UAV(u0)), SRV(t2), SRV(t3), SRV(t4), SRV(t5), SRV(t6), UAV(u1), SRV(t7), UAV(u2)"
+#define RS "RootFlags(CBV_SRV_UAV_HEAP_DIRECTLY_INDEXED), DescriptorTable(SRV(t0)), DescriptorTable(SRV(t1)), DescriptorTable(UAV(u0)), SRV(t2), SRV(t3), SRV(t4), SRV(t5), SRV(t6), UAV(u1), SRV(t7), UAV(u2), SRV(t8), SRV(t9), SRV(t10), RootConstants(num32BitConstants=8, b0), StaticSampler(s0, filter=FILTER_MIN_MAG_MIP_LINEAR, addressU=TEXTURE_ADDRESS_CLAMP, addressV=TEXTURE_ADDRESS_CLAMP, addressW=TEXTURE_ADDRESS_CLAMP)"
 Texture2D<float> depthTex : register(t0);
 Texture2D<float4> normalTex : register(t1);
 RWTexture2D<uint> outTex : register(u0);
@@ -107,6 +133,42 @@ RaytracingAccelerationStructure scene : register(t7);
 // Counts for the log: texels in the tiles, sky, traced, hit.
 RWByteAddressBuffer counts : register(u2);
 void count(uint i, bool yes) { uint n = WaveActiveCountBits(yes); if (WaveIsFirstLane() && n) counts.InterlockedAdd(i * 4, n); }
+// The title's tables for the leaves (see the module's notes) and their sizes.
+ByteAddressBuffer geometries : register(t8);
+ByteAddressBuffer objects : register(t9);
+ByteAddressBuffer rows : register(t10);
+cbuffer Leaves : register(b0) {
+    uint alphaOn;
+    uint geometryStride;
+    uint geometriesLen;
+    uint objectsLen;
+    uint rowsLen;
+    uint texBase;
+    uint texCount;
+    uint unused;
+};
+SamplerState linearClamp : register(s0);
+
+// Whether a surface not marked opaque stops the ray, as the title's rays decide: 1 a plain
+// surface of kind 3, 2 a leaf's opaque part, 3 not known (the records are short: stops),
+// -1 a plain surface of another kind, -2 between the leaves.
+int stops(uint contribution, uint geometry, uint id, float3 at) {
+    uint rec = (contribution & 0x3fff) + geometry;
+    uint off = rec * geometryStride;
+    if (geometryStride < 88 || off + 88 > geometriesLen) return 3;
+    if ((geometries.Load(off + 4) & 0x20) == 0) return (geometries.Load(off) & 7) == 3 ? 1 : -1;
+    float threshold = asfloat(geometries.Load(off + 84));
+    uint obj = ((id >> 10) & 0x1fff) * 0x44;
+    if (obj + 0x44 > objectsLen) return 3;
+    uint tex = objects.Load(obj + 48);
+    uint row = ((id & 0x3ff) + (objects.Load(obj + 60) >> 16)) * 32;
+    if (row + 32 > rowsLen || tex >= texCount) return 3;
+    float4 r0 = asfloat(rows.Load4(row));
+    float4 r1 = asfloat(rows.Load4(row + 16));
+    float2 uv = float2(dot(r0.xyz, at) + r0.w, dot(r1.xyz, at) + r1.w);
+    Texture2D<float4> leaf = ResourceDescriptorHeap[NonUniformResourceIndex(texBase + tex)];
+    return leaf.SampleLevel(linearClamp, uv, 0).y >= threshold ? 2 : -2;
+}
 
 float at(ByteAddressBuffer b, uint o) { return asfloat(b.Load(o)); }
 
@@ -220,14 +282,25 @@ void main(uint3 g : SV_GroupID, uint3 l : SV_GroupThreadID) {
     fade = fade * fade * (3 - 2 * fade);
     float slope = max(0.1, abs(dot(n, light)));
     ray.TMax = 4096 - (0.5 * bias + 0.2 / slope + 8.5 - 5 * fade);
-    RayQuery<RAY_FLAG_FORCE_OPAQUE> q;
+    RayQuery<RAY_FLAG_NONE> q;
     // The title's rays take instances whose mask has bit 5 or 7 (its native code tests the
-    // instance word's top byte against 0xa0).
-    q.TraceRayInline(scene, 0, MASK & ~0x20u, ray);
-    q.Proceed();
+    // instance word's top byte against 0xa0). Without the leaves' tables, every surface is
+    // opaque and the cards are traced apart.
+    q.TraceRayInline(scene, alphaOn ? 0 : RAY_FLAG_FORCE_OPAQUE, alphaOn ? MASK : (MASK & ~0x20u), ray);
+    while (q.Proceed()) {
+        if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
+        float3 at = ray.Origin + q.CandidateTriangleRayT() * ray.Direction;
+        int r = stops(q.CandidateInstanceContributionToHitGroupIndex(), q.CandidateGeometryIndex(), q.CandidateInstanceID(), at);
+        count(26, r == 2);
+        count(27, r == -2);
+        count(28, r == 1);
+        count(29, r == -1);
+        count(30, r == 3);
+        if (r > 0) q.CommitNonOpaqueTriangleHit();
+    }
     float seen = 1;
 #ifndef SHOW
-    if ((MASK & 0x20) && q.CommittedStatus() != COMMITTED_TRIANGLE_HIT) {
+    if (!alphaOn && (MASK & 0x20) && q.CommittedStatus() != COMMITTED_TRIANGLE_HIT) {
         RayQuery<RAY_FLAG_FORCE_OPAQUE> leaves;
         leaves.TraceRayInline(scene, 0, 0x20, ray);
         leaves.Proceed();
@@ -310,8 +383,8 @@ fn make(device: &ID3D12Device) -> Option<Pass> {
 {source}"),
         None => source,
     };
-    let code = crate::hlsl::dxc_compile_for("dxr far shadows", &source, "main", "cs_6_5")
-        .inspect_err(|e| tracing::warn!(error = %e, "dxr shadows: the pass did not compile (DXC with shader model 6.5)"))
+    let code = crate::hlsl::dxc_compile_for("dxr far shadows", &source, "main", "cs_6_6")
+        .inspect_err(|e| tracing::warn!(error = %e, "dxr shadows: the pass did not compile (DXC with shader model 6.6)"))
         .ok()?;
     // SAFETY: the code's own bytes, with its root signature; plain creations.
     unsafe {
@@ -397,6 +470,18 @@ pub(crate) fn far(list: &crate::host::HostList, inputs: &Inputs, args: &ID3D12Re
         l.SetComputeRootUnorderedAccessView(8, inputs.tiles);
         l.SetComputeRootShaderResourceView(9, inputs.scene);
         l.SetComputeRootUnorderedAccessView(10, p.counts.GetGPUVirtualAddress());
+        // Without the leaves' tables, the counts' buffer stands in for them (nothing reads it).
+        let spare = p.counts.GetGPUVirtualAddress();
+        let a = inputs.alpha.as_ref();
+        l.SetComputeRootShaderResourceView(11, a.map_or(spare, |a| a.geometries));
+        l.SetComputeRootShaderResourceView(12, a.map_or(spare, |a| a.objects));
+        l.SetComputeRootShaderResourceView(13, a.map_or(spare, |a| a.rows));
+        let len = |n: u64| n.min(u64::from(u32::MAX)) as u32;
+        let leaves: [u32; 8] = match a {
+            Some(a) => [1, len(a.geometry_stride), len(a.geometries_len), len(a.objects_len), len(a.rows_len), a.textures, a.textures_count, 0],
+            None => [0; 8],
+        };
+        l.SetComputeRoot32BitConstants(14, 8, leaves.as_ptr().cast(), 0);
         l.ExecuteIndirect(&p.signature, 1, args, 0, None, 0);
     }
     report(list, p);
@@ -480,12 +565,13 @@ fn report(list: &crate::host::HostList, p: &Pass) {
                 tracing::info!(texels = d[0], sky = d[1], traced = d[2], hit = d[3], at_depth = d[4], nearer_within_1m = d[5], nearer = d[6], farther = d[7], "dxr shadows: rays from the camera against the depth (about the last 10 s)");
             } else {
                 let all = std::slice::from_raw_parts(at as *const u32, 32);
-                static BANDS_BEFORE: std::sync::Mutex<[u32; 10]> = std::sync::Mutex::new([0; 10]);
+                static BANDS_BEFORE: std::sync::Mutex<[u32; 15]> = std::sync::Mutex::new([0; 15]);
                 let mut bb = BANDS_BEFORE.lock().unwrap_or_else(|e| e.into_inner());
-                let bands: [u32; 10] = std::array::from_fn(|i| all[16 + i].wrapping_sub(bb[i]));
-                bb.copy_from_slice(&all[16..26]);
+                let bands: [u32; 15] = std::array::from_fn(|i| all[16 + i].wrapping_sub(bb[i]));
+                bb.copy_from_slice(&all[16..31]);
                 tracing::info!(
                     texels = d[0], sky = d[1], traced = d[2], hit = d[3], shading = bands[8], leaves = bands[9],
+                    leaf_stops = bands[10], leaf_through = bands[11], plain_stops = bands[12], plain_through = bands[13], unknown = bands[14],
                     before_point_m = ?["<5", "5-15", "15-50", "50-150", "150-500", "500-1500", "1500-3500", ">3500"].iter().zip(bands.iter()).map(|(l, n)| format!("{l}:{n}")).collect::<Vec<_>>(),
                     "dxr shadows: what the pass did (about the last 10 s)"
                 );
@@ -537,7 +623,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn the_pass_compiles_where_dxc_is() {
-        match crate::hlsl::dxc_compile_for("dxr far shadows", super::SOURCE, "main", "cs_6_5") {
+        match crate::hlsl::dxc_compile_for("dxr far shadows", super::SOURCE, "main", "cs_6_6") {
             Ok(code) => assert!(crate::hlsl::is_dxil(&code)),
             // No DXC on this machine (a bare runner): nothing to check.
             Err(e) => eprintln!("no DXC: {e}"),

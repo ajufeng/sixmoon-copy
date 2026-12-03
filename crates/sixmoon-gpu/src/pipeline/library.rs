@@ -1157,15 +1157,18 @@ fn note_live(name: &HSTRING, pso: &ID3D12PipelineState) {
 }
 
 /// The library is rebuilt at the end of a title's run once it is larger
-/// than this (`SIXMOON_LIBRARY_KEEP_MB`, 1024; 0: never, it grows as
+/// than this (`SIXMOON_LIBRARY_KEEP_MB`, 16384; 0: never, it grows as
 /// before). The host's library has no way to take a pipeline out, and
 /// every change of a translation stores its pipelines under new names
 /// beside the old ones: the library of an RTX run of 2026-11-28 held
-/// 80,703 pipelines in 4.78 GB, of which the run loaded 986.
+/// 80,703 pipelines in 4.78 GB, of which the run loaded 986. At 1024 every run threw away
+/// the pipelines of the places it did not go to, and going there again made them again (0.5
+/// to 1.2 s each, the stutter of a first pass; 3 December 2026): the preload now stores every
+/// known pipeline, about 6 GB, kept until translations made since leave it three times as large.
 fn keep_bytes() -> u64 {
     static BYTES: OnceLock<u64> = OnceLock::new();
     *BYTES.get_or_init(|| {
-        std::env::var("SIXMOON_LIBRARY_KEEP_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(1024) << 20
+        std::env::var("SIXMOON_LIBRARY_KEEP_MB").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(16384) << 20
     })
 }
 

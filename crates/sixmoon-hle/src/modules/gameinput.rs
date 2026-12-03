@@ -1197,6 +1197,9 @@ extern "system" fn current_reading(
     device: *const Device,
     out: Out,
 ) -> HRESULT {
+    // The Cheats tab's cheats, on the title's update thread (`crate::cheats`).
+    #[cfg(windows)]
+    crate::cheats::frame();
     let hub = hub(this);
     let state = hub.state();
     let newest = |i: usize| {

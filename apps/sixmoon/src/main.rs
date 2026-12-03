@@ -140,6 +140,17 @@ pub(crate) fn windows_build() -> Option<u32> {
     (unsafe { RtlGetVersion(&mut info) } == 0).then_some(info.build)
 }
 
+/// sixmoon runs on NVIDIA cards only (`refused_card`, which says why): a start on another
+/// card stops here, and says so in a window of its own and in the window of commands.
+#[cfg(windows)]
+fn nvidia_only() -> anyhow::Result<()> {
+    let Some(card) = sixmoon_shader::emit::host::refused_card(false) else { return Ok(()) };
+    let text = sixmoon_shader::emit::host::refused_text(&card);
+    println!("{text}");
+    launcher::message("sixmoon: NVIDIA", &text);
+    anyhow::bail!("sixmoon runs on NVIDIA cards only; this one is {card}")
+}
+
 /// Whether this runs under Wine (Proton included): its ntdll exports
 /// `wine_get_version`. Wine reports Windows 10 by default, but its Direct3D
 /// 12 is vkd3d-proton, not Microsoft's.
@@ -516,11 +527,6 @@ enum Command {
     /// (about 70 MB) to where `play` looks for them.
     #[cfg(windows)]
     GetDlss,
-    /// Fetch AMD's FSR 3 frame generation files from AMD's GitHub (about
-    /// 30 MB) to where `play` looks for them: frame generation on cards
-    /// without DLSS frame generation.
-    #[cfg(windows)]
-    GetFsr,
     /// Fetch Microsoft's newer Direct3D 12 runtime (D3D12Core.dll, about
     /// 22 MB from nuget.org) into `D3D12` beside this program: Windows 10,
     /// whose own Direct3D 12 does not run the translated shaders. `play`
@@ -675,6 +681,7 @@ fn main() -> Result<()> {
         // The window of commands stays hidden unless the player asked for it (the launcher's
         // "show the command windows"); one typed into a terminal keeps printing there.
         launcher::hide_own_console(false);
+        nvidia_only()?;
         let preload_only = options.preload_only;
         // (Read before `prepare` clears the `SIXMOON_...` variables: the menu's restart sets it.)
         let preload = options.preload || std::env::var_os("SIXMOON_PRELOAD").is_some_and(|v| v == "1");
@@ -787,15 +794,15 @@ fn main() -> Result<()> {
             println!(
                 "Pipeline warm-up: {}",
                 if used {
-                    "only pipelines used by earlier runs (--all warms every known pipeline)"
+                    "only pipelines used by earlier runs (--used)"
                 } else if recorded {
-                    "every known pipeline (--all)"
+                    "every known pipeline, also those of places not visited yet (--used: only those used before)"
                 } else {
                     "every known pipeline (no earlier run left a list of enough pipelines; --used skips the full warm-up)"
                 }
             );
             warm::run(jobs, None, false, used, None)?;
-            warm::into_library(jobs)?;
+            warm::into_library(jobs, used)?;
             sixmoon_hle::modules::d3d12x::mark_preloaded(warm::known_bytes());
             Ok(())
         }
@@ -805,8 +812,6 @@ fn main() -> Result<()> {
         Command::Play(_) => unreachable!("handled above"),
         #[cfg(windows)]
         Command::GetDlss => play::get_dlss(),
-        #[cfg(windows)]
-        Command::GetFsr => play::get_fsr(),
         #[cfg(windows)]
         Command::GetD3d12 => play::get_d3d12(),
         #[cfg(windows)]
@@ -841,6 +846,10 @@ fn main() -> Result<()> {
             console,
             title_args,
         } => {
+            #[cfg(windows)]
+            if execute {
+                nvidia_only()?;
+            }
             sixmoon_hle::runtime::set_title_args(title_args);
             // MFG Unlocker named by the script launcher (`play-foxhound.ps1 -ForceMfg` sets
             // SIXMOON_MFG_UNLOCKER_DLL), loaded as `play` loads it: before the device and Streamline.
@@ -937,8 +946,11 @@ fn report_policy_violations<P: AsRef<Path>>(
 }
 
 #[cfg(windows)]
-fn preload_used(requested: bool, all: bool, recorded: bool) -> bool {
-    !all && (requested || recorded)
+fn preload_used(requested: bool, all: bool, _recorded: bool) -> bool {
+    // Every known pipeline unless `--used` (the player, 3 December 2026: a place never
+    // visited stuttered as its pipelines were made, 0.5 to 1.2 s each, though the title had
+    // created them all while loading; only those earlier runs drew with were warmed).
+    requested && !all
 }
 
 /// Paths given on the command line, or the configured game + test titles.
@@ -1142,7 +1154,7 @@ mod tests {
     #[test]
     fn preload_prefers_used_pipelines_once_a_list_exists() {
         assert!(!super::preload_used(false, false, false));
-        assert!(super::preload_used(false, false, true));
+        assert!(!super::preload_used(false, false, true), "every known pipeline unless --used");
         assert!(super::preload_used(true, false, false));
         assert!(!super::preload_used(false, true, true));
         assert!(!super::preload_used(true, true, true));

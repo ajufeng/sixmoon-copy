@@ -88,10 +88,84 @@ pub fn hardware_adapter() -> Option<(IDXGIAdapter1, String, u64)> {
             }
             let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
             let monitor = adapter.EnumOutputs(0).is_ok();
-            all.push((adapter, String::from_utf16_lossy(&desc.Description[..len]), desc.DedicatedVideoMemory as u64, monitor));
+            let name = String::from_utf16_lossy(&desc.Description[..len]);
+            let nvidia = nvidia_card(&name, desc.VendorId);
+            all.push(((adapter, nvidia), name, desc.DedicatedVideoMemory as u64, monitor));
         }
-        pick_adapter(all, std::env::var("SIXMOON_ADAPTER").ok().as_deref())
+        let named = std::env::var("SIXMOON_ADAPTER").ok().filter(|n| !n.trim().is_empty());
+        // NVIDIA's card where there is one (sixmoon runs on no other, [`refused_card`]): a
+        // laptop's monitor on the integrated GPU, or a second card of another maker, does not
+        // take the game away from it.
+        if named.is_none() && all.iter().any(|((_, nvidia), ..)| *nvidia) {
+            all.retain(|((_, nvidia), ..)| *nvidia);
+        }
+        pick_adapter(all, named.as_deref()).map(|((adapter, _), name, own)| (adapter, name, own))
     }
+}
+
+/// NVIDIA's PCI vendor id.
+pub const VENDOR_NVIDIA: u32 = 0x10DE;
+/// Microsoft's (the software adapter and the basic render driver).
+const VENDOR_MICROSOFT: u32 = 0x1414;
+
+/// Whether a card of this name and PCI vendor is NVIDIA's. Under Wine (Proton),
+/// vkd3d-proton and DXVK can give an NVIDIA card as AMD's to the program (when
+/// NVAPI is off), so there the Linux NVIDIA driver's own file says it.
+pub fn nvidia_card(name: &str, vendor: u32) -> bool {
+    vendor == VENDOR_NVIDIA || name.to_ascii_uppercase().contains("NVIDIA") || (on_wine() && std::path::Path::new(r"Z:\proc\driver\nvidia\version").is_file())
+}
+
+/// Whether this runs under Wine: its ntdll exports `wine_get_version`.
+fn on_wine() -> bool {
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
+    let ntdll: Vec<u16> = "ntdll.dll\0".encode_utf16().collect();
+    // SAFETY: ntdll is loaded in every process; both names end in NUL.
+    unsafe {
+        let module = GetModuleHandleW(ntdll.as_ptr());
+        !module.is_null() && GetProcAddress(module, c"wine_get_version".as_ptr().cast()).is_some()
+    }
+}
+
+/// The card the game runs on ([`hardware_adapter`], else Windows' first
+/// adapter, where a device made with no adapter named is): its name and PCI vendor.
+pub fn game_card() -> Option<(String, u32)> {
+    // SAFETY: plain DXGI queries.
+    unsafe {
+        let adapter = match hardware_adapter() {
+            Some((adapter, ..)) => adapter,
+            None => CreateDXGIFactory1::<IDXGIFactory1>().ok()?.EnumAdapters1(0).ok()?,
+        };
+        let desc = adapter.GetDesc1().ok()?;
+        let len = desc.Description.iter().position(|&c| c == 0).unwrap_or(desc.Description.len());
+        Some((String::from_utf16_lossy(&desc.Description[..len]), desc.VendorId))
+    }
+}
+
+/// sixmoon runs on NVIDIA cards only: it is made, tuned and tested on them (DLSS, DLSS
+/// frame generation, the ray tracing), and AMD's and Intel's (Arc) are neither tuned for
+/// nor looked after, so a start there is refused rather than left to run badly. This is
+/// the card refused, by its name (`None`: an NVIDIA card, go on). `software`: Microsoft's
+/// adapter is let through (the host device of the tests on a PC with no card); a start of
+/// the game never lets it through.
+pub fn refused_card(software: bool) -> Option<String> {
+    match game_card() {
+        Some((name, vendor)) if nvidia_card(&name, vendor) => None,
+        Some((_, VENDOR_MICROSOFT)) if software => None,
+        Some((name, _)) => Some(name.trim().to_owned()),
+        None => Some("(no graphics card found)".to_owned()),
+    }
+}
+
+/// What a refused start says ([`refused_card`]), in Portuguese, English and Spanish.
+pub fn refused_text(card: &str) -> String {
+    format!(
+        "Placa de vídeo: {card}\n\nO sixmoon só roda em placas NVIDIA (GeForce RTX). Ele é feito e testado só nelas; \
+         placas AMD e Intel (Arc) não são otimizadas nem têm suporte, então o jogo não abre nelas.\n\n\
+         Graphics card: {card}\n\nsixmoon runs on NVIDIA cards only (GeForce RTX). It is made and tested on them alone; \
+         AMD and Intel (Arc) cards are not optimised for or supported, so the game does not start on them.\n\n\
+         Tarjeta gráfica: {card}\n\nsixmoon solo funciona en tarjetas NVIDIA (GeForce RTX). Se hace y se prueba solo en ellas; \
+         las tarjetas AMD e Intel (Arc) no están optimizadas ni tienen soporte, así que el juego no se abre en ellas."
+    )
 }
 
 /// Own memory from which a card counts as one of its own, not an integrated GPU.
@@ -134,6 +208,17 @@ mod adapter_tests {
 
     fn name(all: Vec<Card>, named: Option<&str>) -> String {
         pick_adapter(all, named).unwrap().1
+    }
+
+    #[test]
+    fn only_nvidia_cards_are_nvidia() {
+        use super::{VENDOR_NVIDIA, nvidia_card};
+        assert!(nvidia_card("NVIDIA GeForce RTX 4070 Ti", VENDOR_NVIDIA));
+        // (by its name too, where a translation layer gives another vendor)
+        assert!(nvidia_card("NVIDIA GeForce RTX 3060", 0x1002));
+        assert!(!nvidia_card("AMD Radeon RX 7900 XTX", 0x1002));
+        assert!(!nvidia_card("Intel(R) Arc(TM) A770 Graphics", 0x8086));
+        assert!(!nvidia_card("Microsoft Basic Render Driver", 0x1414));
     }
 
     #[test]

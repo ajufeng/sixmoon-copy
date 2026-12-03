@@ -77,9 +77,11 @@ shaders and bindless resources that they lack. No setting changes that. An RTX
 
 ### AMD and Intel Arc cards
 
-This fork is built and tested on NVIDIA cards only. On AMD and Intel GPUs it
-may crash where an NVIDIA card doesn't, often inside the GPU driver. Reports
-with logs are still welcome.
+sixmoon is built, tuned and tested on NVIDIA cards only, and AMD and Intel
+(Arc) cards are not optimised for or supported. So it does not start on them:
+the launcher's Play is shut and says why, and `sixmoon.exe` itself stops with
+the same message. On a PC with an NVIDIA card and another GPU (a laptop's
+integrated one), the NVIDIA card is the one used.
 
 ### The game closes after about 20 seconds on the first start
 
@@ -129,20 +131,18 @@ offline local user, and the game carries on.
   Turn it on in Settings > System > Display > Graphics > Change default
   graphics settings, then restart the PC.
 - **On an RTX 20 or 30:** NVIDIA doesn't offer DLSS frame generation on these
-  cards, so AMD FSR 3 frame generation (2x at most) is used instead. It needs
-  AMD's FidelityFX files: run `sixmoon.exe get-fsr`.
+  cards. F1, MFG UNLOCKER (a mod, not ours) unlocks it there.
 - Frames are only generated while the game's window has the focus, and about
   a second passes after a change before they come.
 
-### I pressed N when asked to download NVIDIA's or AMD's files
+### I pressed N when asked to download NVIDIA's files
 
 `sixmoon.exe` remembers the answer and doesn't ask again. To get the files:
 
-- run `sixmoon.exe get-dlss` (NVIDIA's DLSS and frame generation files) or
-  `sixmoon.exe get-fsr` (AMD's FSR 3 files) from a command prompt in the
-  folder with `sixmoon.exe`;
-- or delete the `declined` file in `%LOCALAPPDATA%\sixmoon\nvidia-sdk\` or
-  `%LOCALAPPDATA%\sixmoon\amd-fidelityfx\`, and start again to be asked once
+- run `sixmoon.exe get-dlss` (NVIDIA's DLSS and frame generation files) from
+  a command prompt in the folder with `sixmoon.exe`;
+- or delete the `declined` file in `%LOCALAPPDATA%\sixmoon\nvidia-sdk\`, and
+  start again to be asked once
   more.
 
 ### `NGX evaluate feature failed 0xbad00005`

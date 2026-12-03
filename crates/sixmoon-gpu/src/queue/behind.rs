@@ -999,7 +999,11 @@ fn jobs_of(this: This, lists: &[This]) -> Vec<Job> {
 /// A signal of queue `this`: behind what it has in the line; if that is
 /// nothing, behind the flights in the air, or now.
 pub(super) fn signal(this: This, fence: This, value: u64) {
+    #[cfg(feature = "diagnostics")]
+    crate::fence::trip::asked(fence as usize, value);
     LANE.push_behind(this as usize, false, Job::Signal(crate::fence::FenceRef::retain(fence), value), || {
+        #[cfg(feature = "diagnostics")]
+        crate::fence::trip::lined(fence as usize, value);
         if !crate::host::late_signal(fence, value) {
             crate::fence::set(fence, value);
         }

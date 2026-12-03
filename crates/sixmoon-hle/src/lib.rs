@@ -39,6 +39,7 @@ pub use sixmoon_gpu::frame_phase;
 pub use sixmoon_gpu::frames_begun;
 
 pub mod awake;
+pub mod cheats;
 pub mod modules;
 #[cfg(windows)]
 pub mod mousehook;

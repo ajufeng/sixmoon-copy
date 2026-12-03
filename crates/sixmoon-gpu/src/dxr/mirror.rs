@@ -32,7 +32,7 @@ use super::{BUILD_DESC_BYTES, BuildDesc, ELEMENT_BYTES, Element, Geometry, Input
 /// Whether the structures are built again on the host (`SIXMOON_DXR_MIRROR=1`).
 pub fn on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| crate::switch::on("SIXMOON_DXR_MIRROR"))
+    *ON.get_or_init(|| super::part("SIXMOON_DXR_MIRROR"))
 }
 
 /// One instance, as `D3D12_RAYTRACING_INSTANCE_DESC` has it (64 bytes): the
@@ -106,6 +106,10 @@ struct Mirror {
     retired: std::collections::VecDeque<(u64, ID3D12Resource)>,
     /// The newest top level built: what a host trace would read.
     latest_top: u64,
+    /// Per top level (by the title address it mirrors): a buffer of one word per host
+    /// instance, the instance's place in the title's list (the host leaves some out, so its
+    /// instance indices are not the title's; the title's own traces record the title's).
+    indices: HashMap<u64, ID3D12Resource>,
 }
 
 impl Mirror {
@@ -260,6 +264,16 @@ pub fn bottom_kind(title: u64) -> Option<String> {
 }
 
 static BOTTOM_KINDS: std::sync::LazyLock<Mutex<HashMap<u64, String>>> = std::sync::LazyLock::new(Mutex::default);
+
+/// The host GPU address and bytes of the title instance indices of top level `title`'s host
+/// instances (one 32-bit word each, in the host's order), if it was built.
+pub fn top_indices(title: u64) -> Option<(u64, u64)> {
+    let m = MIRROR.lock().unwrap_or_else(|e| e.into_inner());
+    m.indices.get(&title).map(|b| {
+        // SAFETY: a live buffer of ours.
+        unsafe { (b.GetGPUVirtualAddress(), b.GetDesc().Width) }
+    })
+}
 
 /// The host GPU address of the structure mirroring title structure `title`, if one was built.
 pub fn host_structure(title: u64) -> Option<u64> {
@@ -1199,7 +1213,8 @@ fn build_all(host: &crate::host::HostList, builds: Vec<Build>) -> bool {
         // one the host has none of is left out.
         let mut kept = Vec::with_capacity(instances.len());
         let mut titles = Vec::new();
-        for chunk in instances.chunks_exact_mut(INSTANCE_BYTES) {
+        let mut places: Vec<u32> = Vec::new();
+        for (place, chunk) in instances.chunks_exact_mut(INSTANCE_BYTES).enumerate() {
             let title = qword(chunk, 56);
             COUNTS[INSTANCES].fetch_add(1, Ordering::Relaxed);
             note_instance(chunk, m.structures.contains_key(&title), title);
@@ -1218,6 +1233,7 @@ fn build_all(host: &crate::host::HostList, builds: Vec<Build>) -> bool {
             }
             kept.extend_from_slice(chunk);
             titles.push(title);
+            places.push(place as u32);
         }
         let n = (kept.len() / INSTANCE_BYTES) as u32;
         note_top_instances(dest, &kept, &titles);
@@ -1245,6 +1261,15 @@ fn build_all(host: &crate::host::HostList, builds: Vec<Build>) -> bool {
         if build(&device, &list, &mut m, dest, &inputs) {
             COUNTS[TOP_BUILT].fetch_add(1, Ordering::Relaxed);
             m.latest_top = dest;
+            // The title's place of each host instance (read by host traces that record hits
+            // the title's way). Written now: the buffer is new, nothing reads it yet.
+            if let Some((buffer, mapped)) = h.upload_buffer_own((places.len().max(1) * 4) as u64) {
+                // SAFETY: a mapped upload buffer of at least that many bytes.
+                unsafe { std::ptr::copy_nonoverlapping(places.as_ptr().cast::<u8>(), mapped, places.len() * 4) };
+                if let Some(old) = m.indices.insert(dest, buffer) {
+                    m.retire(old);
+                }
+            }
             let mut recent = RECENT_TOPS.lock().unwrap_or_else(|e| e.into_inner());
             if !recent.contains(&dest) {
                 recent.push_back(dest);

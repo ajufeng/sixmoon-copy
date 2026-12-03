@@ -6417,7 +6417,12 @@ impl Shadow {
     fn update_free(&self, from: usize, to: usize) -> usize {
         let prev = self.watched.load(Ordering::Relaxed);
         if prev != NOT_WATCHED {
-            if let Some((now, written)) = crate::watch::writes(from, to, true) {
+            #[cfg(feature = "diagnostics")]
+            let big = (to - from >= BIG_REFRESH).then(std::time::Instant::now);
+            let asked = crate::watch::writes(from, to, true);
+            #[cfg(feature = "diagnostics")]
+            let asked_at = big.map(|b| (b, b.elapsed()));
+            if let Some((now, written)) = asked {
                 // (A range whose blocks rest after a write has no guard now.)
                 let next = if prev == GUARDED || crate::watch::guarded(from, to) { GUARDED } else { 1 };
                 if next != prev {
@@ -6425,6 +6430,15 @@ impl Shadow {
                 }
                 let copied = self.copy_stale(from, to, now, &written);
                 self.refresh_check(from, to);
+                #[cfg(feature = "diagnostics")]
+                if let Some((began, asking)) = asked_at {
+                    let all = began.elapsed();
+                    BIG[0].fetch_add(1, Ordering::Relaxed);
+                    BIG[1].fetch_add(asking.as_nanos() as u64, Ordering::Relaxed);
+                    BIG[2].fetch_add((all - asking).as_nanos() as u64, Ordering::Relaxed);
+                    BIG[3].fetch_add(written.len() as u64, Ordering::Relaxed);
+                    BIG[4].fetch_add(copied as u64, Ordering::Relaxed);
+                }
                 #[cfg(feature = "diagnostics")]
                 {
                     use crate::copystat::{C, add};
@@ -6447,6 +6461,22 @@ impl Shadow {
         to - from
     }
 
+}
+
+/// Diagnostics: refreshes of 64 MiB or more (the title's 174 MB heap, 15 a frame), split.
+#[cfg(feature = "diagnostics")]
+const BIG_REFRESH: usize = 64 << 20;
+
+/// Since the last frame line, the refreshes of [`BIG_REFRESH`] or more: how many, nanoseconds
+/// asking what was written, nanoseconds after it (copying what was, the checks), pages found
+/// written, bytes copied.
+#[cfg(feature = "diagnostics")]
+static BIG: [AtomicU64; 5] = [const { AtomicU64::new(0) }; 5];
+
+/// [`BIG`], taken.
+#[cfg(feature = "diagnostics")]
+pub(crate) fn big_refreshes() -> [u64; 5] {
+    std::array::from_fn(|i| BIG[i].swap(0, Ordering::Relaxed))
 }
 
 /// Diagnostics: what Windows says of memory a copy found not write-watched

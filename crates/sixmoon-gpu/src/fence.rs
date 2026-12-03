@@ -262,10 +262,94 @@ fn block_until(_: This, value: u64) -> HRESULT {
     WAIT_FAILED
 }
 /// Moves the fence to `value` and sets the events that waited for it.
+/// Diagnostics: the round trip of the title's signals, from its call to the
+/// value being set, in three legs: the line getting to the signal (the
+/// submissions before it in the line prepared and sent), the flights before
+/// it landing beginning (the card running them, or the landing thread busy),
+/// and that landing until the value is set. The title waits on its own
+/// fences' values for the frame before the last (`host::bury_aside`), so this
+/// round trip is its frame.
+#[cfg(all(windows, feature = "diagnostics"))]
+pub(crate) mod trip {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    use std::time::Instant;
+
+    /// By (fence, value): asked, put behind the flights (or set), landing begun.
+    static OPEN: Mutex<Option<HashMap<(usize, u64), [Option<Instant>; 3]>>> = Mutex::new(None);
+    /// Trips ended since the last line, and the microseconds of each leg and
+    /// of the whole, summed, and the longest whole.
+    static DONE: Mutex<(u64, [u64; 4], u64)> = Mutex::new((0, [0; 4], 0));
+
+    fn note(fence: usize, value: u64, leg: usize) {
+        let mut open = OPEN.lock().unwrap_or_else(|e| e.into_inner());
+        let open = open.get_or_insert_with(HashMap::new);
+        if leg == 0 {
+            // (Bounded: a value never set is dropped once the map is large.)
+            if open.len() > 4096 {
+                open.clear();
+            }
+            open.insert((fence, value), [Some(Instant::now()), None, None]);
+        } else if let Some(stamps) = open.get_mut(&(fence, value)) {
+            stamps[leg].get_or_insert_with(Instant::now);
+        }
+    }
+
+    /// The title called Signal.
+    pub(crate) fn asked(fence: usize, value: u64) {
+        note(fence, value, 0);
+    }
+
+    /// The line got to it: put behind the flights in the air, or set now.
+    pub(crate) fn lined(fence: usize, value: u64) {
+        note(fence, value, 1);
+    }
+
+    /// The landing that sets it began.
+    pub(crate) fn landing(fence: usize, value: u64) {
+        note(fence, value, 2);
+    }
+
+    pub(super) fn set(fence: usize, value: u64) {
+        let Some(stamps) = OPEN.lock().unwrap_or_else(|e| e.into_inner()).as_mut().and_then(|o| o.remove(&(fence, value))) else {
+            return;
+        };
+        let now = Instant::now();
+        let Some(asked) = stamps[0] else { return };
+        let lined = stamps[1].unwrap_or(now);
+        let landing = stamps[2].unwrap_or(now).max(lined);
+        let us = |a: Instant, b: Instant| b.saturating_duration_since(a).as_micros() as u64;
+        let legs = [us(asked, lined), us(lined, landing), us(landing, now), us(asked, now)];
+        let mut done = DONE.lock().unwrap_or_else(|e| e.into_inner());
+        done.0 += 1;
+        for (sum, leg) in done.1.iter_mut().zip(legs) {
+            *sum += leg;
+        }
+        done.2 = done.2.max(legs[3]);
+        if done.0 >= 300 {
+            let n = done.0 as f64;
+            let ms = |i: usize| done.1[i] as f64 / n / 1000.0;
+            tracing::info!(
+                "the title's signals, round trip (mean of {}): {:.1} ms the line getting to them, {:.1} ms until the landing \
+                 that sets them began, {:.1} ms that landing; {:.1} ms in all, the longest {:.1} ms",
+                done.0,
+                ms(0),
+                ms(1),
+                ms(2),
+                ms(3),
+                done.2 as f64 / 1000.0
+            );
+            *done = (0, [0; 4], 0);
+        }
+    }
+}
+
 pub(crate) fn set(this: This, value: u64) {
     let fence = fence(this);
     #[cfg(all(windows, feature = "diagnostics"))]
     crate::timeline::told("a fence set", this as usize, value);
+    #[cfg(all(windows, feature = "diagnostics"))]
+    trip::set(this as usize, value);
     let mut waiters = fence.waiters.lock().unwrap_or_else(|e| e.into_inner());
     fence.value.store(value, Ordering::Release);
     waiters.retain(|&(wanted, event)| {
