@@ -705,10 +705,16 @@ pub fn number(id: &str) -> f32 {
     index(id).map_or(0.0, value)
 }
 
-/// Whether the tab's cheats are on in this run.
+/// Whether the tab's cheats are on in this run: turned on in it, or the save played on is
+/// already marked (its achievements are gone for good, so it is not asked again).
 pub fn enabled() -> bool {
     from_start();
-    ENABLED.load(Ordering::Relaxed)
+    ENABLED.load(Ordering::Relaxed) || on_marked_save()
+}
+
+/// The save played on (the slot read or written last) is marked as played with cheats or mods.
+fn on_marked_save() -> bool {
+    matches!(lock(&LOADED).as_ref(), Some((_, Some(Reason::MarkedSave))))
 }
 
 /// "Turn cheats on": from now on achievements are off for the run, and the saves it writes marked.
@@ -734,6 +740,9 @@ pub fn press(i: usize, step: isize, enter: bool) -> bool {
     if !enabled() {
         return false;
     }
+    // Open because the save is marked: the first cheat used turns them on for the run, so
+    // what is written after it is marked even if another slot is read later.
+    enable();
     match row.kind {
         Kind::Toggle => {
             let now = value(i) == 0.0;
@@ -781,6 +790,7 @@ pub fn press_entry(e: Entry) -> bool {
         Entry::Search => return search_type_picked(),
         Entry::NoMatch => return false,
     };
+    enable();
     tracing::info!(?ask, "cheat asked for");
     lock(&ASKED).push_back(ask);
     BUSY.store(true, Ordering::Relaxed);
@@ -1364,6 +1374,19 @@ mod tests {
         assert_eq!(back(), Some(7));
         assert_eq!(back(), Some(3));
         assert_eq!(back(), None);
+    }
+
+    #[test]
+    fn a_marked_save_opens_the_tab_without_turning_cheats_on_again() {
+        let was = lock(&LOADED).clone();
+        *lock(&LOADED) = Some(("SARC0015".into(), Some(Reason::MarkedSave)));
+        assert!(enabled() && on_marked_save());
+        *lock(&LOADED) = Some(("SARC0000".into(), None));
+        assert!(!on_marked_save());
+        assert_eq!(enabled(), ENABLED.load(Ordering::Relaxed), "an own save asks again");
+        *lock(&LOADED) = Some(("SARC0001".into(), Some(Reason::NotOwnSave)));
+        assert!(!on_marked_save(), "a save from elsewhere was never played with cheats here");
+        *lock(&LOADED) = was;
     }
 
     #[test]

@@ -469,7 +469,8 @@ pub(crate) fn recycle(lists: Vec<Detached>, ran: &[usize]) {
         if !ran.contains(&i) {
             continue;
         }
-        if IDLE.lock().unwrap_or_else(|e| e.into_inner()).0.len() >= IDLE_MOST.0 {
+        // One that did not close cannot be reset (`HostList::broken`): it goes.
+        if host.broken() || IDLE.lock().unwrap_or_else(|e| e.into_inner()).0.len() >= IDLE_MOST.0 {
             // Its submission has run: its prelude and read-backs serve another list.
             host.give_prelude();
             host.recycle_read_backs();
@@ -958,6 +959,14 @@ extern "system" fn reset(this: This, allocator: This, pipeline: This) -> HRESULT
         let list = unsafe { &mut *this.cast_mut().cast::<List>() };
         list.earlier.clear();
         list.gate.clear();
+        // Its host list did not close and was never submitted: it cannot be
+        // reset (`HostList::broken`), so the list takes another.
+        if list.host.as_ref().is_some_and(|h| h.broken()) {
+            list.host = fresh_list();
+            if let Some(fresh) = &list.host {
+                fresh.leave_open();
+            }
+        }
         // Left without a host list at its submission (`lazy`): it takes one
         // now, as a submission would have left it.
         if list.host.is_none()

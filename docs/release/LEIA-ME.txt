@@ -1,9 +1,18 @@
-sixmoon 1.2.5 (do srmoon)
+sixmoon 1.2.6 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.2.6
+- O JOGO NÃO FECHA MAIS QUANDO A PLACA RECUSA UM PACOTE DE DESENHO. Duas
+  vezes em umas 20 horas de jogo a placa recusou um, logo depois de começar
+  um vídeo, e o jogo fechava. Agora um pacote vazio roda no lugar dele: no
+  máximo falta um pedaço de um quadro, e o jogo continua.
+- CHEATS POR SAVE: num save que já foi jogado com cheats (as conquistas dele
+  já se foram), a aba Cheats abre sem pedir para ligar de novo. Num save que
+  ainda dá conquistas ela continua perguntando antes.
 
 O QUE HÁ DE NOVO NA 1.2.5
 - PAINEL F3 MAIS COMPLETO: mostra a versão do sixmoon, o modo (Qualidade,

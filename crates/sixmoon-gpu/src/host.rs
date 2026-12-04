@@ -1528,6 +1528,33 @@ fn create() -> anyhow::Result<Host> {
         let messages = debug
             .then(|| device.cast::<ID3D12InfoQueue>().ok())
             .flatten();
+        // `SIXMOON_D3D12_QUIET=1`: only errors are kept, and not the resource-state ones. A
+        // play session with the debug layer logged 155783 messages in three minutes (110 MB,
+        // 2026-12-04): 150694 of them message 538, a resource in another state than its use
+        // wants (the title's resources are not tracked state by state), the rest warnings.
+        // Kept, they come first when a list fails to close and hide the command that did it.
+        if let Some(queue) = &messages
+            && crate::switch::on("SIXMOON_D3D12_QUIET")
+        {
+            let mut severities = [D3D12_MESSAGE_SEVERITY_CORRUPTION, D3D12_MESSAGE_SEVERITY_ERROR];
+            let mut states = [D3D12_MESSAGE_ID(538)];
+            let filter = D3D12_INFO_QUEUE_FILTER {
+                AllowList: D3D12_INFO_QUEUE_FILTER_DESC {
+                    NumSeverities: severities.len() as u32,
+                    pSeverityList: severities.as_mut_ptr(),
+                    ..Default::default()
+                },
+                DenyList: D3D12_INFO_QUEUE_FILTER_DESC {
+                    NumIDs: states.len() as u32,
+                    pIDList: states.as_mut_ptr(),
+                    ..Default::default()
+                },
+            };
+            match queue.PushStorageFilter(&filter) {
+                Ok(()) => tracing::info!("D3D12 debug layer: only errors are kept (SIXMOON_D3D12_QUIET)"),
+                Err(e) => tracing::warn!(error = %e, "D3D12 debug layer: SIXMOON_D3D12_QUIET not applied"),
+            }
+        }
         // Streamline is given the device (DLSS, `SIXMOON_DLSS`); for frame
         // generation (`SIXMOON_FRAMEGEN`) the direct queue is made through
         // its device proxy.
@@ -1624,6 +1651,39 @@ pub(crate) fn warp_adapter() -> windows::core::Result<IDXGIAdapter> {
 
 #[cfg(test)]
 mod tests {
+    /// A list with an invalid command does not end the run (2026-12-04): it
+    /// runs with no work, and a list after it still does its own. A copy
+    /// past a buffer's end is refused at the close like the one that ended
+    /// two of his runs (E_INVALIDARG).
+    #[test]
+    fn a_list_that_does_not_close_has_an_empty_one_run_in_its_place() {
+        let Some(host) = super::host() else { return };
+        let (Some((a, a_bytes)), Some((b, b_bytes))) = (host.shared_buffer(1 << 16), host.shared_buffer(1 << 12)) else {
+            return;
+        };
+        // SAFETY: both mapped for their whole size; nothing runs on them yet.
+        unsafe {
+            std::ptr::write_bytes(a_bytes, 7, 1 << 16);
+            std::ptr::write_bytes(b_bytes, 0, 1 << 12);
+        }
+        let bad = host.new_list().unwrap();
+        // SAFETY: an open list; live buffers. The copy runs past `b`'s end.
+        unsafe { bad.list.CopyBufferRegion(&b, 0, &a, 0, 1 << 16) };
+        bad.close();
+        let good = host.new_list().unwrap();
+        // SAFETY: an open list; live buffers.
+        unsafe { good.list.CopyBufferRegion(&b, 64, &a, 0, 16) };
+        good.close();
+        host.execute(&[&bad, &good]);
+        // SAFETY: a plain query.
+        assert!(unsafe { host.device.GetDeviceRemovedReason() }.is_ok(), "the device is still there");
+        // SAFETY: mapped for its whole size; the lists have run.
+        let b_now = unsafe { std::slice::from_raw_parts(b_bytes, 1 << 12) };
+        assert_eq!(&b_now[64..80], &[7; 16], "the list after it did its copy");
+        assert_eq!(&b_now[..64], &[0; 64], "the list in its place copied nothing");
+        assert!(bad.broken() && !good.broken(), "the one that did not close is let go, not reset");
+    }
+
     /// A failed call waits a second; a success clears the wait.
     #[test]
     fn swap_chain_failures_retry_once_per_second_and_success_clears_the_wait() {
@@ -1886,6 +1946,12 @@ pub(crate) struct HostList {
     /// one, which keeps the most memory its list ever recorded into it, goes.
     allocator: Mutex<(ID3D12CommandAllocator, u64)>,
     pub(crate) list: ID3D12GraphicsCommandList,
+    /// Set when `list` did not close (a command in it was invalid): a list of
+    /// its own, closed, that runs in its place and only moves the textures
+    /// `list` used to the states it left them in
+    /// ([`HostList::stand_in_after_a_failed_close`]). A list that failed to
+    /// close cannot be reset again, so this one is thrown away, never reused.
+    stand_in: Mutex<Option<(ID3D12CommandAllocator, ID3D12GraphicsCommandList)>>,
     /// Work for submission time, in recorded order.
     deferred: Mutex<Deferred>,
     /// Upload memory for data the list's draws make (expanded vertices),
@@ -6896,6 +6962,7 @@ impl Host {
             Ok(HostList {
                 allocator: Mutex::new((allocator, now_ms())),
                 list,
+                stand_in: Mutex::new(None),
                 deferred: Mutex::default(),
                 scratch: Mutex::default(),
                 shared_scratch: Mutex::new(Scratch::shared()),
@@ -8441,7 +8508,7 @@ impl Host {
         let _order = self.submitted.lock().unwrap_or_else(|e| e.into_inner());
         // SAFETY: a closed list on our queue; the caller keeps it and what it names alive until `value`.
         unsafe {
-            self.queue.ExecuteCommandLists(&[Some(list.list.cast()?)]);
+            self.queue.ExecuteCommandLists(&[list.runs()]);
             // Execution has already been submitted. Returning an error here
             // would let the caller release resources without a completion
             // marker. Use the host's fatal GPU path; do not unwind teardown.
@@ -9162,7 +9229,7 @@ impl Host {
             if let Some(prelude) = list.prelude(&uploads, this_submission) {
                 lists.push(Some(prelude));
             }
-            lists.push(list.list.cast().ok());
+            lists.push(list.runs());
         }
         batch.fill();
         next("submit: the last refreshes");
@@ -9964,10 +10031,93 @@ impl HostList {
         }
         // SAFETY: our list.
         if let Err(e) = unsafe { self.list.Close() } {
-            fail(format_args!(
-                "a host command list did not close ({e}): a command recorded into it was invalid"
-            ));
+            self.stand_in_after_a_failed_close(&e);
         }
+    }
+
+    /// The list did not close: a command recorded into it was invalid. On his
+    /// 5090 that ended two runs in some twenty hours of play, both just after
+    /// the title began a video (2026-12-03 and 2026-12-04; a run with the
+    /// debug layer through sixteen videos saw none). Rather than end the run,
+    /// a list of its own runs in its place with no work in it: only each
+    /// texture moved from the state the list starts it in to the one it
+    /// leaves it in, which is what its prelude and the lists after it count
+    /// on. What the list drew is lost, a part of one frame. A list that failed
+    /// to close cannot be reset (E_INVALIDARG with its own allocator, a new
+    /// one or after another Close: 2026-12-04), so it is thrown away when it
+    /// would be reset ([`HostList::broken`]). The run still ends if the device
+    /// is gone, if the stand-in cannot be made, or with
+    /// `SIXMOON_CLOSE_FAIL_ENDS=1` (as before).
+    fn stand_in_after_a_failed_close(&self, e: &windows::core::Error) {
+        static STOOD_IN: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let Some(host) = host() else {
+            fail(format_args!("a host command list did not close ({e}): a command recorded into it was invalid"));
+        };
+        // SAFETY: a plain query.
+        let gone = unsafe { host.device.GetDeviceRemovedReason() }.is_err();
+        if gone || crate::switch::on("SIXMOON_CLOSE_FAIL_ENDS") {
+            fail(format_args!("a host command list did not close ({e}): a command recorded into it was invalid"));
+        }
+        // The debug layer's first error, when it is on: the command that did it.
+        let said = host.log_messages();
+        let barriers: Vec<D3D12_RESOURCE_BARRIER> = self
+            .states
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .filter(|(first, last, _)| first != last)
+            .map(|(first, last, texture)| {
+                transition(
+                    &texture.texture,
+                    D3D12_RESOURCE_STATES(*first as i32),
+                    D3D12_RESOURCE_STATES(*last as i32),
+                )
+            })
+            .collect();
+        // SAFETY: a new allocator and list of ours, recorded here and closed;
+        // the barriers name textures the list's states hold alive until the
+        // list is dropped, after its submission has run.
+        let made = unsafe {
+            host.device
+                .CreateCommandAllocator::<ID3D12CommandAllocator>(D3D12_COMMAND_LIST_TYPE_DIRECT)
+                .and_then(|allocator| {
+                    let list: ID3D12GraphicsCommandList =
+                        host.device.CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, &allocator, None)?;
+                    if !barriers.is_empty() {
+                        list.ResourceBarrier(&barriers);
+                    }
+                    list.Close()?;
+                    Ok((allocator, list))
+                })
+        };
+        match made {
+            Ok(stand_in) => *self.stand_in.lock().unwrap_or_else(|e| e.into_inner()) = Some(stand_in),
+            Err(again) => fail(format_args!(
+                "a host command list did not close ({e}): a command recorded into it was invalid;                  a list to run in its place could not be made ({again})"
+            )),
+        }
+        let n = STOOD_IN.fetch_add(1, Ordering::Relaxed) + 1;
+        tracing::error!(
+            stood_in = n,
+            textures_moved = barriers.len(),
+            debug_layer = said.as_deref().unwrap_or("off (a diagnostics build with SIXMOON_D3D12_DEBUG=1 names the command)"),
+            "a host command list did not close ({e}): a command recorded into it was invalid;              a list with no work runs in its place (what it drew is lost) and the game goes on"
+        );
+    }
+
+    /// The list to run for this one: itself, or the one that stands in for it
+    /// when it did not close.
+    pub(crate) fn runs(&self) -> Option<ID3D12CommandList> {
+        match &*self.stand_in.lock().unwrap_or_else(|e| e.into_inner()) {
+            Some((_, stand_in)) => stand_in.cast().ok(),
+            None => self.list.cast().ok(),
+        }
+    }
+
+    /// The list did not close and cannot be reset: it is dropped where it
+    /// would be reset and used again.
+    pub(crate) fn broken(&self) -> bool {
+        self.stand_in.lock().unwrap_or_else(|e| e.into_inner()).is_some()
     }
 
     /// `work` finds, on a thread of ours, refreshes that belong at this
@@ -10100,6 +10250,12 @@ impl HostList {
     /// Only after the list's last submission finished (every one is waited
     /// for).
     pub(crate) fn reset(&self) {
+        // The title's lists and recycled ones are let go instead
+        // (`HostList::broken`); one of our own that did not close ends the run,
+        // as every failed close did before.
+        if self.broken() {
+            fail(format_args!("a host command list that did not close was to be reset"));
+        }
         // Before the epoch moves on below.
         let left_open = self.still_left_open();
         self.changed_something();

@@ -1,8 +1,17 @@
-sixmoon 1.2.5 (by srmoon)
+sixmoon 1.2.6 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.2.6
+- THE GAME NO LONGER CLOSES WHEN THE CARD REFUSES A LIST OF DRAWING
+  COMMANDS. Twice in some 20 hours of play the card refused one, just after
+  a video began, and the game closed. Now a list with no work runs in its
+  place: at most a part of one frame is missing, and the game goes on.
+- CHEATS BY SAVE: on a save already played with cheats (its achievements
+  are gone for good), the Cheats tab opens without asking to turn cheats on
+  again. On a save that still gives achievements it still asks first.
 
 NEW IN 1.2.5
 - A FULLER F3 PANEL: it shows sixmoon's version, the mode (Quality,
