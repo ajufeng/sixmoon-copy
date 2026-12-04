@@ -38,7 +38,7 @@ windows-core = "0.62.2"
 blake3 = "1.8.7"
 memchr = "2.8.3"
 # Reading GHST Trainer's Rust source for `sixmoon get-cheat-data` (MIT or Apache-2.0).
-regex-automata = { version = "0.4.19", default-features = false, features = ["std", "syntax", "meta", "nfa-backtrack"] }
+regex-automata = { version = "0.4.19", default-features = false, features = ["std", "syntax", "meta"] }
 # SIMD-accelerated pure-Rust zlib/deflate (Zlib license, runtime AVX2/SSE4.2 dispatch).
 zlib-rs = { version = "0.6.8", default-features = false, features = ["std"] }
 walkdir = "2.5.1"
@@ -73,6 +73,19 @@ opt-level = 2
 
 [profile.release]
 debug = "line-tables-only"
+
+# Small rather than fast: they read a few hundred KB of source once (`sixmoon get-cheat-data`),
+# a log filter and the command line at start, and the release zip must stay under 10 MiB to be
+# uploaded (1.2.4). The program's own crate too: its commands, the launcher and what it patches
+# before the title starts; the title's frames run in the crates below it.
+[profile.release.package.sixmoon]
+opt-level = "s"
+[profile.release.package.regex-automata]
+opt-level = "z"
+[profile.release.package.regex-syntax]
+opt-level = "z"
+[profile.release.package.clap_builder]
+opt-level = "z"
 
 # The development build: release code generation plus the `diagnostics`
 # feature (`cargo build --profile diag -p sixmoon --features diagnostics`),
