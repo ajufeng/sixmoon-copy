@@ -428,7 +428,8 @@ pub(crate) fn documents_saves() -> Option<PathBuf> {
 
 /// What can be downloaded for the game, as JSON for the launcher: each one's id, whether it is
 /// here, and whether this PC wants it (DLSS on NVIDIA RTX cards, MFG Unlocker on the RTX 20 and
-/// 30, Direct3D 12's newer runtime where Windows' own does not run shader model 6.6).
+/// 30, Direct3D 12's newer runtime where Windows' own does not run shader model 6.6), and the F4
+/// cheats' lists and data (made from GHST Trainer's source, wanted by no PC).
 pub(crate) fn downloads() -> String {
     let program = std::env::current_exe().unwrap_or_default();
     let here = program.parent().map(Path::to_path_buf).unwrap_or_default();
@@ -441,10 +442,11 @@ pub(crate) fn downloads() -> String {
     let mfg = mfg_home().is_ok_and(|d| d.join(MFG_DLL).is_file());
     let item = |id: &str, have: bool, wanted: bool, mb: u32| format!("{{\"id\":\"{id}\",\"have\":{have},\"wanted\":{wanted},\"mb\":{mb}}}");
     format!(
-        "[{},{},{}]",
+        "[{},{},{},{}]",
         item("dlss", dlss, nvidia && rtx, 70),
         item("d3d12", d3d12, win10, 22),
-        item("mfg", mfg, older_rtx(&card), 5)
+        item("mfg", mfg, older_rtx(&card), 5),
+        item("cheats", crate::cheat_data::have(), false, 1)
     )
 }
 

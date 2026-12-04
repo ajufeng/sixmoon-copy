@@ -144,7 +144,7 @@ $script:Words = @{
     NavNews       = @('Novidades', 'What''s new', 'Novedades')
     NavAchieve    = @('Conquistas', 'Achievements', 'Logros')
     NavCheats     = @('Cheats', 'Cheats', 'Trucos')
-    CheatsText    = @('Os cheats ficam no F1, aba Cheats, durante o jogo. Aqui você escolhe quais já começam ligados quando o jogo abrir.', 'The cheats are in F1, Cheats tab, while playing. Here you pick which are already on when the game starts.', 'Los trucos están en F1, pestaña Trucos, durante el juego. Aquí eliges cuáles ya empiezan activados al abrir el juego.')
+    CheatsText    = @('Os cheats ficam no F4 (ou no F1, aba Cheats), durante o jogo. Aqui você escolhe quais já começam ligados quando o jogo abrir.', 'The cheats are in F4 (or F1, Cheats tab), while playing. Here you pick which are already on when the game starts.', 'Los trucos están en F4 (o F1, pestaña Trucos), durante el juego. Aquí eliges cuáles ya empiezan activados al abrir el juego.')
     CheatsStart   = @('Ligados ao abrir o jogo', 'On when the game starts', 'Activados al abrir el juego')
     CheatsInGame  = @('O resto (teleporte, carros, armas, dinheiro, clima, hora, personagem e mais) fica só no F1, durante o jogo. Lá a aba começa trancada: aperte "Ativar cheats" para liberar.', 'The rest (teleport, cars, weapons, money, weather, time, character and more) is only in F1, while playing. There the tab starts locked: press "Turn on cheats" to unlock it.', 'El resto (teletransporte, coches, armas, dinero, clima, hora, personaje y más) está solo en F1, durante el juego. Allí la pestaña empieza bloqueada: pulsa "Activar trucos" para desbloquearla.')
     CheatsSaved   = @('Salvo: vale na próxima vez que o jogo abrir.', 'Saved: it applies the next time the game starts.', 'Guardado: vale la próxima vez que se abra el juego.')
@@ -270,6 +270,9 @@ $script:Words = @{
     DlD3d         = @('Direct3D 12 novo da Microsoft (Agility SDK)', 'Microsoft''s newer Direct3D 12 (Agility SDK)', 'Direct3D 12 nuevo de Microsoft (Agility SDK)')
     DlD3dAbout    = @('Da Microsoft, do nuget.org (~22 MB). O Windows 10 precisa dele.', 'Microsoft''s, from nuget.org (~22 MB). Windows 10 needs it.', 'De Microsoft, de nuget.org (~22 MB). Windows 10 lo necesita.')
     DlMfg         = @('MFG Unlocker (mod de outra pessoa)', 'MFG Unlocker (someone else''s mod)', 'MFG Unlocker (mod de otra persona)')
+    DlCheats      = @('Listas e dados dos cheats (F4)', 'Cheat lists and data (F4)', 'Listas y datos de los trucos (F4)')
+    DlCheatsAbout = @('Carros, armas, personagens e o que os cheats precisam. O sixmoon monta neste PC a partir do código aberto do GHST Trainer, no GitHub (~0,5 MB).', 'Cars, weapons, characters and what the cheats need. sixmoon makes them on this PC from GHST Trainer''s open source, on GitHub (~0.5 MB).', 'Coches, armas, personajes y lo que necesitan los trucos. sixmoon los arma en este PC desde el código abierto de GHST Trainer, en GitHub (~0,5 MB).')
+    DlFailed      = @('O download não deu certo. Veja a internet e tente de novo.', 'The download did not work. Check the internet and try again.', 'La descarga no funcionó. Revisa internet e inténtalo de nuevo.')
     DlMfgAbout    = @('Geração de quadros DLSS nas RTX 20 e 30. A NVIDIA não dá suporte (~5 MB).', 'DLSS frame generation on RTX 20 and 30 cards. NVIDIA does not support it (~5 MB).', 'Generación de fotogramas DLSS en RTX 20 y 30. NVIDIA no lo soporta (~5 MB).')
     Have          = @('Instalado', 'Installed', 'Instalado')
     Missing       = @('Não baixado', 'Not downloaded', 'No descargado')
@@ -642,6 +645,7 @@ $watch.Add_Tick({
             $Win.WindowState = 'Normal'; $Win.Activate() | Out-Null
             if ($code -ne 0) { Open-Report $code; $next = 'report' }
         }
+        if ($kind -like 'dl-*' -and $code -ne 0) { Show-Toast (Tx 'DlFailed') }
         $script:Data = Get-LauncherData
         Show-Page $next
     }
@@ -1284,7 +1288,7 @@ function Show-Require {
     $Page.Children.Add($c) | Out-Null
 
     $Page.Children.Add((New-Sub (Tx 'DlTitle'))) | Out-Null
-    $names = @{ dlss = @('DlDlss', 'DlDlssAbout', 'get-dlss'); d3d12 = @('DlD3d', 'DlD3dAbout', 'get-d3d12'); mfg = @('DlMfg', 'DlMfgAbout', 'get-mfg') }
+    $names = @{ dlss = @('DlDlss', 'DlDlssAbout', 'get-dlss'); d3d12 = @('DlD3d', 'DlD3dAbout', 'get-d3d12'); mfg = @('DlMfg', 'DlMfgAbout', 'get-mfg'); cheats = @('DlCheats', 'DlCheatsAbout', 'get-cheat-data') }
     foreach ($dl in $Data.downloads) {
         $n = $names[[string]$dl.id]
         $accent = if ($dl.wanted -and -not $dl.have) { '#F472B6' } else { '' }
@@ -1632,6 +1636,22 @@ function Show-Cheats {
     $warn = New-Card '#F472B6'
     $warn.Child.Children.Add((New-Text ([string]$Data.menu.cheat_warning[$Lang]) 15 'SemiBold' '#F9A8D4')) | Out-Null
     $Page.Children.Add($warn) | Out-Null
+    # The lists and data the cheats need: made on this PC from GHST Trainer's source, never shipped.
+    $dl = @($Data.downloads | Where-Object { [string]$_.id -eq 'cheats' }) | Select-Object -First 1
+    if ($dl) {
+        $c = New-Card $(if ($dl.have) { '' } else { '#F472B6' })
+        $c.Child.Children.Add((New-Text (Tx 'DlCheats') 15 'SemiBold')) | Out-Null
+        $c.Child.Children.Add((New-Dim (Tx 'DlCheatsAbout'))) | Out-Null
+        $status = if ($dl.have) { '✓  ' + (Tx 'Have') } elseif ($script:RunningKind -eq 'dl-cheats') { Tx 'Downloading' } else { Tx 'Missing' }
+        $st = New-Text $status 13 'SemiBold' $(if ($dl.have) { '#86EFAC' } else { '#FCD34D' }); $st.Margin = '0,6,0,0'
+        $c.Child.Children.Add($st) | Out-Null
+        if (-not $dl.have) {
+            $b = New-Button (Tx 'Download') { Start-Sixmoon @('get-cheat-data') 'dl-cheats' }
+            $b.HorizontalAlignment = 'Left'; $b.Margin = '0,10,0,0'; $b.IsEnabled = -not $script:Running
+            $c.Child.Children.Add($b) | Out-Null
+        }
+        $Page.Children.Add($c) | Out-Null
+    }
     $list = @($Data.menu.cheats | Where-Object { $_.toggle })
     $now = @(([string](Read-Settings)['SIXMOON_CHEATS']) -split '[, ;]' | Where-Object { $_ })
     $Page.Children.Add((New-Sub (Tx 'CheatsStart'))) | Out-Null
@@ -1714,7 +1734,7 @@ function Get-PlayChecks {
     if ($script:Update) { & $add $true ((Tx 'CkUpdate') -f $script:Update) (Tx 'CkUpdateWhere') 'home' }
     if ($Data.build -and [string]$Data.build -eq 'unknown') { & $add $true (Tx 'CkCopy') (Tx 'CkCopyWhere') 'home' }
     if (-not $Data.preloaded) { & $add $true (Tx 'CkPreload') (Tx 'CkPreloadWhere') 'home' }
-    $names = @{ dlss = 'DlDlss'; d3d12 = 'DlD3d'; mfg = 'DlMfg' }
+    $names = @{ dlss = 'DlDlss'; d3d12 = 'DlD3d'; mfg = 'DlMfg'; cheats = 'DlCheats' }
     $missing = @($Data.downloads | Where-Object { $_.wanted -and -not $_.have } | ForEach-Object { if ($names[[string]$_.id]) { Tx $names[[string]$_.id] } else { [string]$_.id } })
     if ($missing) { & $add $true ((Tx 'CkDownload') -f ($missing -join ', ')) (Tx 'CkDownloadWhere') 'require' }
     $ramGb = [math]::Round([double]$Data.menu.pc.ram_mb / 1024)
@@ -1834,13 +1854,28 @@ $ReportWork = {
     New-Item -ItemType Directory -Force -Path $work | Out-Null
     $name = [IO.Path]::GetFileNameWithoutExtension($LogPath)
     $zip = Join-Path $work ("sixmoon-log-$Id.zip")
+    # The game's own crash note of this run, when it wrote one (its data folder's temp, named
+    # with the run's process id as the log is): where it broke, which the log does not say.
+    $crashes = @()
+    if ($name -match '-(\d+)$') {
+        $runId = $Matches[1]
+        $data = Join-Path $env:LOCALAPPDATA 'sixmoon\data'
+        $found = @(Get-ChildItem -LiteralPath $data -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem -LiteralPath (Join-Path $_.FullName 'temp') -Filter "*-$runId.crash.log" -File -ErrorAction SilentlyContinue
+        } | Sort-Object LastWriteTime -Descending | Select-Object -First 2)
+        foreach ($c in $found) {
+            $copy = Join-Path $work $c.Name
+            [IO.File]::WriteAllText($copy, (Clean (Read-Part $c.FullName 1MB 1MB)), (New-Object Text.UTF8Encoding $false))
+            $crashes += $copy
+        }
+    }
     # Discord takes files of up to 10 MB: less of the middle of a long log until it fits.
     foreach ($size in @(@(4MB, 28MB), @(2MB, 12MB), @(1MB, 4MB))) {
         $text = Clean (Read-Part $LogPath $size[0] $size[1])
         $txt = Join-Path $work "$name.log"
         [IO.File]::WriteAllText($txt, $text, (New-Object Text.UTF8Encoding $false))
         if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force }
-        Compress-Archive -LiteralPath $txt -DestinationPath $zip -CompressionLevel Optimal
+        Compress-Archive -LiteralPath (@($txt) + $crashes) -DestinationPath $zip -CompressionLevel Optimal
         Remove-Item -LiteralPath $txt -Force
         if ((Get-Item -LiteralPath $zip).Length -lt 9.5MB) { break }
     }

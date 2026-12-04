@@ -219,7 +219,8 @@ pub const ROWS: &[Row] = &[
     toggle("vitals", Player, Tx("Barras sempre cheias", "Bars always full", "Barras siempre llenas"), Tx("Enche o tempo todo o Foco de combate, o fôlego, a vida e as outras barras.", "Keeps Combat Focus, stamina, health and the other bars full all the time.", "Llena todo el tiempo el Foco de combate, el aguante, la vida y las otras barras.")),
     action("armour", Player, Tx("Encher vida e armadura", "Refill health and armour", "Llenar vida y armadura"), Tx("Todas as barras (vida, fôlego, armadura) no máximo, uma vez.", "Every bar (health, stamina, armour) to its most, once.", "Todas las barras (vida, aguante, armadura) al máximo, una vez.")),
     num("wanted", Player, 0.0, 6.0, 1.0, 0.0, "", Tx("Nível de procurado", "Wanted level", "Nivel de búsqueda"), Tx("Escolha de 0 a 6 estrelas; vale na hora.", "Pick 0 to 6 stars; applies at once.", "Elige de 0 a 6 estrellas; vale al momento.")),
-    action("clear_wanted", Player, Tx("Tirar procurado", "Clear wanted level", "Quitar búsqueda"), Tx("Some com as estrelas de procurado agora.", "Removes the wanted stars now.", "Quita las estrellas de búsqueda ahora.")),
+    action("clear_wanted", Player, Tx("Tirar procurado", "Clear wanted level", "Quitar búsqueda"), Tx("Some com as estrelas de procurado agora, e com as denúncias à polícia.", "Removes the wanted stars now, and the reports to the police.", "Quita las estrellas de búsqueda ahora, y las denuncias a la policía.")),
+    action("clear_reports", Player, Tx("Apagar denúncias à polícia", "Cancel police reports", "Borrar denuncias a la policía"), Tx("Cancela o que as testemunhas contaram à polícia sobre você, sem mexer nas estrelas.", "Cancels what witnesses told the police about you, without touching the stars.", "Cancela lo que los testigos contaron a la policía sobre ti, sin tocar las estrellas.")),
     action("wanted_up", Player, Tx("Mais uma estrela", "One more star", "Una estrella más"), Tx("Sobe uma estrela de procurado.", "Raises the wanted level by one star.", "Sube una estrella de búsqueda.")),
     toggle("never_wanted", Player, Tx("Nunca procurado", "Never wanted", "Nunca buscado"), Tx("A polícia nunca vem atrás de você: as estrelas ficam em zero.", "The police never come after you: the stars stay at zero.", "La policía nunca te persigue: las estrellas quedan en cero.")),
     toggle("invisible", Player, Tx("Invisível", "Invisible", "Invisible"), Tx("Ninguém vê você (você também some da tela).", "Nobody sees you (you vanish from the picture too).", "Nadie te ve (tú también desapareces).")),
@@ -255,6 +256,7 @@ pub const ROWS: &[Row] = &[
     action("weapons_gunslinger", Weapons, Tx("Conjunto: pistoleiro", "Set: gunslinger", "Conjunto: pistolero"), Tx("O conjunto de armas de pistoleiro do próprio jogo.", "The game's own gunslinger weapon set.", "El conjunto de armas de pistolero del propio juego.")),
     action("weapons_heavy", Weapons, Tx("Conjunto: pesadas", "Set: heavy", "Conjunto: pesadas"), Tx("O conjunto de armas pesadas do próprio jogo.", "The game's own heavy weapon set.", "El conjunto de armas pesadas del propio juego.")),
     action("weapons_stealth", Weapons, Tx("Conjunto: furtivas", "Set: stealth", "Conjunto: sigilo"), Tx("O conjunto de armas furtivas do próprio jogo.", "The game's own stealth weapon set.", "El conjunto de armas de sigilo del propio juego.")),
+    action("weapon_suppressed", Weapons, Tx("Arma com silenciador", "Suppressed weapon", "Arma con silenciador"), Tx("A pistola com silenciador que o próprio jogo dá numa missão. Vem com as listas dos cheats (launcher, aba Cheats).", "The suppressed pistol the game itself gives in a mission. Comes with the cheats' lists (launcher, Cheats page).", "La pistola con silenciador que el propio juego da en una misión. Viene con las listas de los trucos (launcher, página Trucos).")),
     // ---- Character (the people follow) ----
     action("ped_yourself", Character, Tx("Você mesmo", "Yourself", "Tú mismo"), Tx("Volta para o seu personagem de antes da primeira troca.", "Back to your own character from before the first swap.", "Vuelve a tu personaje de antes del primer cambio.")),
     // ---- Vehicle ----
@@ -395,17 +397,27 @@ pub struct Ped {
     pub name: String,
 }
 
+/// One of the game's loadouts that carries a suppressed weapon.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Loadout {
+    /// The loadout's hash (joaat of its name).
+    pub hash: u32,
+    pub name: String,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Lists {
     pub vehicles: Vec<Vehicle>,
     pub weapons: Vec<Weapon>,
+    pub loadouts: Vec<Loadout>,
     pub peds: Vec<Ped>,
 }
 
 const LISTS_FILE: &str = "trainer-lists.txt";
 
 /// `car|boat|air <tab> model <tab> name`, `weapon <tab> hash <tab> group <tab> name`,
-/// `ped <tab> hash <tab> name` lines; `#` lines and anything else are skipped.
+/// `loadout <tab> hash <tab> name`, `ped <tab> hash <tab> name` lines; `#` lines and anything else
+/// are skipped.
 fn parse_lists(text: &str) -> Lists {
     let mut out = Lists::default();
     for line in text.lines() {
@@ -423,6 +435,11 @@ fn parse_lists(text: &str) -> Lists {
             ["weapon", hash, group, name] => {
                 if let Ok(hash) = u32::from_str_radix(hash.trim_start_matches("0x"), 16) {
                     out.weapons.push(Weapon { hash, group: (*group).to_owned(), name: (*name).to_owned() });
+                }
+            }
+            ["loadout", hash, name] => {
+                if let Ok(hash) = u32::from_str_radix(hash.trim_start_matches("0x"), 16) {
+                    out.loadouts.push(Loadout { hash, name: (*name).to_owned() });
                 }
             }
             ["ped", hash, name] => {
@@ -465,6 +482,10 @@ pub enum Entry {
     Ped(usize),
     /// The page lists what `trainer-lists.txt` holds, and this PC has none.
     NoList,
+    /// The search of a page with a list: what is typed keeps the list to the names holding it.
+    Search,
+    /// Nothing of the list holds what is typed.
+    NoMatch,
 }
 
 /// The lines of `page`: its rows, then its list. The first page holds only "Turn cheats on"
@@ -478,24 +499,109 @@ pub fn entries(page: Page) -> Vec<Entry> {
         .map(|(i, _)| Entry::Row(i))
         .collect();
     let l = lists();
+    let listed = matches!(page, Weapons | Character | Cars | Boats | Aircraft);
+    let typed = search();
+    let holds = |name: &str, model: &str| typed.is_empty() || folded(name).contains(&typed) || folded(model).contains(&typed);
     let before = out.len();
     match page {
-        Weapons => out.extend((0..l.weapons.len()).map(Entry::Weapon)),
-        Character => out.extend((0..l.peds.len()).map(Entry::Ped)),
+        Weapons => out.extend(l.weapons.iter().enumerate().filter(|(_, w)| holds(&w.name, &w.group)).map(|(i, _)| Entry::Weapon(i))),
+        Character => out.extend(l.peds.iter().enumerate().filter(|(_, p)| holds(&p.name, "")).map(|(i, _)| Entry::Ped(i))),
         Cars | Boats | Aircraft => {
             let class = match page {
                 Cars => Class::Car,
                 Boats => Class::Boat,
                 _ => Class::Air,
             };
-            out.extend(l.vehicles.iter().enumerate().filter(|(_, v)| v.class == class).map(|(i, _)| Entry::Vehicle(i)));
+            out.extend(l.vehicles.iter().enumerate().filter(|(_, v)| v.class == class && holds(&v.name, &v.model)).map(|(i, _)| Entry::Vehicle(i)));
         }
         _ => {}
     }
-    if out.len() == before && matches!(page, Weapons | Character | Cars | Boats | Aircraft) {
+    let has_list = match page {
+        Weapons => !l.weapons.is_empty(),
+        Character => !l.peds.is_empty(),
+        Cars | Boats | Aircraft => !l.vehicles.is_empty(),
+        _ => false,
+    };
+    if listed && !has_list {
         out.push(Entry::NoList);
+    } else if listed {
+        if out.len() == before {
+            out.push(Entry::NoMatch);
+        }
+        // The search first: the line a page with a list opens on.
+        out.insert(0, Entry::Search);
     }
     out
+}
+
+/// `text` as the search compares it: lower case, without accents.
+fn folded(text: &str) -> String {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
+            'é' | 'è' | 'ê' | 'ë' => 'e',
+            'í' | 'ì' | 'î' | 'ï' => 'i',
+            'ó' | 'ò' | 'ô' | 'õ' | 'ö' => 'o',
+            'ú' | 'ù' | 'û' | 'ü' => 'u',
+            'ç' => 'c',
+            'ñ' => 'n',
+            c => c,
+        })
+        .collect()
+}
+
+/// What is typed in the search of the page shown (folded), and the letter a pad adds next.
+static SEARCH: Mutex<(String, usize)> = Mutex::new((String::new(), 0));
+/// The letters a pad picks from, with ◄ ►, for the search.
+pub const LETTERS: &[char] = &['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', ' ', '-'];
+/// The most a search holds.
+const SEARCH_MOST: usize = 24;
+
+/// What is typed in the search of the page shown.
+pub fn search() -> String {
+    lock(&SEARCH).0.clone()
+}
+
+/// `c` typed into the search (a letter, a digit, a space or a dash; anything else is not).
+pub fn search_type(c: char) -> bool {
+    let c = folded(&c.to_string()).chars().next().unwrap_or(c);
+    let mut s = lock(&SEARCH);
+    if !LETTERS.contains(&c) || s.0.chars().count() >= SEARCH_MOST || (c == ' ' && s.0.is_empty()) {
+        return false;
+    }
+    s.0.push(c);
+    true
+}
+
+/// The pad's letter added to the search.
+pub fn search_type_picked() -> bool {
+    let at = lock(&SEARCH).1;
+    search_type(LETTERS[at % LETTERS.len()])
+}
+
+/// The search's last letter taken away (`false`: it was empty).
+pub fn search_back() -> bool {
+    lock(&SEARCH).0.pop().is_some()
+}
+
+/// The search emptied (`false`: it was).
+pub fn search_clear() -> bool {
+    let mut s = lock(&SEARCH);
+    let had = !s.0.is_empty();
+    s.0.clear();
+    had
+}
+
+/// The pad's letter moved by `step`.
+pub fn search_pick(step: isize) {
+    let mut s = lock(&SEARCH);
+    s.1 = (s.1 as isize + step).rem_euclid(LETTERS.len() as isize) as usize;
+}
+
+/// The pad's letter.
+pub fn search_picked() -> char {
+    LETTERS[lock(&SEARCH).1 % LETTERS.len()]
 }
 
 /// Whether an entry is one of a long list's (Left and Right turn its page instead of changing it).
@@ -519,6 +625,7 @@ pub fn path() -> Vec<Page> {
 
 /// Opens `to` from the page shown, where line `at` was picked.
 pub fn open(to: Page, at: usize) {
+    search_clear();
     let mut nav = lock(&NAV);
     let from = nav.0;
     nav.1.push((from, at));
@@ -527,6 +634,7 @@ pub fn open(to: Page, at: usize) {
 
 /// Back one page: the line to pick there, or `None` on the first page.
 pub fn back() -> Option<usize> {
+    search_clear();
     let mut nav = lock(&NAV);
     let (to, at) = nav.1.pop()?;
     nav.0 = to;
@@ -535,6 +643,7 @@ pub fn back() -> Option<usize> {
 
 /// Back to the first page.
 pub fn home_page() {
+    search_clear();
     *lock(&NAV) = (Page::Main, Vec::new());
 }
 
@@ -669,6 +778,8 @@ pub fn press_entry(e: Entry) -> bool {
             note(None, Note::NoList);
             return false;
         }
+        Entry::Search => return search_type_picked(),
+        Entry::NoMatch => return false,
     };
     tracing::info!(?ask, "cheat asked for");
     lock(&ASKED).push_back(ask);
@@ -845,9 +956,9 @@ pub const CONFIRM: Tx = Tx(
     "Pulsa otra vez para activarlos. La partida guardada después se queda SIN LOGROS PARA SIEMPRE.",
 );
 pub const NO_LIST: Tx = Tx(
-    "A lista não está neste PC (falta o arquivo trainer-lists.txt na pasta do sixmoon).",
-    "The list is not on this PC (trainer-lists.txt is missing from sixmoon's folder).",
-    "La lista no está en este PC (falta trainer-lists.txt en la carpeta de sixmoon).",
+    "A lista não está neste PC. No launcher, aba Cheats, aperte Baixar.",
+    "The list is not on this PC. In the launcher, Cheats page, press Download.",
+    "La lista no está en este PC. En el launcher, página Trucos, pulsa Descargar.",
 );
 
 /// The name of what a note is about.
@@ -915,6 +1026,14 @@ pub fn about(e: Entry, lang: usize) -> String {
             Tx("Jogar como {name}. Só a pé. ◄ ► passam a página.", "Play as {name}. On foot only. ◄ ► turn the page.", "Jugar como {name}. Solo a pie. ◄ ► pasan la página.").get(lang).replace("{name}", &p.name)
         }
         Entry::NoList => NO_LIST.get(lang).to_owned(),
+        Entry::Search => Tx(
+            "Digite no teclado para achar pelo nome; Backspace apaga, Esc limpa. No controle: ◄ ► escolhem a letra, A põe, X apaga.",
+            "Type on the keyboard to find by name; Backspace deletes, Esc clears. On a pad: ◄ ► pick the letter, A adds it, X deletes.",
+            "Escribe en el teclado para buscar por nombre; Retroceso borra, Esc limpia. Con mando: ◄ ► eligen la letra, A la pone, X borra.",
+        )
+        .get(lang)
+        .to_owned(),
+        Entry::NoMatch => Tx("Nada com esse nome. Apague letras (Backspace ou X) ou limpe (Esc).", "Nothing by that name. Delete letters (Backspace or X) or clear it (Esc).", "Nada con ese nombre. Borra letras (Retroceso o X) o límpialo (Esc).").get(lang).to_owned(),
     }
 }
 
@@ -926,11 +1045,18 @@ pub fn name(e: Entry, lang: usize) -> String {
         Entry::Weapon(i) => subject_name(Subject::Weapon(i), lang),
         Entry::Ped(i) => subject_name(Subject::Ped(i), lang),
         Entry::NoList => Tx("(sem lista)", "(no list)", "(sin lista)").get(lang).to_owned(),
+        Entry::Search => format!("{} {}_", Tx("Pesquisar:", "Search:", "Buscar:").get(lang), search().to_uppercase()),
+        Entry::NoMatch => Tx("(nada encontrado)", "(nothing found)", "(nada encontrado)").get(lang).to_owned(),
     }
 }
 
 /// What the right of an entry's line shows: its state or value, and whether it is "on".
 pub fn shown_value(e: Entry, lang: usize) -> (String, bool) {
+    match e {
+        Entry::Search => return (format!("‹ {} ›", match search_picked() { ' ' => '␣', c => c.to_ascii_uppercase() }), false),
+        Entry::NoMatch | Entry::NoList => return (String::new(), false),
+        _ => {}
+    }
     let Entry::Row(i) = e else { return (DO_TEXT.get(lang).to_owned(), false) };
     let Some(row) = ROWS.get(i) else { return (String::new(), false) };
     let v = value(i);
@@ -1238,5 +1364,42 @@ mod tests {
         assert_eq!(back(), Some(7));
         assert_eq!(back(), Some(3));
         assert_eq!(back(), None);
+    }
+
+    #[test]
+    fn the_search_takes_letters_and_digits_without_accents_or_case() {
+        search_clear();
+        assert_eq!(folded("Ônibus Çé"), "onibus ce");
+        assert!(!search_type(' '), "no space first");
+        for c in ['B', 'á', '1', ' ', '-'] {
+            assert!(search_type(c), "{c}");
+        }
+        assert!(!search_type('!'));
+        assert_eq!(search(), "ba1 -");
+        assert!(search_back());
+        assert_eq!(search(), "ba1 ");
+        search_pick(-1);
+        assert_eq!(search_picked(), '-');
+        assert!(search_type_picked());
+        assert_eq!(search(), "ba1 -");
+        for _ in 0..40 {
+            search_type('z');
+        }
+        assert_eq!(search().chars().count(), SEARCH_MOST);
+        assert!(search_clear());
+        assert!(!search_clear());
+        assert!(!search_back());
+        search_pick(1);
+    }
+
+    #[test]
+    fn a_new_page_starts_with_an_empty_search() {
+        home_page();
+        search_type('x');
+        open(Weapons, 2);
+        assert_eq!(search(), "");
+        search_type('y');
+        assert_eq!(back(), Some(2));
+        assert_eq!(search(), "");
     }
 }

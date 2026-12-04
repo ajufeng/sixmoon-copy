@@ -23,9 +23,13 @@ fn files(dir: &Path, out: &mut Vec<PathBuf>) {
 /// The installer (`apps/sixmoon-setup`, 1.2.2) is left out of it altogether: it has no
 /// dependencies and translates nothing, and its entry in the lock would otherwise have thrown
 /// away every player's shader cache the day it was added.
+///
+/// So are the dependencies the `sixmoon` program itself took on later for what translates
+/// nothing ([`APP_ONLY`]): the cheats' data it builds (1.2.4) would have done the same.
 fn same_own_versions(lock: &[u8]) -> Vec<u8> {
     let text = String::from_utf8_lossy(lock);
     let text = without_package(&text, "sixmoon-setup");
+    let text = without_dependencies(&text, "sixmoon", APP_ONLY);
     let mut out = String::with_capacity(text.len());
     let mut own = false;
     for line in text.split_inclusive('\n') {
@@ -39,6 +43,23 @@ fn same_own_versions(lock: &[u8]) -> Vec<u8> {
         out.push_str(line);
     }
     out.into_bytes()
+}
+
+/// Dependencies of the `sixmoon` program that no translation depends on: `regex-automata`, for
+/// reading the cheats' source (`apps/sixmoon/src/cheat_data.rs`, 1.2.4).
+const APP_ONLY: &[&str] = &["regex-automata"];
+
+/// `lock` with the lines naming `deps` taken out of the dependencies of the `[[package]]`
+/// entry of `name`.
+fn without_dependencies(lock: &str, name: &str, deps: &[&str]) -> String {
+    let start = format!("[[package]]\nname = \"{name}\"\n");
+    let Some(at) = lock.find(&start) else { return lock.to_owned() };
+    let end = lock[at..].find("\n\n").map_or(lock.len(), |n| at + n);
+    let entry: String = lock[at..end]
+        .split_inclusive('\n')
+        .filter(|line| !deps.iter().any(|d| line.trim() == format!("\"{d}\",") || line.trim() == format!("\"{d}\"")))
+        .collect();
+    format!("{}{}{}", &lock[..at], entry, &lock[end..])
 }
 
 /// `lock` without the `[[package]]` entry of `name` (and the blank line after it).

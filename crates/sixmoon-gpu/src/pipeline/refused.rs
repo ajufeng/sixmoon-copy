@@ -190,6 +190,9 @@ struct Seen {
     retried: u64,
     retry_made: u64,
     changed: bool,
+    /// The times each pipeline was refused by the driver for want of memory
+    /// and put off ([`short_again`]).
+    short: std::collections::HashMap<String, u32>,
 }
 
 static SEEN: Mutex<Option<Seen>> = Mutex::new(None);
@@ -203,6 +206,7 @@ fn seen<T>(f: impl FnOnce(&mut Seen) -> T) -> T {
         retried: 0,
         retry_made: 0,
         changed: false,
+        short: std::collections::HashMap::new(),
     }))
 }
 
@@ -227,6 +231,10 @@ pub(crate) fn failed(
 ) {
     let key = key(shaders);
     let hr = error.code().0 as u32;
+    if hr == E_OUTOFMEMORY && !crate::memguard::deferred() && seen(|s| short_again(&mut s.short, &key)) {
+        crate::memguard::driver_short(stage, &key);
+        return;
+    }
     let host = crate::host::host();
     let removed = host
         // SAFETY: a plain query of the device.
@@ -262,6 +270,29 @@ pub(crate) fn failed(
             "host pipeline failed (logged once per key)"
         );
     }
+}
+
+/// `E_OUTOFMEMORY`, as an `HRESULT`'s bits.
+const E_OUTOFMEMORY: u32 = 0x8007_000E;
+
+/// How many times one pipeline the driver refused for want of memory is put
+/// off and made again (a second or more apart, `pipeline::make`) before it is
+/// taken as refused for the run.
+const SHORT_TRIES: u32 = 120;
+
+/// Whether a pipeline the driver refused for want of memory is put off (made
+/// again later) rather than refused for the run, counting the time in `tries`.
+///
+/// Two hours into a run, with 41 GB of the PC's memory committed, the driver
+/// refused one compute pipeline so (0x8007000e) and it was taken as refused
+/// for good: the keypad of a locked door showed no digits and no selection
+/// for the rest of the run, though a run started afresh made it at once
+/// (4 December 2026). The guard's own refusals (`crate::memguard`) were
+/// made again already; the driver's were not.
+fn short_again(tries: &mut std::collections::HashMap<String, u32>, key: &str) -> bool {
+    let n = tries.entry(key.to_owned()).or_default();
+    *n += 1;
+    *n <= SHORT_TRIES
 }
 
 /// The result of a `SIXMOON_SHADER_CAPS` retry.
@@ -322,5 +353,21 @@ pub(crate) fn summary(always: bool) {
             "pipeline failures: {failed} host pipelines failed ({}), {untranslated} shaders do not translate",
             if reasons.is_empty() { "none" } else { &reasons }
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{SHORT_TRIES, short_again};
+
+    #[test]
+    fn a_pipeline_the_driver_refused_for_memory_is_made_again_for_a_while() {
+        let mut tries = std::collections::HashMap::new();
+        for _ in 0..SHORT_TRIES {
+            assert!(short_again(&mut tries, "a"));
+        }
+        // Then refused for the run, as any other refusal; another pipeline has its own count.
+        assert!(!short_again(&mut tries, "a"));
+        assert!(short_again(&mut tries, "b"));
     }
 }

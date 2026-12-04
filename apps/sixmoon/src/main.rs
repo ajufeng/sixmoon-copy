@@ -4,6 +4,8 @@
 //! the user's cache directory (outside the repository).
 
 mod census;
+#[cfg(windows)]
+mod cheat_data;
 mod inspect;
 #[cfg(windows)]
 mod play;
@@ -539,6 +541,23 @@ enum Command {
     /// it by itself then.
     #[cfg(windows)]
     GetMfg,
+    /// Make the F4 cheats' lists and data on this PC (trainer-lists.txt and
+    /// trainer-sites.txt in %LOCALAPPDATA%\sixmoon) from GHST Trainer's public
+    /// source (github.com/yrndeen/ghst-trainer, GPL-3.0-or-later), at the
+    /// version sixmoon was tested with, and the loadout names of ScriptHook
+    /// VI's NativeDB (CC BY 4.0): about 0.5 MB from GitHub.
+    #[cfg(windows)]
+    GetCheatData {
+        /// Read GHST's source from this folder (its workspace) instead of GitHub.
+        #[arg(long)]
+        from: Option<PathBuf>,
+        /// Read the NativeDB's loadouts.tsv from this file instead of GitHub.
+        #[arg(long)]
+        loadouts: Option<PathBuf>,
+        /// Write the two files into this folder instead of sixmoon's.
+        #[arg(long)]
+        to: Option<PathBuf>,
+    },
     /// Show the pads the game would read and, live, what each generic HID
     /// pad (a no-name USB pad and the like) sends: its button numbers, for
     /// `SIXMOON_PAD_BUTTONS` in `sixmoon-settings.txt`, its sticks and hat,
@@ -816,6 +835,8 @@ fn main() -> Result<()> {
         Command::GetD3d12 => play::get_d3d12(),
         #[cfg(windows)]
         Command::GetMfg => play::get_mfg(),
+        #[cfg(windows)]
+        Command::GetCheatData { from, loadouts, to } => cheat_data::get(from.as_deref(), loadouts.as_deref(), to.as_deref()),
         #[cfg(windows)]
         Command::Pads { seconds } => {
             play::pad_settings();

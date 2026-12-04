@@ -165,6 +165,7 @@ natives! {
     SET_MAX_WANTED_LEVEL = 0x11DC_91E6_D75B_42D3, 1;
     GET_MAX_WANTED_LEVEL = 0x1D48_67B5_2FB3_052E, 0;
     VI_RAISE_PLAYER_WANTED_LEVEL = 0x88C9_7E5E_37D8_2C5F, 3;
+    CANCEL_ALL_POLICE_REPORTS = 0x898F_4E90_4B06_F050, 0;
     SET_PED_CAN_RAGDOLL = 0xA95A_B1D5_4ED7_C88F, 3;
     SET_PED_INFINITE_AMMO_CLIP = 0x4943_58BE_0455_E1F9, 3;
     SET_PED_MOVE_RATE_OVERRIDE = 0x5AF5_C62E_F7A4_07F0, 3;
@@ -1082,6 +1083,7 @@ mod imp {
                         if on {
                             let me = self.me()?;
                             self.call(n::CLEAR_PLAYER_WANTED_LEVEL, &[me[0], me[1]])?;
+                            self.call(n::CANCEL_ALL_POLICE_REPORTS, &[])?;
                         }
                     }
                     "invisible" => {
@@ -1227,6 +1229,18 @@ mod imp {
                     return done;
                 }
                 match row.id {
+                    // The game's loadouts with a suppressed weapon (the cheats' lists): no native
+                    // puts a suppressor on a weapon one has.
+                    "weapon_suppressed" => {
+                        let sets = &sixmoon_gpu::cheats::lists().loadouts;
+                        if sets.is_empty() {
+                            return Ok(Some(Note::NoList));
+                        }
+                        let me = self.me()?;
+                        for set in sets {
+                            self.call(n::GIVE_WEAPON_COLLECTION_TO_PED, &[me[0], me[1], u64::from(set.hash), u64::from(super::joaat("loadout"))])?;
+                        }
+                    }
                     "heal" => {
                         let me = self.me()?;
                         let most = out_i(&self.call(n::GET_ENTITY_MAX_HEALTH, &[me[0], me[1], 0])?);
@@ -1238,7 +1252,14 @@ mod imp {
                     }
                     "armour" => self.vitals(self.me()?)?,
                     "wanted" => self.wanted(value as i32)?,
-                    "clear_wanted" => self.wanted(0)?,
+                    "clear_wanted" => {
+                        self.wanted(0)?;
+                        self.call(n::CANCEL_ALL_POLICE_REPORTS, &[])?;
+                    }
+                    // What witnesses told the police about the player (NativeDB: corroborated).
+                    "clear_reports" => {
+                        self.call(n::CANCEL_ALL_POLICE_REPORTS, &[])?;
+                    }
                     "wanted_up" => {
                         let me = self.me()?;
                         let level = out_i(&self.call(n::GET_PLAYER_WANTED_LEVEL, &[me[0], me[1]])?).clamp(0, 5);

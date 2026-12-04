@@ -87,10 +87,12 @@ pub enum SettingsPadMode {
 #[cfg(windows)]
 pub fn settings_pad_mode() -> SettingsPadMode {
     static MODE: std::sync::OnceLock<SettingsPadMode> = std::sync::OnceLock::new();
+    // A pad moves through the menu F1 or F4 opened unless asked off (1.2.4). Both sticks clicked
+    // together open it only when asked (`1`): in the game they are a move of its own.
     *MODE.get_or_init(|| match std::env::var("SIXMOON_MENU_PAD").as_deref() {
-        Ok("menu") => SettingsPadMode::MenuOnly,
         Ok("1") => SettingsPadMode::StickShortcut,
-        _ => SettingsPadMode::Off,
+        Ok("0") => SettingsPadMode::Off,
+        _ => SettingsPadMode::MenuOnly,
     })
 }
 /// The F1 settings menu is shown (`host/menu.rs`): the title gets no keyboard meanwhile

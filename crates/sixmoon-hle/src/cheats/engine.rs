@@ -100,7 +100,7 @@ impl Work {
 }
 
 /// What every row says without the data file.
-const NO_FILE: &str = "the trainer's data file is not on this PC";
+const NO_FILE: &str = "the cheats' data is not on this PC (the launcher's Cheats page downloads it)";
 
 macro_rules! sites {
     ($($name:ident),* $(,)?) => {

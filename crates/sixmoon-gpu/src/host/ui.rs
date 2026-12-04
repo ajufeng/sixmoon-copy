@@ -380,6 +380,12 @@ impl Gdi {
     }
 
     fn with_dc<R>(text: &str, face: Face, size: u32, f: impl FnOnce(HDC, HFONT, RECT) -> R) -> R {
+        // Nothing to draw: no DC either. An empty text's pointer is a dangling one (2, a u16's
+        // alignment), and DrawTextW read it even with a length of 0 (1.2.4, F4's panel measuring
+        // the empty state of "nothing found": the game closed).
+        if text.is_empty() {
+            return f(HDC::default(), HFONT::default(), RECT::default());
+        }
         // SAFETY: a screen-compatible DC of our own, freed here.
         unsafe {
             let dc = CreateCompatibleDC(None);
@@ -558,7 +564,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn text_is_rendered_with_coverage_and_wraps() {
+    fn an_empty_text_takes_no_room_and_is_not_drawn() {
+        let style = Style { face: Face::Heading, size: 20, colour: Rgba(255, 255, 255, 255), align: Align::Right, upper: true };
+        assert_eq!(Canvas::measure("", style), (0, 0));
+        let mut canvas = Canvas::new(64, 32);
+        assert_eq!(canvas.text("", 60, 2, style), (0, 0));
+        assert_eq!(Canvas::wrap("", 50, style), [String::new()]);
+        assert_eq!(Canvas::wrap(" a  b ", 500, style).len(), 1);
+    }
+
+    #[test]
+        fn text_is_rendered_with_coverage_and_wraps() {
         let style = Style { face: Face::Body, size: 20, colour: Rgba(255, 255, 255, 255), align: Align::Left, upper: false };
         let mut canvas = Canvas::new(200, 60);
         let (w, h) = canvas.text("Sixmoon", 4, 4, style);

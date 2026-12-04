@@ -27,7 +27,7 @@ use std::time::Duration;
 use windows::Win32::Graphics::Direct3D12::*;
 use windows::Win32::Graphics::Dxgi::Common::*;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    GetAsyncKeyState, GetKeyNameTextW, MAPVK_VK_TO_VSC_EX, MapVirtualKeyW, VK_DOWN, VK_ESCAPE, VK_F1, VK_LEFT, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_TAB, VK_UP,
+    GetAsyncKeyState, GetKeyNameTextW, MAPVK_VK_TO_VSC_EX, MapVirtualKeyW, VK_BACK, VK_DOWN, VK_ESCAPE, VK_F1, VK_F4, VK_LEFT, VK_NEXT, VK_PRIOR, VK_RETURN, VK_RIGHT, VK_TAB, VK_UP,
 };
 use windows_sys::Win32::Foundation::{POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::ScreenToClient;
@@ -842,12 +842,33 @@ pub fn settings_pad_key(key: Option<u16>) {
 /// `CAPTURED | vk` (a binding being changed) instead of the watched keys.
 static CAPTURE: AtomicBool = AtomicBool::new(false);
 const CAPTURED: u16 = 0x1000;
+/// A pad's open/close (both sticks clicked): the menu reopens as it was closed, the cheats panel
+/// or the whole menu. And a pad's Y: the whole menu and the cheats panel swapped (the input
+/// module's `menu_pad`).
+const PAD_TOGGLE: u16 = 0x2001;
+const PAD_SWAP: u16 = 0x2002;
+
+/// The keys typed into the cheats' search while the menu is open: Backspace, Space, the digits
+/// (and the keypad's), the letters.
+fn typed_key(vk: u8) -> bool {
+    matches!(vk, 0x08 | 0x20 | 0x30..=0x39 | 0x41..=0x5A | 0x60..=0x69)
+}
+
+/// The character a typed key stands for (not Backspace).
+fn typed_char(vk: u16) -> Option<char> {
+    match vk {
+        0x20 => Some(' '),
+        0x30..=0x39 | 0x41..=0x5A => char::from_u32(u32::from(vk)).map(|c| c.to_ascii_lowercase()),
+        0x60..=0x69 => char::from_u32(u32::from(vk - 0x30)),
+        _ => None,
+    }
+}
 
 fn keys() -> &'static Mutex<Vec<u16>> {
     static KEYS: OnceLock<Mutex<Vec<u16>>> = OnceLock::new();
     KEYS.get_or_init(|| {
         let _ = std::thread::Builder::new().name("settings menu keys".into()).spawn(|| {
-            const WATCHED: [u16; 11] = [VK_F1, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_ESCAPE, VK_TAB, VK_PRIOR, VK_NEXT, VK_LBUTTON];
+            const WATCHED: [u16; 12] = [VK_F1, VK_F4, VK_UP, VK_DOWN, VK_LEFT, VK_RIGHT, VK_RETURN, VK_ESCAPE, VK_TAB, VK_PRIOR, VK_NEXT, VK_LBUTTON];
             let mut was = [false; WATCHED.len()];
             let mut all_was = [false; 256];
             loop {
@@ -859,11 +880,11 @@ fn keys() -> &'static Mutex<Vec<u16>> {
                 let capturing = CAPTURE.load(Ordering::Relaxed);
                 if capturing {
                     // Every key and mouse button (not the generic Shift/Ctrl/Alt, which the
-                    // left/right ones stand for; not F1, the menu's own).
+                    // left/right ones stand for; not F1 and F4, the menu's own).
                     for vk in 1..=0xFE_u8 {
                         // SAFETY: a plain query.
                         let down = ours && unsafe { GetAsyncKeyState(i32::from(vk)) } < 0;
-                        let skip = matches!(vk, 3 | 7 | 0x0A..=0x0C | 0x10..=0x12 | 0x70);
+                        let skip = matches!(vk, 3 | 7 | 0x0A..=0x0C | 0x10..=0x12 | 0x70 | 0x73);
                         if down && !all_was[vk as usize] && !skip {
                             keys().lock().unwrap_or_else(|e| e.into_inner()).push(CAPTURED | u16::from(vk));
                             CAPTURE.store(false, Ordering::Relaxed);
@@ -880,9 +901,19 @@ fn keys() -> &'static Mutex<Vec<u16>> {
                     was[i] = down;
                 }
                 if !capturing {
+                    // Letters for the cheats' search, while the menu is open (not with Ctrl or Alt).
+                    // SAFETY: plain queries.
+                    let typing = ours
+                        && crate::SETTINGS_MENU_OPEN.load(Ordering::Relaxed)
+                        && unsafe { GetAsyncKeyState(0x11) } >= 0
+                        && unsafe { GetAsyncKeyState(0x12) } >= 0;
                     for vk in 1..=0xFE_u8 {
                         // SAFETY: a plain query.
-                        all_was[vk as usize] = ours && unsafe { GetAsyncKeyState(i32::from(vk)) } < 0;
+                        let down = ours && unsafe { GetAsyncKeyState(i32::from(vk)) } < 0;
+                        if typing && down && !all_was[vk as usize] && typed_key(vk) {
+                            keys().lock().unwrap_or_else(|e| e.into_inner()).push(u16::from(vk));
+                        }
+                        all_was[vk as usize] = down;
                     }
                 }
             }
@@ -1055,6 +1086,8 @@ const CONTROLS: &[(L3, &[Key])] = &[
         bind(8, "Rádio · seta esquerda do carro (para a esquerda)", "Radio · left turn signal (left)", "Radio · intermitente izquierdo (izquierda)"),
         bind(9, "Seta direita do carro · parceiro (para a direita)", "Right turn signal · partner (right)", "Intermitente derecho · compañero (derecha)"),
         key("F1", "Este menu", "This menu", "Este menú"),
+        key("F4", "Cheats no canto direito, com o jogo à vista", "Cheats at the right, with the game in view", "Trucos a la derecha, con el juego a la vista"),
+        key("Y", "No controle, com o menu aberto: troca o menu e os cheats", "On a pad, the menu open: swaps the menu and the cheats", "Con mando, el menú abierto: cambia el menú y los trucos"),
         key("F3", "Painel de números da camada", "The layer's stats panel", "Panel de números de la capa"),
     ]),
 ];
@@ -1280,6 +1313,11 @@ pub(super) struct Menu {
     capturing: Option<usize>,
     /// Bindings changed in this run, saved with the settings.
     bindings: Vec<(String, String)>,
+    /// Shown as F4 shows it: only the Cheats tab, in a panel at the right of the picture, the
+    /// game seen beside it (as a trainer's own menu is).
+    side: bool,
+    /// The menu was last closed from the cheats panel (a pad reopens it so).
+    last_side: bool,
 }
 
 impl Menu {
@@ -1299,7 +1337,7 @@ impl Menu {
         let values: Vec<String> = ITEMS.iter().map(|i| get(i.var)).collect();
         note_mnk(&values);
         let notice = start_notice();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), side: false, last_side: false }
     }
 
     fn open() -> bool {
@@ -1593,6 +1631,15 @@ impl Menu {
             if vk & CAPTURED != 0 {
                 continue;
             }
+            let dialog = self.asking || self.asking_preload || self.asking_recommend;
+            let vk = match vk {
+                PAD_TOGGLE if open && !dialog => if self.side { VK_F4 } else { VK_F1 },
+                PAD_TOGGLE if !open && self.last_side => VK_F4,
+                PAD_TOGGLE => VK_F1,
+                PAD_SWAP if open && !dialog => if self.side { VK_F1 } else { VK_F4 },
+                PAD_SWAP => continue,
+                vk => vk,
+            };
             if open && self.asking_recommend {
                 match vk {
                     VK_RETURN => self.answer_recommend(true),
@@ -1650,6 +1697,11 @@ impl Menu {
                 self.changed = true;
                 continue;
             }
+            // Esc with something typed in the cheats' search empties it first.
+            if open && vk == VK_ESCAPE && self.tab == CHEATS_TAB && crate::cheats::search_clear() {
+                self.after_search();
+                continue;
+            }
             // Esc on a page of the Cheats tab goes back a page, not out of the menu.
             if open
                 && vk == VK_ESCAPE
@@ -1662,7 +1714,22 @@ impl Menu {
                 self.changed = true;
                 continue;
             }
+            // F4: the Cheats tab alone, at the right (again: closed). F1 over it: the whole menu.
+            if vk == VK_F4 || (open && self.side && vk == VK_F1) {
+                let side = vk == VK_F4 && !(open && self.side);
+                crate::SETTINGS_MENU_OPEN.store(side || vk == VK_F1, Ordering::Relaxed);
+                if side && self.tab != CHEATS_TAB {
+                    self.go_tab(CHEATS_TAB);
+                }
+                self.side = side;
+                self.last_side = side || vk == VK_F4;
+                self.note.clear();
+                self.changed = true;
+                continue;
+            }
             if vk == VK_F1 || (open && vk == VK_ESCAPE) {
+                self.last_side = open && self.side;
+                self.side = false;
                 crate::SETTINGS_MENU_OPEN.store(!open && vk == VK_F1, Ordering::Relaxed);
                 self.note.clear();
                 self.changed = true;
@@ -1839,6 +1906,22 @@ impl Menu {
         match vk {
             VK_UP => self.at = step_rows(&rows, self.at, -1),
             VK_DOWN => self.at = step_rows(&rows, self.at, 1),
+            // The cheats' search: a letter typed, one taken away; on its line, ◄ ► pick a pad's letter.
+            VK_BACK if self.tab == CHEATS_TAB => {
+                if crate::cheats::search_back() {
+                    self.after_search();
+                }
+            }
+            c if self.tab == CHEATS_TAB && self.searchable() && typed_char(c).is_some() => {
+                if typed_char(c).is_some_and(crate::cheats::search_type) {
+                    self.after_search();
+                }
+            }
+            VK_LEFT | VK_RIGHT if matches!(rows[self.at], Row::Cheat(n) if cheat_entry(n) == Some(crate::cheats::Entry::Search)) => {
+                crate::cheats::search_pick(if vk == VK_LEFT { -1 } else { 1 });
+            }
+            // F4's panel has the one tab.
+            VK_TAB | VK_NEXT | VK_PRIOR if self.side => {}
             VK_TAB | VK_NEXT => self.go_tab(f1_tab_after(self.tab, 1)),
             VK_PRIOR => self.go_tab(f1_tab_after(self.tab, -1)),
             // In a long list of the Cheats tab, Left and Right turn its page.
@@ -1854,9 +1937,30 @@ impl Menu {
         }
     }
 
+    /// Whether the Cheats page shown has a search (a page with a list).
+    fn searchable(&self) -> bool {
+        crate::cheats::entries(crate::cheats::page()).first() == Some(&crate::cheats::Entry::Search)
+    }
+
+    /// After the search changed: on its line still when it was picked, else on the first of the
+    /// list it leaves.
+    fn after_search(&mut self) {
+        self.note.clear();
+        if self.at == 0 {
+            return;
+        }
+        let entries = crate::cheats::entries(crate::cheats::page());
+        self.at = entries.iter().position(|e| crate::cheats::in_list(*e) || *e == crate::cheats::Entry::NoMatch).unwrap_or(0);
+    }
+
     /// Enter, or a click, on a row: as Right, but a number of the Cheats tab is given as it is.
     fn enter(&mut self, row: Row) {
         match row {
+            Row::Cheat(n) if cheat_entry(n) == Some(crate::cheats::Entry::Search) => {
+                if crate::cheats::search_type_picked() {
+                    self.after_search();
+                }
+            }
             Row::Cheat(n) => self.act_cheat(n, 1, true),
             _ => self.act(row, 1),
         }
@@ -2041,6 +2145,10 @@ impl Menu {
 
     /// Paints the menu on `canvas` (the whole picture) and notes its clickable parts.
     fn paint(&mut self, canvas: &mut Canvas) {
+        if self.side && !self.asking && !self.asking_preload && !self.asking_recommend {
+            self.paint_side(canvas);
+            return;
+        }
         let lang = lang();
         let mut hits = Vec::new();
         let (w, h) = (canvas.w as i32, canvas.h as i32);
@@ -2208,6 +2316,7 @@ impl Menu {
                 let li = lang_index(lang);
                 about_owned = match cheat_entries.get(*c).copied() {
                     Some(e @ crate::cheats::Entry::Row(i)) if crate::cheats::ROWS[i].id == "enable" => crate::cheats::about(e, li),
+                Some(e @ (crate::cheats::Entry::Search | crate::cheats::Entry::NoMatch)) => crate::cheats::about(e, li),
                     Some(e) => format!("{} {}", crate::cheats::about(e, li), locked_text(lang).unwrap_or_else(|| crate::cheats::WARNING.get(li).to_owned())),
                     None => String::new(),
                 };
@@ -2387,6 +2496,126 @@ impl Menu {
             && pointer_hidden()
         {
             canvas.cursor(px, py, (h / 720).max(1));
+        }
+        self.hits = hits;
+    }
+
+    /// F4's panel: the Cheats tab alone, in a column at the right of the picture, the rest of the
+    /// picture left clear so the game is seen beside it.
+    fn paint_side(&mut self, canvas: &mut Canvas) {
+        let lang = lang();
+        let li = lang_index(lang);
+        let mut hits = Vec::new();
+        let (w, h) = (canvas.w as i32, canvas.h as i32);
+        let s = |v: f32| (v * h as f32 / 1080.0).round() as i32;
+        let heading = |size: f32, colour: Rgba, align: Align| Style { face: Face::Heading, size: s(size) as u32, colour, align, upper: true };
+        let body = |size: f32, colour: Rgba| Style { face: Face::Body, size: s(size) as u32, colour, align: Align::Left, upper: false };
+        let light = |size: f32, colour: Rgba| Style { face: Face::Light, size: s(size) as u32, colour, align: Align::Left, upper: false };
+        let over = |hit: &Hit| self.pointer.is_some_and(|p| hit.holds(p));
+        canvas.clear();
+        let pw = s(600.0).min(w / 2);
+        let (px, py) = (w - pw - s(32.0), s(60.0));
+        let ph = h - py - s(60.0);
+        let pad = s(24.0);
+        let inner = pw - 2 * pad;
+        canvas.rect(px, py, pw, ph, PANEL);
+        canvas.rect(px, py, pw, s(96.0), PANEL_DARK);
+        canvas.rect(px, py, pw, s(5.0), PINK);
+        canvas.text(T.tabs[CHEATS_TAB].get(lang), px + pad, py + s(16.0), heading(32.0, WHITE, Align::Left));
+        canvas.text("F4", px + pw - pad, py + s(22.0), heading(22.0, DIM, Align::Right));
+        // Where: its pages from the first to the one shown (the end of it, when long).
+        let path: Vec<&str> = crate::cheats::path().iter().map(|p| p.title().get(li)).collect();
+        let path_style = heading(20.0, PINK, Align::Left);
+        let path = Canvas::wrap(&path.join("  ›  "), inner, path_style).pop().unwrap_or_default();
+        canvas.text(&path, px + pad, py + s(60.0), path_style);
+        // Rows.
+        let rows = rows_of(self.tab);
+        let entries = crate::cheats::entries(crate::cheats::page());
+        let row_h = s(42.0);
+        let top = py + s(112.0);
+        let about_h = s(280.0);
+        let max_rows = ((ph - s(112.0) - about_h) / row_h).max(1) as usize;
+        let first = self.at.saturating_sub(max_rows / 2).min(rows.len().saturating_sub(max_rows));
+        let mut y = top;
+        for (n, row) in rows.iter().enumerate().skip(first).take(max_rows) {
+            let picked = n == self.at;
+            let hit = Hit { x: px + s(8.0), y, w: pw - s(16.0), h: row_h, click: Click::Row(n) };
+            if picked {
+                canvas.fade_rect(hit.x, y, hit.w, row_h, BAR);
+            } else if row.pickable() && over(&hit) {
+                canvas.fade_rect(hit.x, y, hit.w, row_h, Rgba(255, 255, 255, 40));
+            }
+            if let Row::Cheat(c) = *row
+                && let Some(entry) = entries.get(c).copied()
+            {
+                let (state, on) = crate::cheats::shown_value(entry, li);
+                let quiet = matches!(entry, crate::cheats::Entry::Row(i) if crate::cheats::ROWS[i].kind == crate::cheats::Kind::Toggle);
+                let colour = if picked { INK } else if on { GOLD } else if quiet { DIM } else { PINK };
+                let state_style = Style { face: Face::Heading, size: s(19.0) as u32, colour, align: Align::Right, upper: true };
+                let (sw, _) = Canvas::measure(&state, state_style);
+                let name_style = body(22.0, if picked { INK } else { WHITE });
+                let name = Canvas::wrap(&crate::cheats::name(entry, li), inner - sw - s(16.0), name_style).into_iter().next().unwrap_or_default();
+                canvas.text(&name, px + pad, y + s(9.0), name_style);
+                canvas.text(&state, px + pw - pad, y + s(11.0), state_style);
+            }
+            hits.push(hit);
+            y += row_h;
+        }
+        if first > 0 {
+            canvas.text("▲", px + pw - pad, top - s(18.0), heading(16.0, DIM, Align::Right));
+        }
+        if first + max_rows < rows.len() {
+            canvas.text(&format!("▼ {}", T.more.get(lang)), px + pw - pad, y + s(2.0), heading(16.0, PINK, Align::Right));
+        }
+        // The row picked, explained (as F1 explains it); the note; the keys.
+        let about_y = py + ph - about_h + s(24.0);
+        canvas.hline(px + pad, about_y - s(10.0), inner, Rgba(255, 255, 255, 60));
+        let about = match rows.get(self.at) {
+            Some(Row::Cheat(c)) => match entries.get(*c).copied() {
+                Some(e @ crate::cheats::Entry::Row(i)) if crate::cheats::ROWS[i].id == "enable" => crate::cheats::about(e, li),
+                Some(e @ (crate::cheats::Entry::Search | crate::cheats::Entry::NoMatch)) => crate::cheats::about(e, li),
+                Some(e) => format!("{} {}", crate::cheats::about(e, li), locked_text(lang).unwrap_or_else(|| crate::cheats::WARNING.get(li).to_owned())),
+                None => String::new(),
+            },
+            _ => String::new(),
+        };
+        let style = light(19.0, DIM);
+        let mut yy = about_y;
+        for line in Canvas::wrap(&about, inner, style).into_iter().take(4) {
+            canvas.text(&line, px + pad, yy, style);
+            yy += s(24.0);
+        }
+        let note = if self.note.is_empty() { crate::cheats::note_line(li) } else { Some(self.note.clone()) };
+        if let Some(note) = note {
+            let style = light(18.0, PINK);
+            let mut yy = py + ph - s(124.0);
+            for line in Canvas::wrap(&note, inner, style).into_iter().take(2) {
+                canvas.text(&line, px + pad, yy, style);
+                yy += s(22.0);
+            }
+        }
+        let keys = L3(
+            "▲▼ escolher   ◄► mudar   ENTER ok   ESC voltar   F4 fechar   F1 menu",
+            "▲▼ pick   ◄► change   ENTER ok   ESC back   F4 close   F1 menu",
+            "▲▼ elegir   ◄► cambiar   ENTER ok   ESC volver   F4 cerrar   F1 menú",
+        );
+        let pad_keys = L3(
+            "Controle: A ok   B voltar/fechar   Y menu   X apaga letra",
+            "Pad: A ok   B back/close   Y menu   X delete a letter",
+            "Mando: A ok   B volver/cerrar   Y menú   X borra letra",
+        );
+        let style = heading(17.0, WHITE, Align::Left);
+        if let Some(line) = Canvas::wrap(keys.get(lang), inner, style).first() {
+            canvas.text(line, px + pad, py + ph - s(72.0), style);
+        }
+        if let Some(line) = Canvas::wrap(pad_keys.get(lang), inner, style).first() {
+            canvas.text(line, px + pad, py + ph - s(44.0), Style { colour: DIM, ..style });
+        }
+        // The pointer, when the system's is hidden.
+        if let Some((cx, cy)) = self.pointer
+            && pointer_hidden()
+        {
+            canvas.cursor(cx, cy, (h / 720).max(1));
         }
         self.hits = hits;
     }
@@ -2840,7 +3069,7 @@ mod tests {
 
     fn menu() -> Menu {
         let values: Vec<String> = ITEMS.iter().map(|_| String::new()).collect();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new() }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), side: false, last_side: false }
     }
 
     #[test]
@@ -2939,6 +3168,21 @@ mod tests {
         let mut canvas = Canvas::new(640, 360);
         let mut menu = menu();
         menu.paint(&mut canvas);
+    }
+
+    #[test]
+    fn f4s_panel_leaves_the_game_in_view_at_the_left() {
+        let (w, h) = (1280usize, 720usize);
+        let mut canvas = Canvas::new(w as u32, h as u32);
+        let mut menu = menu();
+        menu.go_tab(CHEATS_TAB);
+        menu.side = true;
+        menu.paint(&mut canvas);
+        let pixels = canvas.pixels();
+        let alpha = |x: usize, y: usize| pixels[(y * w + x) * 4 + 3];
+        assert_eq!(alpha(100, h / 2), 0, "the left of the picture is the game's");
+        assert!(alpha(w - 100, h / 2) > 0, "the panel is at the right");
+        assert!(!menu.hits.is_empty() && menu.hits.iter().all(|hit| hit.x as usize > w / 2), "every click lands in the panel");
     }
 
     #[test]
@@ -3129,6 +3373,21 @@ mod tests {
             menu.paint(&mut canvas);
             std::fs::write(folder.join(format!("tab{tab}.rgba")), canvas.pixels()).expect("written");
         }
+        // F4's panel at the right.
+        menu.go_tab(CHEATS_TAB);
+        menu.side = true;
+        menu.paint(&mut canvas);
+        std::fs::write(folder.join("side.rgba"), canvas.pixels()).expect("written");
+        // A list's page, searched.
+        crate::cheats::open(crate::cheats::Page::Cars, 0);
+        for c in "sp".chars() {
+            crate::cheats::search_type(c);
+        }
+        menu.after_search();
+        menu.paint(&mut canvas);
+        std::fs::write(folder.join("side-search.rgba"), canvas.pixels()).expect("written");
+        crate::cheats::home_page();
+        menu.side = false;
         menu.go_tab(0);
         menu.asking = true;
         menu.pointer = Some((1180, 640));

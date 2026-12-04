@@ -192,6 +192,30 @@ pub(crate) fn refuse_compile(what: &str, verdict: Verdict, figures: Option<Figur
     DEFERRED.set(true);
 }
 
+/// Pipelines the driver itself refused for want of memory, since the start.
+static DRIVER_SHORT: AtomicU64 = AtomicU64::new(0);
+
+/// The driver refused a pipeline for want of memory (`E_OUTOFMEMORY`) where
+/// the guard had let its compile through: put off like the guard's own
+/// refusals, so its maker makes it again later rather than refusing it for
+/// the run (`pipeline::refused`). Said in the log (the first, and every power
+/// of two after).
+pub(crate) fn driver_short(stage: &str, key: &str) {
+    let n = DRIVER_SHORT.fetch_add(1, Ordering::Relaxed) + 1;
+    if n == 1 || n.is_power_of_two() {
+        let figures = figures_now();
+        tracing::warn!(
+            stage,
+            key,
+            so_far = n,
+            free_physical_mb = figures.map_or(0, |f| f.free_physical >> 20),
+            free_commit_mb = figures.map_or(0, |f| f.free_commit >> 20),
+            "the driver refused a pipeline for want of memory: it is made again a moment later (the process goes on)"
+        );
+    }
+    DEFERRED.set(true);
+}
+
 /// Whether a compile on this thread was refused by the guard since the last
 /// call. A pipeline whose compile was refused so is not refused for good: it
 /// is made again later (`pipeline::make`).

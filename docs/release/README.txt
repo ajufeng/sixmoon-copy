@@ -1,8 +1,29 @@
-sixmoon 1.2.3 (by srmoon)
+sixmoon 1.2.4 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.2.4
+- F4: THE CHEATS BESIDE THE GAME. F4 opens the cheats alone, in a panel at
+  the right with the game in view. F1 over it opens the whole menu.
+- A PAD WORKS THE MENU: once it is open, the d-pad or the left stick picks
+  and changes, A is Enter, B goes back, LB/RB turn the tabs, Y swaps the menu
+  and the cheats panel.
+- SEARCH IN THE LISTS of vehicles, weapons and characters: type on the
+  keyboard, or on a pad pick the letter with ◄ ► and press A (X deletes).
+- THE CHEATS' DATA IN ONE CLICK: in the launcher, Cheats page, Download.
+  sixmoon makes the lists and data on this PC from GHST Trainer's open source
+  on GitHub (~0.5 MB, once).
+- NEW CHEATS: a weapon with a silencer, and clearing the police's reports on
+  you (what they know besides the wanted level). Clearing the wanted level
+  clears the reports too.
+- FIXED: digits missing on a door's keypad. sixmoon stopped looking at small
+  textures the game paints by itself after about 20 seconds; it now looks
+  while they are shown.
+- FIXED: after hours of play, with Windows short of memory, a part of the
+  game could stay missing until it was closed (a keypad with no digits). It
+  is now made again a moment later.
 
 NEW IN 1.2.3
 - NO WHITE BAR ON THE LAUNCHER: Windows' title bar is gone. The dark
@@ -261,9 +282,19 @@ HOW TO USE IT
 7. PLAY.
 
 IN THE GAME
-- F1 opens sixmoon's menu (mouse, keyboard or pad; View + Menu together on a
-  pad): PICTURE, LIGHT, SYSTEM, ACTIONS, ACHIEVEMENTS and CHEATS. F3: stats
-  panel. F8: marks a bug in the log with a screenshot.
+- F1 opens sixmoon's menu (mouse, keyboard or pad): PICTURE, LIGHT, SYSTEM,
+  ACTIONS, ACHIEVEMENTS and CHEATS. F4: the cheats alone, in a panel at the
+  right with the game in view. F3: stats panel. F8: marks a bug in the log
+  with a screenshot.
+- Open it with F1 or F4 on the keyboard; once open, a pad works it: the
+  d-pad or the left stick picks and changes, A is Enter, B goes back, LB/RB
+  turn the tabs, Y swaps the menu and the cheats panel.
+- The lists of vehicles, weapons and characters have a search at the top:
+  type on the keyboard, or on a pad pick the letter with ◄ ► and press A (X
+  deletes).
+- The cheats' lists and data are not in the zip: in the launcher, Cheats page,
+  press Download. sixmoon makes both files on this PC from GHST Trainer's open
+  source, on GitHub (~0.5 MB, once).
 - With "Mouse and keyboard" on: WASD moves, the mouse turns the camera, left
   button fires, right aims/interacts, Shift sprints, Space jumps (car:
   handbrake), C crouches, R melee, F (or E) interacts / leaves the vehicle,

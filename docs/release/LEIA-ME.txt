@@ -1,9 +1,30 @@
-sixmoon 1.2.3 (do srmoon)
+sixmoon 1.2.4 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.2.4
+- F4: SÓ OS CHEATS, AO LADO DO JOGO. O F4 abre os cheats num painel no canto
+  direito, com o jogo à vista. F1 em cima dele abre o menu inteiro.
+- O CONTROLE MEXE NO MENU: com o menu aberto, direcional ou analógico
+  esquerdo escolhem e mudam, A confirma, B volta, LB/RB trocam de aba, Y troca
+  entre o menu e o painel de cheats.
+- PESQUISA NAS LISTAS de veículos, armas e personagens: digite no teclado, ou
+  no controle escolha a letra com ◄ ► e aperte A (X apaga).
+- DADOS DOS CHEATS COM UM CLIQUE: no launcher, página Cheats, botão Baixar. O
+  sixmoon monta as listas e os dados neste PC a partir do código aberto do
+  GHST Trainer no GitHub (~0,5 MB, uma vez só).
+- CHEATS NOVOS: arma com silenciador, e apagar as denúncias à polícia (o que
+  ela sabe de você além das estrelas). Tirar as estrelas também apaga as
+  denúncias.
+- CONSERTO: números que não apareciam no teclado de senha de uma porta. O
+  sixmoon parava de olhar as imagens pequenas que o jogo pinta sozinho depois
+  de uns 20 segundos; agora olha enquanto estão na tela.
+- CONSERTO: depois de horas jogando, com o Windows sem memória, uma parte do
+  jogo podia sumir até fechar (o teclado de senha sem números). Agora o
+  sixmoon tenta de novo logo depois.
 
 O QUE HÁ DE NOVO NA 1.2.3
 - LAUNCHER SEM A BARRA BRANCA: a barra de cima do Windows saiu. O fundo
@@ -266,9 +287,18 @@ COMO USAR
 7. JOGAR.
 
 NO JOGO
-- F1 abre o menu do sixmoon (mouse, teclado ou controle; View + Menu juntos no
-  controle): IMAGEM, LUZ, SISTEMA, AÇÕES, CONQUISTAS e CHEATS. F3: painel de
-  números. F8: marca um bug no log com uma foto.
+- F1 abre o menu do sixmoon (mouse, teclado ou controle): IMAGEM, LUZ,
+  SISTEMA, AÇÕES, CONQUISTAS e CHEATS. F4: só os cheats, num painel no canto
+  direito com o jogo à vista. F3: painel de números. F8: marca um bug no log
+  com uma foto.
+- Abra com F1 ou F4 no teclado; aberto, o controle funciona nele:
+  direcional ou analógico esquerdo escolhem e mudam, A confirma, B volta,
+  LB/RB trocam de aba, Y troca entre o menu e o painel de cheats.
+- As listas de veículos, armas e personagens têm uma pesquisa no topo: digite
+  no teclado, ou no controle escolha a letra com ◄ ► e aperte A (X apaga).
+- As listas e os dados dos cheats não vêm no zip: no launcher, página Cheats,
+  aperte Baixar. O sixmoon monta os dois arquivos neste PC a partir do código
+  aberto do GHST Trainer, no GitHub (~0,5 MB, uma vez só).
 - Com "Teclado e mouse" ligado: WASD anda, mouse gira a câmera, botão esquerdo
   atira, direito mira/interage, Shift corre, Espaço pula (carro: freio de mão),
   C agacha, R soco, F (ou E) interage / sai do veículo, Q cobertura, Tab armas,

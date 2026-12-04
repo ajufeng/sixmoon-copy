@@ -5,8 +5,8 @@
 //! (`docs/asset-policy.md`). So the patterns that name the title's functions, the addresses and
 //! bytes GHST Trainer checks them against, the field offsets of its objects, the mission scripts'
 //! bytes and the money functions' signatures are read at run time from a private file in
-//! `%SIXMOON_HOME%` (else `%LOCALAPPDATA%\sixmoon`), which a script outside the repository writes
-//! from GHST's own source. The code here holds names and logic only; without the file every
+//! `%SIXMOON_HOME%` (else `%LOCALAPPDATA%\sixmoon`), which `sixmoon get-cheat-data` makes on the
+//! player's PC from GHST's own source (`apps/sixmoon/src/cheat_data.rs`). The code here holds names and logic only; without the file every
 //! engine row says so and nothing of the title is looked at.
 //!
 //! The format, a line each (`#` starts a comment, blank lines are skipped):

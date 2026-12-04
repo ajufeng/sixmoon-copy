@@ -4,6 +4,16 @@
 
 On top of that come NVIDIA DLSS and frame generation, a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, **achievements**, **cheats** and memory saving that picks itself.
 
+## New in 1.2.4
+
+- **F4: the cheats beside the game.** F4 opens the cheats alone, in a panel at the right of the picture with the game in view; F1 over it opens the whole menu.
+- **A pad works the menu.** Once the menu is open: the d-pad or the left stick picks and changes, A is Enter, B goes back, LB/RB turn the tabs, Y swaps the menu and the cheats panel.
+- **Search in the lists.** The lists of vehicles, weapons and characters have a search at the top: type on the keyboard, or pick letters with ◄ ► and A on a pad (X deletes one).
+- **The cheats' data in one click.** The launcher's Cheats page has a **Download** button: sixmoon makes the lists and data the cheats need on your PC, from GHST Trainer's public source on GitHub (about 0.5 MB, once).
+- **New cheats:** a weapon with a silencer, and clearing the police's reports on you (what they know besides the wanted level). Clearing the wanted level clears the reports too.
+- **Fixed: digits missing on a door's keypad.** Small textures the game paints by itself (a keypad's screen) stopped being looked at after about 20 seconds, so what was typed later never showed. They are now looked at for as long as they are shown.
+- **Fixed: something left out for good after a long session.** When Windows ran short of memory after hours of play, a pipeline the driver refused stayed missing for the rest of the run (a keypad with no digits). It is now made again a moment later.
+
 ## New in 1.2.3
 
 - **No white bar on the launcher.** Windows' title bar is gone: the dark background goes all the way up, with minimize, maximize and close buttons in sixmoon's style. Dragging, resizing and snapping work as before. The "Update now" window has a dark title bar too.
@@ -47,7 +57,7 @@ sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launche
 
 ## Getting started
 
-1. **The easy way:** download **`sixmoon-setup.exe`** from the [releases](https://github.com/srmooon/sixmoon/releases), open it and press **Install** (step 4 done for you), then open sixmoon from the Start menu. **Or** download `sixmoon-1.2.3-windows.zip` and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
+1. **The easy way:** download **`sixmoon-setup.exe`** from the [releases](https://github.com/srmooon/sixmoon/releases), open it and press **Install** (step 4 done for you), then open sixmoon from the Start menu. **Or** download `sixmoon-1.2.4-windows.zip` and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
 2. Double-click `sixmoon.exe` (or its shortcut). The launcher opens.
 3. **Your copy of the game:** pick your dump's `game_scarlett_master.exe` (or put `sixmoon.exe` beside it, or a `game` folder with the dump beside `sixmoon.exe`). The launcher tells whether it is the build sixmoon knows.
 4. **Install** (optional): puts sixmoon in the Start menu, on the desktop if you want, and in Windows' list of installed apps, from where it can be uninstalled. Saves, settings and achievements are not touched by an uninstall.
@@ -94,7 +104,7 @@ The F1 menu's **CHEATS** tab and the launcher's **Cheats** page. The tab starts 
 | World | times of day, freeze time, slow motion, clear the area, skip mission, skip checkpoint on fail, skip cutscene, spawn a companion or a prop, what you look at, traffic and people, empty streets, no cops, trains or boats, people flee, gravity, rain, wind, clear effects, stop the camera shake, next radio station |
 | Weather, Time, Info | any weather now, natural or frozen; any hour, an hour on or back, the PC's clock; where you are, speed, health, wanted level, fps |
 
-The lists of vehicles, weapons and characters (`trainer-lists.txt`) and the data that spawning, one weapon, the companion, the prop, clearing the area, skipping and money need (`trainer-sites.txt`) are the game's, so they are not in sixmoon: they are read from `%LOCALAPPDATA%\sixmoon` when they are there, and without them those rows say what is missing.
+The lists of vehicles, weapons and characters (`trainer-lists.txt`) and the data that spawning, one weapon, the companion, the prop, clearing the area, skipping and money need (`trainer-sites.txt`) are the game's, so they are not in sixmoon: `sixmoon get-cheat-data` (the launcher's Cheats page, Download) makes both on the player's PC from GHST Trainer's public source (v0.4.5, about 0.5 MB from GitHub, each file checked against the copy tested) into `%LOCALAPPDATA%\sixmoon`. Without them those rows say what is missing.
 
 The cheats are written from scratch in sixmoon. Most call the game's own script functions, found in the running game by the shape of their code; the rest call the game's own functions the data file names. They follow [GHST Trainer](https://github.com/yrndeen/ghst-trainer) (GPL-3.0-or-later) by El1xr and Mandy, which made them for an earlier base and is credited for it. Remember: **any cheat turns achievements off** (see above).
 
@@ -122,7 +132,9 @@ sixmoon ships a `recomplauncher.json`: RecompLauncher sets the game up from your
 
 ## The F1 menu
 
-F1 opens and closes it in the game. **View + Menu** together on a pad open it too.
+F1 opens and closes it in the game (from the keyboard: on a pad, both sticks clicked together are a move of the game's, so they open it only with `SIXMOON_MENU_PAD=1`). Once it is open, a pad works it: the d-pad or the left stick picks and changes, A is Enter, B goes back, LB/RB turn the tabs, Y swaps the menu and the cheats panel.
+
+**F4** shows the cheats alone, in a panel at the right with the game in view. The lists of vehicles, weapons and characters have a search at the top: type on the keyboard, or pick letters with ◄ ► and A on a pad (X deletes one).
 
 | Tab | What is there |
 |---|---|
@@ -160,6 +172,7 @@ The game only understands a pad. With **Mouse and keyboard** on, sixmoon turns t
 | M | map | View |
 | Arrows | ↑ phone, ↓ objective, ← radio / left signal, → right signal / partner | d-pad |
 | F1 / F3 | the sixmoon menu / the stats panel | |
+| F4 | the cheats alone, in a panel at the right with the game in view | |
 
 Every key can be changed in the launcher (Controls), with a main and a second key for each action. They are kept in `%LOCALAPPDATA%\sixmoon\bindings.ini`.
 
@@ -205,7 +218,7 @@ The command line is still there for scripts: `sixmoon play [game_scarlett_master
 
 ## Version history
 
-**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only. **1.2.1** the whole trainer in F1's cheats, a Turn cheats on button, AT RESTART in F1. **1.2.2** an installer, `sixmoon-setup.exe`. **1.2.3** the launcher without Windows' white title bar.
+**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only. **1.2.1** the whole trainer in F1's cheats, a Turn cheats on button, AT RESTART in F1. **1.2.2** an installer, `sixmoon-setup.exe`. **1.2.3** the launcher without Windows' white title bar. **1.2.4** F4's cheats panel, a pad in the menu, search, the cheats' data from the launcher, keypad fixes.
 
 ## Origin and license
 
