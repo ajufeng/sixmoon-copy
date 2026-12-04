@@ -1,9 +1,20 @@
-sixmoon 1.2.4 (do srmoon)
+sixmoon 1.2.5 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.2.5
+- PAINEL F3 MAIS COMPLETO: mostra a versão do sixmoon, o modo (Qualidade,
+  Equilibrado, Desempenho...), o limite de fps, a placa de vídeo com a
+  memória dela e o processador. Um print do F3 já diz em que PC e com que
+  configuração o jogo rodou.
+- FPS MÉDIO E 1% BAIXO dos últimos 2 minutos, ao lado do fps de agora.
+- AVISOS EM VERMELHO quando a memória da placa encheu e parte foi para a RAM,
+  quando a RAM do PC está quase cheia (o Windows passa a usar o disco) e
+  quando outros programas estão usando muito o processador. A linha "Na RAM
+  do PC" mostra quanto a placa guarda na RAM.
 
 O QUE HÁ DE NOVO NA 1.2.4
 - F4: SÓ OS CHEATS, AO LADO DO JOGO. O F4 abre os cheats num painel no canto

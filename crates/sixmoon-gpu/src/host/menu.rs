@@ -425,7 +425,7 @@ impl Pc {
 }
 
 /// The processor's name, as Windows keeps it.
-fn cpu_name() -> Option<String> {
+pub(super) fn cpu_name() -> Option<String> {
     use windows_sys::Win32::System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
     let (key, value) = (wide("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"), wide("ProcessorNameString"));
@@ -815,6 +815,13 @@ fn shown_value(item: &Item, value: &str, lang: Lang) -> String {
         None if value.is_empty() => T.not_set.get(lang).to_owned(),
         None => value.to_owned(),
     }
+}
+
+/// What the F1 menu calls the value `var` had when the game started (the F3 panel: the mode,
+/// the frame rate cap), in the menu's language; `None` for a setting it does not list.
+pub(super) fn started_as(var: &str) -> Option<String> {
+    let item = ITEMS.iter().find(|i| i.var == var)?;
+    Some(shown_value(item, &get(var), ui_lang()))
 }
 
 /// A key pressed for the menu by other means (a pad, through the input

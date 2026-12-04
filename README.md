@@ -4,6 +4,12 @@
 
 On top of that come NVIDIA DLSS and frame generation, a launcher, its own in-game menu (F1) in the style of the game's menus, keyboard and mouse laid out like PC action games, **achievements**, **cheats** and memory saving that picks itself.
 
+## New in 1.2.5: a fuller F3 panel
+
+- **Version and setup:** the panel names sixmoon's version, the mode (Quality, Balanced, Performance...), the frame rate cap, the graphics card with its memory and the processor, so a screenshot tells what was played on.
+- **Average and 1% low** frame rates of the last two minutes, beside the frame rate now.
+- **Memory warnings in red:** when the card's memory is full and some of it went to the PC's RAM, when the PC's RAM is almost full (Windows then uses the disk), and when other programs take much of the processor. The card's row "In the PC's RAM" shows how much it keeps there.
+
 ## New in 1.2.4
 
 - **F4: the cheats beside the game.** F4 opens the cheats alone, in a panel at the right of the picture with the game in view; F1 over it opens the whole menu.
@@ -57,7 +63,7 @@ sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launche
 
 ## Getting started
 
-1. **The easy way:** download **`sixmoon-setup.exe`** from the [releases](https://github.com/srmooon/sixmoon/releases), open it and press **Install** (step 4 done for you), then open sixmoon from the Start menu. **Or** download `sixmoon-1.2.4-windows.zip` and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
+1. **The easy way:** download **`sixmoon-setup.exe`** from the [releases](https://github.com/srmooon/sixmoon/releases), open it and press **Install** (step 4 done for you), then open sixmoon from the Start menu. **Or** download `sixmoon-1.2.5-windows.zip` and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
 2. Double-click `sixmoon.exe` (or its shortcut). The launcher opens.
 3. **Your copy of the game:** pick your dump's `game_scarlett_master.exe` (or put `sixmoon.exe` beside it, or a `game` folder with the dump beside `sixmoon.exe`). The launcher tells whether it is the build sixmoon knows.
 4. **Install** (optional): puts sixmoon in the Start menu, on the desktop if you want, and in Windows' list of installed apps, from where it can be uninstalled. Saves, settings and achievements are not touched by an uninstall.
@@ -218,7 +224,7 @@ The command line is still there for scripts: `sixmoon play [game_scarlett_master
 
 ## Version history
 
-**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only. **1.2.1** the whole trainer in F1's cheats, a Turn cheats on button, AT RESTART in F1. **1.2.2** an installer, `sixmoon-setup.exe`. **1.2.3** the launcher without Windows' white title bar. **1.2.4** F4's cheats panel, a pad in the menu, search, the cheats' data from the launcher, keypad fixes.
+**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only. **1.2.1** the whole trainer in F1's cheats, a Turn cheats on button, AT RESTART in F1. **1.2.2** an installer, `sixmoon-setup.exe`. **1.2.3** the launcher without Windows' white title bar. **1.2.4** F4's cheats panel, a pad in the menu, search, the cheats' data from the launcher, keypad fixes. **1.2.5** the F3 panel with the version, the mode, the PC, average and 1% low, memory warnings.
 
 ## Origin and license
 

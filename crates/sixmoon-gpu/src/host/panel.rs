@@ -356,6 +356,19 @@ struct Readout {
     total: f64,
     commit_left: f64,
     cost: f64,
+    /// The mode and the frame rate cap the game started with, as the F1 menu names them.
+    mode: String,
+    fps_cap: String,
+    /// The card's and the processor's names.
+    card: String,
+    cpu: String,
+    /// The PC's memory the card holds things in (its own memory full, or what the driver keeps
+    /// there anyway), GB.
+    shared: f64,
+    /// Over the last two minutes: the average frame rate, and the 1 % low (the frame rate of
+    /// the slowest 1 % of frames: the 99th percentile frame time); 0 before there are frames.
+    avg: f64,
+    low: f64,
 }
 
 /// The numbers of a look. `c`: [`Counters`] per frame, `ms` a frame's time, `worst` the
@@ -365,7 +378,7 @@ fn readout(c: &[f64; COUNTERS], ms: f64, worst: f64, cost: f64, pc: Pc, output: 
     use crate::streamline::FramegenReading;
     let gb = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
     let (_, private) = process_memory();
-    let [budget, used, ..] = host.video_memory().unwrap_or_default();
+    let [budget, used, _, shared] = host.video_memory().unwrap_or_default();
     let idle = (c[1] / 1e3).min(ms);
     let dlss = crate::streamline::upscaled_lately();
     let (framegen, fsr) = match crate::streamline::framegen_reading() {
@@ -398,7 +411,91 @@ fn readout(c: &[f64; COUNTERS], ms: f64, worst: f64, cost: f64, pc: Pc, output: 
         total: gb(pc.total),
         commit_left: gb(pc.commit_left),
         cost,
+        mode: super::menu::started_as("SIXMOON_PRESET").unwrap_or_default(),
+        fps_cap: super::menu::started_as("SIXMOON_MENU_FPS").unwrap_or_default(),
+        card: card_name(),
+        cpu: cpu_name(),
+        shared: gb(shared),
+        // (From the panel's frame times: `Panel::frame`.)
+        avg: 0.0,
+        low: 0.0,
     }
+}
+
+/// The frame times of the last [`TIMES_SPAN_MS`], for the average and the 1 % low.
+#[derive(Default)]
+struct Times {
+    ms: std::collections::VecDeque<f32>,
+    sum: f64,
+}
+
+/// Two minutes, as the graphs.
+const TIMES_SPAN_MS: f64 = 120_000.0;
+
+impl Times {
+    fn push(&mut self, ms: f32) {
+        self.ms.push_back(ms);
+        self.sum += f64::from(ms);
+        while self.sum > TIMES_SPAN_MS && self.ms.len() > 1 {
+            self.sum -= f64::from(self.ms.pop_front().unwrap_or(0.0));
+        }
+    }
+
+    /// The average frame rate and the 1 % low (the 99th percentile frame time's rate).
+    fn rates(&self) -> (f64, f64) {
+        if self.ms.is_empty() || self.sum <= 0.0 {
+            return (0.0, 0.0);
+        }
+        let avg = self.ms.len() as f64 * 1e3 / self.sum;
+        let mut sorted: Vec<f32> = self.ms.iter().copied().collect();
+        sorted.sort_by(f32::total_cmp);
+        let at = ((sorted.len() as f64 * 0.99) as usize).min(sorted.len() - 1);
+        (avg, 1e3 / f64::from(sorted[at]).max(0.001))
+    }
+}
+
+/// The processor's name, short (read once): "AMD Ryzen 7 9800X3D 8-Core Processor" is
+/// "Ryzen 7 9800X3D", "Intel(R) Core(TM) i7-14700K" is "Core i7-14700K".
+fn cpu_name() -> String {
+    static NAME: OnceLock<String> = OnceLock::new();
+    NAME.get_or_init(|| short_cpu(&super::menu::cpu_name().unwrap_or_default())).clone()
+}
+
+fn short_cpu(name: &str) -> String {
+    let mut words: Vec<String> = Vec::new();
+    for word in name.split_whitespace() {
+        let w = word.replace("(R)", "").replace("(TM)", "").replace("(tm)", "");
+        let lower = w.to_ascii_lowercase();
+        // What follows is the graphics or the clock ("with Radeon Graphics", "@ 2.90GHz").
+        if lower == "with" || lower.starts_with('@') {
+            break;
+        }
+        if w.is_empty() || ["amd", "intel", "processor", "cpu"].contains(&lower.as_str()) || lower.ends_with("-core") {
+            continue;
+        }
+        words.push(w);
+    }
+    words.join(" ")
+}
+
+/// The card's name and all its memory (read once): "RTX 3080 · 10 GB". Its memory beside the
+/// budget line below tells a player's screenshot what card it was (a 9.4 GB budget is a
+/// 10 GB card's, 4 December 2026).
+fn card_name() -> String {
+    static NAME: OnceLock<String> = OnceLock::new();
+    NAME.get_or_init(|| {
+        let (name, vram) = sixmoon_shader::emit::host::hardware_adapter().map(|(_, name, vram)| (name, vram)).unwrap_or_default();
+        short_card(&name, vram)
+    })
+    .clone()
+}
+
+fn short_card(name: &str, vram: u64) -> String {
+    let name = name.trim();
+    let name = name.strip_prefix("NVIDIA ").unwrap_or(name);
+    let name = name.strip_prefix("GeForce ").unwrap_or(name);
+    let gb = (vram as f64 / (1u64 << 30) as f64).round();
+    if name.is_empty() || gb < 1.0 { name.to_owned() } else { format!("{name} · {gb:.0} GB") }
 }
 
 /// The panel's words in the menu's language.
@@ -413,7 +510,7 @@ fn tr(pt: &'static str, en: &'static str, es: &'static str) -> &'static str {
 fn paint(r: &Readout, history: &[Vec<f32>], height: u32) -> Canvas {
     let k = height.max(720) as f32 / 1080.0;
     let s = |v: f32| (v * k).round() as i32;
-    let (w, h) = (s(600.0), s(400.0));
+    let (w, h) = (s(600.0), s(490.0));
     let mut c = Canvas::new(w as u32, h as u32);
     const BACK: Rgba = Rgba(16, 10, 32, 222);
     const PINK: Rgba = Rgba(243, 93, 170, 255);
@@ -429,7 +526,8 @@ fn paint(r: &Readout, history: &[Vec<f32>], height: u32) -> Canvas {
     c.rect(0, 0, s(4.0).max(2), h, PINK);
     let (left, right) = (s(22.0), w - s(18.0));
     // The head: the name, and the frame rate big.
-    c.text("SIXMOON", left, s(14.0), Style { upper: true, ..style(Face::Heading, 20.0, PINK, Align::Left) });
+    let (nw, _) = c.text("SIXMOON", left, s(14.0), Style { upper: true, ..style(Face::Heading, 20.0, PINK, Align::Left) });
+    c.text(env!("CARGO_PKG_VERSION"), left + nw + s(8.0), s(18.0), style(Face::Body, 15.0, WHITE, Align::Left));
     c.text(tr("F3 fecha", "F3 closes", "F3 cierra"), right, s(16.0), style(Face::Light, 14.0, DIM, Align::Right));
     let rate = if r.fps < 20.0 { ORANGE } else { WHITE };
     let (fw, _) = c.text(&format!("{:.1}", r.fps), left, s(40.0), style(Face::Heading, 52.0, rate, Align::Left));
@@ -437,6 +535,15 @@ fn paint(r: &Readout, history: &[Vec<f32>], height: u32) -> Canvas {
     c.text(&format!("{:.1} ms {}", r.ms, tr("por quadro", "a frame", "por cuadro")), right, s(46.0), style(Face::Body, 15.0, WHITE, Align::Right));
     let worst = if r.worst > 100.0 { ORANGE } else { DIM };
     c.text(&format!("{} {:.0} ms", tr("pior", "worst", "peor"), r.worst), right, s(68.0), style(Face::Light, 14.0, worst, Align::Right));
+    if r.avg > 0.0 {
+        let low = if r.low < 20.0 { ORANGE } else { WHITE };
+        c.text(
+            &format!("{} {:.1}  ·  1% {} {:.1}", tr("média", "avg", "media"), r.avg, tr("baixo", "low", "bajo"), r.low),
+            right,
+            s(94.0),
+            style(Face::Body, 15.0, low, Align::Right),
+        );
+    }
     let fg = match (r.framegen, r.fsr) {
         (0, _) => (tr("Geração de quadros desligada", "Frame generation off", "Generación de cuadros desactivada").to_owned(), DIM),
         (1, _) => (tr("Geração de quadros: esperando", "Frame generation: waiting", "Generación de cuadros: esperando").to_owned(), DIM),
@@ -473,20 +580,28 @@ fn paint(r: &Readout, history: &[Vec<f32>], height: u32) -> Canvas {
     let on_off = |on: bool| if on { tr("ligado", "on", "activado") } else { tr("desligado", "off", "desactivado") }.to_owned();
     let (mut y1, mut y2) = (s(138.0), s(138.0));
     let x2 = left + col + s(24.0);
+    let or_dash = |v: &str| if v.is_empty() { "-".to_owned() } else { v.to_owned() };
     section(&mut c, left, &mut y1, tr("Imagem", "Picture", "Imagen"), &[
+        (tr("Modo", "Mode", "Modo"), or_dash(&r.mode), CYAN),
         (tr("Console", "Console", "Consola"), if r.series_s { "Series S" } else { "Series X" }.to_owned(), WHITE),
         (tr("Cena", "Scene", "Escena"), picture, WHITE),
         ("Upscaler", upscale, WHITE),
+        (tr("Limite de fps", "Frame rate cap", "Límite de fps"), or_dash(&r.fps_cap), WHITE),
         (tr("Ray tracing completo", "Full ray tracing", "Ray tracing completo"), on_off(r.rays), if r.rays { ORANGE } else { WHITE }),
     ]);
     let vram_full = r.vram_budget > 0.0 && r.vram / r.vram_budget > 0.92;
+    // The card's memory past what Windows lets it have: the rest went to the PC's RAM.
+    let over = if r.vram_budget > 0.0 && r.vram > r.vram_budget + 0.05 { r.vram - r.vram_budget } else { 0.0 };
     section(&mut c, left, &mut y1, tr("Placa de vídeo", "Graphics card", "Tarjeta gráfica"), &[
+        (tr("Modelo", "Model", "Modelo"), or_dash(&r.card), WHITE),
         (tr("Ocupada", "Busy", "Ocupada"), format!("{:.1} ms", r.gpu_busy), WHITE),
         (tr("Esperando a placa", "Waiting for it", "Esperando la tarjeta"), format!("{:.1} ms", r.gpu_wait), WHITE),
         (tr("Desenhos", "Draws", "Dibujos"), format!("{:.0} ({:.0} {})", r.draws, r.dropped, tr("fora", "out", "fuera")), WHITE),
         (tr("Memória", "Memory", "Memoria"), format!("{:.1} / {:.1} GB", r.vram, r.vram_budget), if vram_full { RED } else { WHITE }),
+        (tr("Na RAM do PC", "In the PC's RAM", "En la RAM del PC"), format!("{:.1} GB", r.shared), if over > 0.0 { RED } else { WHITE }),
     ]);
     section(&mut c, x2, &mut y2, tr("Processador e RAM", "Processor and RAM", "Procesador y RAM"), &[
+        (tr("Modelo", "Model", "Modelo"), or_dash(&r.cpu), WHITE),
         ("CPU", format!("{} {:.0}% · PC {:.0}%", tr("jogo", "game", "juego"), r.cpu_game, r.cpu_pc), WHITE),
         (tr("RAM do jogo", "Game's RAM", "RAM del juego"), format!("{:.1} GB", r.ram), WHITE),
         (tr("RAM livre", "Free RAM", "RAM libre"), format!("{:.1} / {:.0} GB", r.free, r.total), if r.free < 2.0 { RED } else { WHITE }),
@@ -510,10 +625,25 @@ fn paint(r: &Readout, history: &[Vec<f32>], height: u32) -> Canvas {
             }
         }
     }
+    // What is wrong with the memory, in red under the graphs: a player's screenshot says it.
+    let mut warn_y = y2 + 4 * (gh + s(7.0)) + s(6.0);
+    let mut warn = |c: &mut Canvas, text: String| {
+        c.text(&text, x2, warn_y, style(Face::Body, 13.0, RED, Align::Left));
+        warn_y += s(18.0);
+    };
+    if over > 0.0 {
+        warn(&mut c, format!("{} {:.1} GB {}", tr("Placa cheia:", "Card full:", "Tarjeta llena:"), over, tr("foram para a RAM", "went to the RAM", "fueron a la RAM")));
+    }
+    if r.total > 0.0 && (r.free < 1.5 || r.commit_left < 2.0) {
+        warn(&mut c, tr("RAM quase cheia: o Windows usa o disco", "RAM almost full: Windows uses the disk", "RAM casi llena: Windows usa el disco").to_owned());
+    }
+    if r.cpu_pc >= 95.0 && r.cpu_pc - r.cpu_game >= 15.0 {
+        warn(&mut c, format!("{} {:.0}% {}", tr("Outros programas:", "Other programs:", "Otros programas:"), r.cpu_pc - r.cpu_game, tr("do processador", "of the processor", "del procesador")));
+    }
     let foot = h - s(24.0);
     c.hline(left, foot - s(6.0), right - left, LINE);
     c.text(
-        &format!("{} {:.0} µs  ·  {}", tr("este painel", "this panel", "este panel"), r.cost, env!("SIXMOON_BUILD")),
+        &format!("sixmoon {} ({})  ·  {} {:.0} µs", env!("CARGO_PKG_VERSION"), env!("SIXMOON_BUILD"), tr("este painel", "this panel", "este panel"), r.cost),
         left,
         foot,
         style(Face::Light, 12.0, DIM, Align::Left),
@@ -638,6 +768,7 @@ pub(super) struct Panel {
     history: Vec<Vec<f32>>,
     /// [`cpu_times`] at the last text, and when.
     cpu: Option<((u64, u64, u64), Instant)>,
+    times: Times,
 }
 
 impl Panel {
@@ -657,6 +788,7 @@ impl Panel {
             output: (0, 0),
             history: vec![Vec::new(); GRAPHS as usize],
             cpu: None,
+            times: Times::default(),
         }
     }
 
@@ -701,6 +833,10 @@ impl Panel {
             // (Shown from here on.)
             (self.since, self.last, self.worst, self.before) = (now, now, 0.0, Counters::now());
             self.frames = 0;
+            self.times = Times::default();
+        }
+        if self.frames > 0 || now != self.last {
+            self.times.push(((now - self.last).as_secs_f64() * 1e3) as f32);
         }
         self.frames += 1;
         self.worst = self.worst.max((now - self.last).as_secs_f64() * 1e3);
@@ -717,7 +853,9 @@ impl Panel {
         let cost = self.cost.as_secs_f64() * 1e6 / frames;
         let ms = elapsed.as_secs_f64() * 1e3 / frames;
         let pc = self.sample(1e3 / ms.max(0.001), host);
-        self.readout = Some(readout(&c, ms, self.worst, cost, pc, self.output, host));
+        let mut r = readout(&c, ms, self.worst, cost, pc, self.output, host);
+        (r.avg, r.low) = self.times.rates();
+        self.readout = Some(r);
         self.changed = true;
         (self.since, self.frames, self.worst) = (now, 0, 0.0);
         self.cost = now.elapsed();
@@ -1276,22 +1414,68 @@ mod tests {
     }
 
     #[test]
+    fn the_average_and_the_1_percent_low_are_of_the_last_two_minutes() {
+        let mut t = Times::default();
+        assert_eq!(t.rates(), (0.0, 0.0));
+        // 99 frames of 20 ms and one of 100 ms: 2 s for 100 frames, the slowest 1 % at 10 fps.
+        for _ in 0..99 {
+            t.push(20.0);
+        }
+        t.push(100.0);
+        let (avg, low) = t.rates();
+        assert!((avg - 1e3 * 100.0 / 2080.0).abs() < 1e-6, "{avg}");
+        assert!((low - 10.0).abs() < 1e-6, "{low}");
+        // Older than two minutes: left behind.
+        for _ in 0..4000 {
+            t.push(40.0);
+        }
+        assert_eq!(t.rates(), (25.0, 25.0));
+    }
+
+    #[test]
+    fn a_card_is_named_with_its_memory() {
+        assert_eq!(short_card("NVIDIA GeForce RTX 3080", 10240 << 20), "RTX 3080 · 10 GB");
+        assert_eq!(short_card("NVIDIA GeForce RTX 4070 Ti SUPER", 16376 << 20), "RTX 4070 Ti SUPER · 16 GB");
+        assert_eq!(short_card("", 0), "");
+    }
+
+    #[test]
+    fn a_processor_is_named_short() {
+        assert_eq!(short_cpu("AMD Ryzen 7 9800X3D 8-Core Processor"), "Ryzen 7 9800X3D");
+        assert_eq!(short_cpu("Intel(R) Core(TM) i7-14700K"), "Core i7-14700K");
+        assert_eq!(short_cpu("AMD Ryzen 5 5600G with Radeon Graphics"), "Ryzen 5 5600G");
+        assert_eq!(short_cpu("Intel(R) Core(TM) i5-9400F CPU @ 2.90GHz"), "Core i5-9400F");
+        assert_eq!(short_cpu("Intel(R) Core(TM) Ultra 9 285K"), "Core Ultra 9 285K");
+    }
+
+    #[test]
     fn the_panel_is_painted_in_the_menus_style() {
         let r = Readout {
             fps: 26.4, ms: 37.9, worst: 82.0, series_s: false, scene: Some([1706, 960]), output: [2560, 1440],
             dlss: Some(("quality".to_owned(), Some('K'))), framegen: 4, fsr: false, rays: false, gpu_busy: 4.1,
             gpu_wait: 0.6, draws: 6749.0, dropped: 201.0, ram: 28.6, vram: 15.4, vram_budget: 30.2, cpu_game: 48.0,
             cpu_pc: 51.0, free: 30.1, total: 63.6, commit_left: 41.2, cost: 52.0,
+            mode: "Equilibrado".to_owned(), fps_cap: "60".to_owned(), card: short_card("NVIDIA GeForce RTX 5090", 32607 << 20),
+            cpu: short_cpu("AMD Ryzen 7 9800X3D 8-Core Processor"),
+            shared: 1.4, avg: 25.1, low: 17.8,
         };
         let history: Vec<Vec<f32>> = (0..GRAPHS)
             .map(|g| (0..HISTORY).map(|i| (0.3 + 0.25 * ((i as f32 / 17.0 + g as f32).sin() + 1.0) / 2.0).min(1.0)).collect())
             .collect();
         let canvas = paint(&r, &history, 1440);
-        assert!(canvas.w > 600 && canvas.h > 400, "{}x{}", canvas.w, canvas.h);
+        assert!(canvas.w > 600 && canvas.h > 600, "{}x{}", canvas.w, canvas.h);
         assert!(canvas.pixels().chunks(4).filter(|p| p[3] != 0).count() > (canvas.w * canvas.h / 2) as usize);
         if let Some(path) = std::env::var_os("SIXMOON_PANEL_PICTURE") {
             std::fs::write(&path, canvas.pixels()).expect("written");
             std::fs::write(format!("{}.size", path.to_string_lossy()), format!("{} {}", canvas.w, canvas.h)).expect("written");
+            // A PC out of memory, as a player's screenshot had it (a 10 GB card, 31 GB of RAM).
+            let short = Readout {
+                fps: 11.6, ms: 86.1, worst: 207.0, vram: 9.8, vram_budget: 9.4, shared: 2.1, free: 1.2, total: 31.0,
+                commit_left: 0.6, cpu_game: 69.0, cpu_pc: 100.0, avg: 11.9, low: 6.3, framegen: 0,
+                card: short_card("NVIDIA GeForce RTX 3080", 10240 << 20), mode: "Teste do Portwatch".to_owned(), ..r.clone()
+            };
+            let canvas = paint(&short, &history, 1440);
+            std::fs::write(format!("{}-short", path.to_string_lossy()), canvas.pixels()).expect("written");
         }
     }
 

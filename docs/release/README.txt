@@ -1,8 +1,20 @@
-sixmoon 1.2.4 (by srmoon)
+sixmoon 1.2.5 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.2.5
+- A FULLER F3 PANEL: it shows sixmoon's version, the mode (Quality,
+  Balanced, Performance...), the frame rate cap, the graphics card with its
+  memory and the processor. A screenshot of F3 tells what PC and settings
+  the game ran on.
+- AVERAGE AND 1% LOW frame rates of the last 2 minutes, beside the frame
+  rate now.
+- RED WARNINGS when the card's memory is full and some went to the RAM,
+  when the PC's RAM is almost full (Windows then uses the disk) and when
+  other programs use much of the processor. The "In the PC's RAM" row shows
+  how much the card keeps in the RAM.
 
 NEW IN 1.2.4
 - F4: THE CHEATS BESIDE THE GAME. F4 opens the cheats alone, in a panel at
