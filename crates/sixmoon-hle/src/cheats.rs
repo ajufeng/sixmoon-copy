@@ -605,6 +605,8 @@ mod imp {
         last_tick: Option<Instant>,
         last_slow: Option<Instant>,
         last_vitals: Option<Instant>,
+        /// Infinite focus logged the six vitals' most.
+        focus_told: bool,
         last_pins: Option<Instant>,
         /// Updates seen, and the frames-a-second sample (updates then, when).
         frames: u64,
@@ -633,6 +635,7 @@ mod imp {
         last_tick: None,
         last_slow: None,
         last_vitals: None,
+        focus_told: false,
         last_pins: None,
         frames: 0,
         fps: (0, None, 0.0),
@@ -760,14 +763,41 @@ mod imp {
         /// Fills the six vitals of `me` (health, stamina, focus and the rest) to their most.
         unsafe fn vitals(&self, me: H) -> Result<(), Why> {
             for i in 0..6u64 {
-                // SAFETY: forwarded; (ped, vital) and (ped, value, vital).
-                let most = out_f(&unsafe { self.call(n::VI_GET_PED_VITAL_MAX, &[me[0], me[1], i]) }?);
-                if most.is_finite() && most > 0.0 {
-                    // SAFETY: as above.
-                    unsafe { self.call(n::VI_SET_PED_VITAL, &[me[0], me[1], f(most), i]) }?;
-                }
+                // SAFETY: forwarded.
+                unsafe { self.vital(me, i) }?;
             }
             Ok(())
+        }
+
+        /// Fills vital `i` of `me` to its most; its most, or 0 if it has none.
+        unsafe fn vital(&self, me: H, i: u64) -> Result<f32, Why> {
+            // SAFETY: forwarded; (ped, vital) and (ped, value, vital).
+            let most = out_f(&unsafe { self.call(n::VI_GET_PED_VITAL_MAX, &[me[0], me[1], i]) }?);
+            if most.is_finite() && most > 0.0 {
+                // SAFETY: as above.
+                unsafe { self.call(n::VI_SET_PED_VITAL, &[me[0], me[1], f(most), i]) }?;
+                return Ok(most);
+            }
+            Ok(0.0)
+        }
+
+        /// Infinite focus: the vital the Focus bar row names (1 to 6). Which of the six is
+        /// Combat Focus is not written anywhere we know of (GHST Trainer fills all six in a
+        /// loop, 2026-12-04): the row lets the player find it. Each vital's most is logged
+        /// once, as a hint.
+        unsafe fn focus(&self, r: &mut Runner, me: H) -> Result<(), Why> {
+            if !r.focus_told {
+                r.focus_told = true;
+                let mut most = [0.0f32; 6];
+                for (i, m) in most.iter_mut().enumerate() {
+                    // SAFETY: forwarded; (ped, vital).
+                    *m = out_f(&unsafe { self.call(n::VI_GET_PED_VITAL_MAX, &[me[0], me[1], i as u64]) }?);
+                }
+                tracing::info!(?most, "infinite focus: the most of each of the six vitals");
+            }
+            let bar = cheats::number("focus_bar").clamp(1.0, 6.0) as u64;
+            // SAFETY: forwarded.
+            unsafe { self.vital(me, bar - 1) }.map(|_| ())
         }
 
         unsafe fn clock(&self, hour: i32, minute: i32) -> Result<(), Why> {
@@ -1078,6 +1108,7 @@ mod imp {
                         self.call(n::SET_PED_CAN_RAGDOLL, &[me[0], me[1], nb])?;
                     }
                     "vitals" if on => self.vitals(self.me()?)?,
+                    "focus" if on => self.focus(r, self.me()?)?,
                     "never_wanted" => {
                         self.call(n::SET_MAX_WANTED_LEVEL, &[if on { 0 } else { super::MOST_STARS }])?;
                         if on {
@@ -1740,7 +1771,7 @@ mod imp {
             let on = cheats::on(row.id);
             let was = r.applied[i];
             let due = match row.id {
-                "vitals" => vitals_due,
+                "vitals" | "focus" => vitals_due,
                 id if every_update(id) => true,
                 _ => slow,
             };

@@ -83,6 +83,10 @@ pub(crate) enum Role {
     /// Adds the lamps' light to what the air scatters (the last program
     /// that writes that volume before it is summed up along the view).
     Air,
+    /// Filters the light transparent surfaces and particles get, a volume
+    /// before the eye (`CS_SpatialFilterAlpha`, the last program that writes
+    /// it; `SIXMOON_AMBIENT_ALPHA`).
+    Alpha,
     /// Gives the reflection rays that found nothing the sky's light
     /// (`CS_RayMiss`, not `CS_RayMiss_Volumetrics` nor the screen probes').
     Miss,
@@ -97,6 +101,8 @@ pub(crate) fn role(container: &[u8]) -> Option<Role> {
         Some(Role::Radiance)
     } else if has(b"CS_AccumulateLocalLightInscatteringVolume") {
         Some(Role::Air)
+    } else if alpha() > 0.0 && has(b"CS_SpatialFilterAlpha") {
+        Some(Role::Alpha)
     } else if is_miss(container) {
         Some(Role::Miss)
     } else {
@@ -120,6 +126,9 @@ pub(crate) const DEPTH: (u8, u32) = (0, 464);
 pub(crate) const RADIANCE: (u8, u32) = (1, 16);
 /// Where the light the air scatters is.
 pub(crate) const AIR: (u8, u32) = (1, 32);
+/// Where `CS_SpatialFilterAlpha` writes the light of transparent surfaces and
+/// particles (a volume of R11G11B10).
+pub(crate) const ALPHA: (u8, u32) = (1, 24);
 /// Where the miss program writes the reflected light (R11G11B10, half the
 /// picture's size) and where it reads the depth it is given (a 32-bit depth
 /// of the picture's size).
@@ -304,12 +313,37 @@ fn once() -> bool {
 
 /// The most the air scatters, as a multiple of the light around
 /// (`SIXMOON_AMBIENT_AIR=<multiple>`; unset or 0: what the title has).
+/// Read at each use, so the F1 menu changes it at once: in a dark pool hall
+/// with a bright window the cap of 1 still left a white veil over the room
+/// (the player's mark, 5 December 2026), and the right multiple is found by
+/// looking.
 fn air() -> f32 {
+    parse_air(&std::env::var("SIXMOON_AMBIENT_AIR").unwrap_or_default())
+}
+
+fn parse_air(set: &str) -> f32 {
+    set.trim().parse().ok().filter(|v: &f32| v.is_finite() && *v > 0.0).unwrap_or(0.0)
+}
+
+/// The most light transparent surfaces and particles get from their volume,
+/// as a multiple of the light around (`SIXMOON_AMBIENT_ALPHA=<multiple>`;
+/// unset or 0: what the title has; [`Role::Alpha`]). On in Darner, off
+/// here: the extra pass after every one of those programs took the player's
+/// fixed bench from 25 to 17.3 fps (median, 5 December 2026, same build with
+/// and without it), and the player chose the frames. The F1 menu's "Luz das
+/// partículas dentro de casa" sets it to 1.
+fn alpha() -> f32 {
     static SET: OnceLock<f32> = OnceLock::new();
-    *SET.get_or_init(|| {
-        let set = std::env::var("SIXMOON_AMBIENT_AIR").unwrap_or_default();
-        set.trim().parse().ok().filter(|v: &f32| v.is_finite() && *v > 0.0).unwrap_or(0.0)
-    })
+    *SET.get_or_init(|| alpha_from(&std::env::var("SIXMOON_AMBIENT_ALPHA").unwrap_or_default()))
+}
+
+/// [`alpha`] from its setting: a finite multiple over 0, else 0 (off).
+fn alpha_from(set: &str) -> f32 {
+    set.trim()
+        .parse()
+        .ok()
+        .filter(|v: &f32| v.is_finite() && *v > 0.0)
+        .unwrap_or(0.0)
 }
 
 /// Opt-in chromatic probe-garbage scrub (`SIXMOON_AMBIENT_CHROMA_SCRUB=1`; off
@@ -451,7 +485,11 @@ void gather(uint3 at : SV_DispatchThreadID) {
 RWTexture3D<float3> scattered : register(u0);
 // No more than a multiple of the light around: of the room as the last
 // seconds showed it, and of the surface seen in this direction (towards a
-// window the air outside may be as bright as the sky is).
+// window the air outside may be as bright as the sky is). With AIR_ROOM
+// (`SIXMOON_AMBIENT_AIR_ROOM=1`, [`air_room`]) the near air is held to
+// the lesser of the room's light and the surface's in that direction, so a room
+// mean raised by a window, a lamp or the outdoors cannot fill a dark interior
+// with a milky veil.
 [RootSignature(RS)]
 [numthreads(8, 8, 2)]
 void clear_air(uint3 at : SV_DispatchThreadID) {
@@ -462,7 +500,13 @@ void clear_air(uint3 at : SV_DispatchThreadID) {
     uint at0 = (q.y * PX + q.x) * 3;
     float3 seen_there = float3(points[at0].w, points[at0 + 1].w, points[at0 + 2].w);
     float far = float(at.z) / float(d);
+#ifdef AIR_ROOM
+    float seen_luma = max(dot(seen_there, LUMA), 0.0);
+    float room_luma = min(max(dot(cells[CELLS].rgb, LUMA), 0.0), seen_luma);
+    float cap = air * lerp(room_luma, seen_luma, far);
+#else
     float cap = air * lerp(dot(cells[CELLS].rgb, LUMA), dot(seen_there, LUMA), far);
+#endif
     float3 c = scattered[at];
     float has = dot(c, LUMA);
     if (has > cap) scattered[at] = c * (cap / has);
@@ -702,6 +746,20 @@ unsafe impl Send for Pass {}
 // SAFETY: as above.
 unsafe impl Sync for Pass {}
 
+/// `SIXMOON_AMBIENT_AIR_ROOM=1` (off by default, as in Darner, whose light the player asked
+/// for, 5 December 2026; read once, when the passes are made): the air
+/// pass ([`Role::Air`], `clear_air`) holds the air near the camera to the lesser of the room's
+/// light and the light of the surface seen in that direction, instead of the room's light alone.
+/// Without it, in a dark room whose mean a bright window, a lamp or the outdoors of the last
+/// seconds raised, the near air glowed up to that mean: a white veil over a dark pool hall with a
+/// bright window, ray tracing off (the player's mark, 5 December 2026). Towards a bright window
+/// the cap still rises with the distance to the window's light, so haze and sunbeams outdoors
+/// stay. From Darner e9a1a7766f (Jesper-A, GPL-3.0-or-later), there off by default, a port of
+/// dheerajc8073's fork commit 23e8243c3.
+fn air_room() -> bool {
+    crate::asked_for!("SIXMOON_AMBIENT_AIR_ROOM")
+}
+
 fn make(device: &ID3D12Device, buffer: impl Fn(u64) -> Option<ID3D12Resource>) -> windows::core::Result<Pass> {
     let mut root: Option<ID3D12RootSignature> = None;
     let mut pipeline = |part: &str, entry| -> windows::core::Result<ID3D12PipelineState> {
@@ -724,7 +782,8 @@ fn make(device: &ID3D12Device, buffer: impl Fn(u64) -> Option<ID3D12Resource>) -
     let place = pipeline("PLACE", s!("place"))?;
     let gather = pipeline("GATHER", s!("gather"))?;
     let raise = pipeline("RAISE", s!("raise"))?;
-    let air = pipeline("AIR", s!("clear_air"))?;
+    let air = pipeline(if air_room() { "AIR
+#define AIR_ROOM" } else { "AIR" }, s!("clear_air"))?;
     let reflect = pipeline("REFLECT", s!("reflect_light"))?;
     let bound = pipeline("BOUND", s!("bound_light"))
         .inspect_err(|e| tracing::warn!(error = %e, "no stand-in for reflections without the scene's depth"))
@@ -1134,6 +1193,9 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
     if role == Role::Air && (constant > 0.0 || air() == 0.0) {
         return false;
     }
+    if role == Role::Alpha && (constant > 0.0 || alpha() == 0.0) {
+        return false;
+    }
     static SAID: Mutex<u32> = Mutex::new(0);
     {
         let mut said = SAID.lock().unwrap_or_else(|e| e.into_inner());
@@ -1155,7 +1217,7 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
     words[7] = views.depth_size[1];
     words[8] = 0.04f32.to_bits();
     words[MOST] = most.to_bits();
-    words[10] = air().to_bits();
+    words[10] = if role == Role::Alpha { alpha() } else { air() }.to_bits();
     words[11] = if once() { 1.0f32 } else { 0.0 }.to_bits();
     words[12] = u32::from(chroma_scrub());
     words[LEAST] = least.to_bits();
@@ -1182,7 +1244,9 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
                 run(&pass.mean, 1, 1, 1);
                 KEPT.store(true, Ordering::Relaxed);
             }
-            Role::Air => run(&pass.air, views.size[0].div_ceil(8), views.size[1].div_ceil(8), views.slices.div_ceil(2)),
+            Role::Air | Role::Alpha => {
+                run(&pass.air, views.size[0].div_ceil(8), views.size[1].div_ceil(8), views.slices.div_ceil(2))
+            }
             Role::Resolve => {
                 if constant == 0.0 {
                     run(&pass.place, 8, 9, 1);
@@ -1208,6 +1272,13 @@ pub(crate) fn after(list: &HostList, role: Role, views: &Views) -> bool {
 mod tests {
     use super::*;
 
+    #[test]
+    fn the_fog_cap_reads_the_menu_values_and_none_leaves_the_air_alone() {
+        for (set, cap) in [("0.1", 0.1), (" 0.25 ", 0.25), ("1", 1.0), ("2", 2.0), ("", 0.0), ("0", 0.0), ("-1", 0.0), ("nan", 0.0), ("x", 0.0)] {
+            assert_eq!(parse_air(set), cap, "{set:?}");
+        }
+    }
+
     /// Every pass compiles: one that did not would take the stand-in away
     /// at the first frame (and the one without a depth, itself alone).
     #[test]
@@ -1219,6 +1290,8 @@ mod tests {
             ("GATHER", s!("gather")),
             ("RAISE", s!("raise")),
             ("AIR", s!("clear_air")),
+            ("AIR
+#define AIR_ROOM", s!("clear_air")),
             ("REFLECT", s!("reflect_light")),
             ("BOUND", s!("bound_light")),
         ];
@@ -1438,10 +1511,27 @@ mod tests {
     }
 
     #[test]
+    fn alpha_setting() {
+        assert_eq!(alpha_from(""), 0.0);
+        assert_eq!(alpha_from("0"), 0.0);
+        assert_eq!(alpha_from("-1"), 0.0);
+        assert_eq!(alpha_from("nan"), 0.0);
+        assert_eq!(alpha_from("inf"), 0.0);
+        assert_eq!(alpha_from("off"), 0.0);
+        assert_eq!(alpha_from(" 1 "), 1.0);
+        assert_eq!(alpha_from("0.75"), 0.75);
+    }
+
+    #[test]
     fn roles_by_name() {
         assert_eq!(role(b"..CS_ScreenProbes_TemporalResolve_a911b49c_Wrapped.."), Some(Role::Resolve));
         assert_eq!(role(b"..CS_CacheScreenSpaceRadiance_eed2fc35.."), Some(Role::Radiance));
         assert_eq!(role(b"CS_AccumulateLocalLightInscatteringVolume_7e2f5eef"), Some(Role::Air));
+        assert_eq!(
+            role(b"..indirect_light_probes:CS_SpatialFilterAlpha_08e7839f_Wrapped.."),
+            (alpha() > 0.0).then_some(Role::Alpha)
+        );
+        assert_eq!(role(b"..CS_VarianceFilterAlpha_b92710bc_Wrapped.."), None);
         assert_eq!(role(b"CS_TemporalResolve"), None);
         assert_eq!(role(b"..CS_RayMiss_de6b91a6_Wrapped.."), Some(Role::Miss));
         assert_eq!(role(b"..CS_RayMiss_Volumetrics_3c5d8c00_Wrapped.."), None);

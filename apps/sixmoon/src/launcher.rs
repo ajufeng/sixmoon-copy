@@ -81,11 +81,22 @@ fn console_asked() -> bool {
 
 /// Hides this program's window of commands when it has one to itself (a double click, another
 /// launcher; not a terminal it was typed in) and the player did not ask to see it.
+///
+/// With `always` (the launcher, the updater, the uninstaller: their children all start with
+/// no window of their own) it also lets go of that console. Where Windows hands new consoles
+/// to Windows Terminal (Windows 11's default), the window found is not the one shown: hiding
+/// it left an empty Terminal window beside the launcher for as long as it was open (the
+/// player, 5 December 2026). Let go of, the console ends and Terminal closes its window.
+/// (Printing afterwards goes nowhere: Rust's standard output takes a lost console as a sink.)
 pub(crate) fn hide_own_console(always: bool) {
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn GetConsoleWindow() -> *mut core::ffi::c_void;
         fn GetConsoleProcessList(list: *mut u32, count: u32) -> u32;
+        fn FreeConsole() -> i32;
+        fn GetStdHandle(which: u32) -> *mut core::ffi::c_void;
+        fn SetStdHandle(which: u32, handle: *mut core::ffi::c_void) -> i32;
+        fn GetFileType(file: *mut core::ffi::c_void) -> u32;
     }
     #[link(name = "user32")]
     unsafe extern "system" {
@@ -102,6 +113,26 @@ pub(crate) fn hide_own_console(always: bool) {
     }
     // SAFETY: our own console's window.
     unsafe { ShowWindow(window, 0) };
+    if always {
+        // The standard handles that were the console's are dead once it is let go of, and a
+        // child given them does not start: the first build of this left the launcher closing
+        // at once ("starting Windows PowerShell for the launcher's window", exit 1). Set to
+        // none, a child starts with none and printing here goes nowhere. (Handles redirected
+        // to a file or a pipe are not the console's and stay.)
+        const CHAR: u32 = 2;
+        for which in [-10i32, -11, -12] {
+            let which = which as u32;
+            // SAFETY: plain queries and a change of this process's own standard handles.
+            unsafe {
+                let handle = GetStdHandle(which);
+                if !handle.is_null() && handle as isize != -1 && GetFileType(handle) == CHAR {
+                    SetStdHandle(which, std::ptr::null_mut());
+                }
+            }
+        }
+        // SAFETY: detaches this process from its console, which no other process shares.
+        unsafe { FreeConsole() };
+    }
     HIDDEN.store(true, Ordering::Relaxed);
 }
 

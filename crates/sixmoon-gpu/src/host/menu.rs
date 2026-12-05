@@ -349,8 +349,12 @@ const ITEMS: &[Item] = &[
         about: L3("O jogo calcula a luz indireta por ray tracing, que aqui não roda. Isto estima essa luz: maior = ambientes mais claros; desligado = sombras pretas.", "The game traces rays for its indirect light, which does not run here. This estimates that light: higher = brighter rooms; off = black shadows.", "El juego calcula la luz indirecta por ray tracing, que aquí no funciona. Esto la estima: más alto = ambientes más claros; desactivado = sombras negras.") },
     Item { var: "SIXMOON_AMBIENT_SPECULAR", tab: 1, label: L3("Reflexos estimados", "Reflection estimate", "Reflejos estimados"), values: ON_UNSET, live: false,
         about: L3("Estimativa dos reflexos no lugar dos do ray tracing.", "An estimate of the reflections in place of the ray-traced ones.", "Estimación de los reflejos en lugar de los del ray tracing.") },
-    Item { var: "SIXMOON_AMBIENT_AIR", tab: 1, label: L3("Limite da neblina", "Fog cap", "Límite de la niebla"), values: &[("1.5", same("1.5")), ("1", same("1")), ("2", same("2")), ("", L3("Nenhum", "None", "Ninguno"))], live: false,
-        about: L3("Sem ray tracing a neblina dos ambientes fica clara demais. Isto limita quanto o ar espalha de luz.", "Without ray tracing the air of a room is lit too much. This bounds what the air scatters.", "Sin ray tracing la niebla de los ambientes queda demasiado clara. Esto limita cuánta luz dispersa el aire.") },
+    Item { var: "SIXMOON_AMBIENT_AIR", tab: 1, label: L3("Limite da neblina", "Fog cap", "Límite de la niebla"), values: &[("0.1", L3("0.1 (mais forte)", "0.1 (strongest)", "0.1 (más fuerte)")), ("0.25", same("0.25")), ("0.5", same("0.5")), ("1", same("1")), ("1.5", same("1.5")), ("2", same("2")), ("", L3("Nenhum", "None", "Ninguno"))], live: true,
+        about: L3("Sem ray tracing a neblina dos ambientes fica clara demais, um véu branco em lugar escuro. Isto limita quanto o ar espalha de luz: menor = menos neblina. Ao vivo: muda na hora.", "Without ray tracing the air of a room is lit too much, a white veil in dark places. This bounds what the air scatters: lower = less fog. Live: changes at once.", "Sin ray tracing la niebla de los ambientes queda demasiado clara, un velo blanco en lugares oscuros. Esto limita cuánta luz dispersa el aire: menor = menos niebla. En vivo: cambia al instante.") },
+    Item { var: "SIXMOON_AMBIENT_AIR_ROOM", tab: 1, label: L3("Neblina dentro de casa", "Indoor fog", "Niebla en interiores"), values: UNSET_ON, live: false,
+        about: L3("Ligado: perto de você a neblina não fica mais clara que a parede que você olha, então sala escura com janela clara não fica coberta por um véu branco. Lá fora não muda.", "On: near you the fog is no brighter than the wall you look at, so a dark room with a bright window is not covered by a white veil. Outdoors does not change.", "Activado: cerca de ti la niebla no queda más clara que la pared que miras, así una sala oscura con ventana clara no queda cubierta por un velo blanco. Afuera no cambia.") },
+    Item { var: "SIXMOON_AMBIENT_ALPHA", tab: 1, label: L3("Luz das partículas dentro de casa", "Particle light indoors", "Luz de partículas en interiores"), values: UNSET_ON, live: false,
+        about: L3("Ligado: poeira, fumaça e partículas dentro de casa não ficam mais claras que a luz em volta. Pesa: uns 25% de fps a menos.", "On: dust, smoke and particles indoors are no brighter than the light around them. Heavy: about 25% fewer fps.", "Activado: polvo, humo y partículas en interiores no quedan más claros que la luz alrededor. Pesa: unos 25% menos de fps.") },
     Item { var: "SIXMOON_DXR", tab: 1, label: L3("Ray tracing (RTX)", "Ray tracing (RTX)", "Ray tracing (RTX)"), values: UNSET_ON, live: false,
         about: L3("Os raios do jogo rodam nos núcleos de ray tracing da placa RTX: sombras distantes com folhas, reflexos de verdade na água e no chão e a luz que rebate nas coisas. Em teste e desligado em todos os modos: pesa no processador e pode picotar o som.", "The game's rays run on the RTX card's ray-tracing cores: far shadows through the leaves, real reflections on water and floors and the light that bounces off things. Being tested, and off in every mode: it weighs on the processor and can break up the sound.", "Los rayos del juego corren en los núcleos de ray tracing de la tarjeta RTX: sombras lejanas con hojas, reflejos reales en el agua y el suelo y la luz que rebota en las cosas. En prueba y desactivado en todos los modos: pesa en el procesador y puede entrecortar el sonido.") },
     Item { var: "SIXMOON_WATER_LIGHT", tab: 1, label: L3("Luz da água", "Water light", "Luz del agua"), values: &[("", ON), ("0", OFF)], live: false,
@@ -496,6 +500,16 @@ const PRESET: &str = "SIXMOON_PRESET";
 /// mode, and saving memory follows the PC by itself (`apps/sixmoon/src/play.rs`); the modes
 /// change only the picture.
 const LOCKED_TABS: [usize; 2] = [0, 1];
+
+/// Light settings a mode neither sets nor locks: the fog and particle light brought from Darner
+/// (1.3.0). Under the lock the player could not try them at all in a mode (5 December 2026), and
+/// no mode has a value for them.
+const FREE_IN_MODES: [&str; 3] = ["SIXMOON_AMBIENT_AIR", "SIXMOON_AMBIENT_AIR_ROOM", "SIXMOON_AMBIENT_ALPHA"];
+
+/// Whether a mode holds `item` at its own value or the default ([`LOCKED_TABS`]).
+fn locked_by_mode(item: &Item) -> bool {
+    item.var != PRESET && LOCKED_TABS.contains(&item.tab) && !FREE_IN_MODES.contains(&item.var)
+}
 
 /// The modes' settings (`SIXMOON_PRESET`): Balanced is the recommended ones for `pc`
 /// ([`recommend`]); Quality and Performance are the two ends sixmoon has, whatever the PC
@@ -1175,6 +1189,17 @@ impl Row {
     }
 }
 
+/// The first row to show of `len`, `max` at a time, so that the pick `at` is shown: the list
+/// stays where it was (`top`) while the pick is among the rows shown, and moves only as far as
+/// needed when it leaves them. Before, the pick sat in the middle, so the pointer resting on a
+/// low row picked it, the list moved under the pointer, and the next row was picked: the list
+/// ran down by itself (srmoon, 04/12).
+fn shown_from(top: usize, at: usize, len: usize, max: usize) -> usize {
+    let max = max.max(1);
+    let top = if at < top { at } else if at >= top + max { at + 1 - max } else { top };
+    top.min(len.saturating_sub(max))
+}
+
 /// The next pickable row from `at` in direction `step` (+1 / -1), wrapping.
 fn step_rows(rows: &[Row], at: usize, step: isize) -> usize {
     let n = rows.len();
@@ -1290,6 +1315,9 @@ pub(super) struct Menu {
     /// The clickable parts of the last paint, and where the pointer was last seen.
     hits: Vec<Hit>,
     pointer: Option<(i32, i32)>,
+    /// The first row the list shows. It moves only when the pick leaves the rows shown, so a
+    /// pointer resting on the last row does not scroll the list (the wheel and the keys do).
+    top: usize,
     /// Where the pointer was drawn while the menu is closed (the mouse's menu mode).
     cursor_painted: Option<(i32, i32)>,
     /// The start's notice (the card, the frame generation, the warm-up), its lines and when it
@@ -1344,7 +1372,7 @@ impl Menu {
         let values: Vec<String> = ITEMS.iter().map(|i| get(i.var)).collect();
         note_mnk(&values);
         let notice = start_notice();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice, notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), side: false, last_side: false }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: true, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, top: 0, cursor_painted: None, notice, notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), side: false, last_side: false }
     }
 
     fn open() -> bool {
@@ -1363,7 +1391,7 @@ impl Menu {
             self.note = T.dlss_nvidia_only.get(lang()).to_owned();
             return;
         }
-        if item.var != PRESET && LOCKED_TABS.contains(&item.tab) && mode_of(&self.values).is_some() {
+        if locked_by_mode(item) && mode_of(&self.values).is_some() {
             self.note = T.preset_locked.get(lang()).to_owned();
             return;
         }
@@ -1407,7 +1435,7 @@ impl Menu {
         // setting changed before (a lifted shadow, a slower relay) stayed under the lock, and the
         // player could not change it back (a playtest of 2026-12-01).
         for (i, item) in ITEMS.iter().enumerate() {
-            if item.var != PRESET && LOCKED_TABS.contains(&item.tab) {
+            if locked_by_mode(item) {
                 self.values[i] = DEFAULT_MARK.to_owned();
             }
         }
@@ -2199,7 +2227,8 @@ impl Menu {
         let value_x = left + (list_w as f32 * 0.62) as i32;
         let mut y = s(160.0);
         let max_rows = ((h - s(160.0) - s(300.0)) / row_h).max(1) as usize;
-        let first = self.at.saturating_sub(max_rows / 2).min(rows.len().saturating_sub(max_rows));
+        self.top = shown_from(self.top, self.at, rows.len(), max_rows);
+        let first = self.top;
         for (n, row) in rows.iter().enumerate().skip(first).take(max_rows) {
             let picked = n == self.at;
             let hit = Hit { x: left - s(16.0), y, w: list_w, h: row_h, click: Click::Row(n) };
@@ -2542,7 +2571,8 @@ impl Menu {
         let top = py + s(112.0);
         let about_h = s(280.0);
         let max_rows = ((ph - s(112.0) - about_h) / row_h).max(1) as usize;
-        let first = self.at.saturating_sub(max_rows / 2).min(rows.len().saturating_sub(max_rows));
+        self.top = shown_from(self.top, self.at, rows.len(), max_rows);
+        let first = self.top;
         let mut y = top;
         for (n, row) in rows.iter().enumerate().skip(first).take(max_rows) {
             let picked = n == self.at;
@@ -3076,7 +3106,22 @@ mod tests {
 
     fn menu() -> Menu {
         let values: Vec<String> = ITEMS.iter().map(|_| String::new()).collect();
-        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), side: false, last_side: false }
+        Menu { started: values.clone(), at_start: values.clone(), values, tab: 0, at: 0, note: String::new(), changed: false, painted: None, line_at: None, overlay: None, canvas: None, failed: false, hits: Vec::new(), pointer: None, top: 0, cursor_painted: None, notice: Vec::new(), notice_since: None, notice_painted: false, alert: None, alert_painted: false, toast: None, toast_painted: false, asking: false, asking_preload: false, preload_again: false, preload_asked: false, asking_recommend: false, recommend_asked: false, pc: None, capturing: None, bindings: Vec::new(), side: false, last_side: false }
+    }
+
+    #[test]
+    fn the_list_moves_only_when_the_pick_leaves_the_rows_shown() {
+        // 30 rows, 10 shown from row 5: picking the last row shown (the pointer resting low)
+        // leaves the list where it is.
+        assert_eq!(shown_from(5, 14, 30, 10), 5);
+        assert_eq!(shown_from(5, 5, 30, 10), 5);
+        // One past it (the wheel, a key) moves the list one row, and so up.
+        assert_eq!(shown_from(5, 15, 30, 10), 6);
+        assert_eq!(shown_from(5, 4, 30, 10), 4);
+        // A jump (a new page, wrapping round) shows the pick, never past the end.
+        assert_eq!(shown_from(0, 29, 30, 10), 20);
+        assert_eq!(shown_from(20, 0, 30, 10), 0);
+        assert_eq!(shown_from(25, 3, 8, 10), 0);
     }
 
     #[test]
@@ -3217,7 +3262,7 @@ mod tests {
             assert!(values.contains(&("SIXMOON_DXR", "")), "ray tracing off in every mode");
             assert!(values.iter().all(|(k, _)| *k != "SIXMOON_MNK" && *k != "SIXMOON_FULLSCREEN"), "controls and the screen are the player's");
             for (k, _) in values {
-                assert!(ITEMS.iter().any(|i| i.var == *k && LOCKED_TABS.contains(&i.tab)), "{k} is a setting a mode locks");
+                assert!(ITEMS.iter().any(|i| i.var == *k && locked_by_mode(i)), "{k} is a setting a mode locks");
             }
         }
         // In a mode the picture does not move; Custom frees it.
@@ -3249,6 +3294,17 @@ mod tests {
         assert_eq!(menu.values[mnk], "1", "controls are the player's");
         assert_eq!(menu.values[dlss_at], "dlaa", "the mode's own value over the default");
         assert_eq!(shown_value(&ITEMS[relay], &menu.values[relay], Lang::En), "default");
+        // The light brought from Darner stays the player's in a mode: changed, and kept by one.
+        for var in FREE_IN_MODES {
+            let at = ITEMS.iter().position(|i| i.var == var).expect("listed");
+            let before = menu.values[at].clone();
+            menu.change(at, 1);
+            assert_ne!(menu.values[at], before, "{var} changes in a mode");
+            let now = menu.values[at].clone();
+            menu.change(mode, 1);
+            menu.change(mode, -1);
+            assert_eq!(menu.values[at], now, "{var} is not put back by a mode");
+        }
     }
 
     #[test]

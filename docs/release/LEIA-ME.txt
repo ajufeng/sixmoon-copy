@@ -1,9 +1,34 @@
-sixmoon 1.2.6 (do srmoon)
+sixmoon 1.3.0 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.3.0
+- Shaders mais rápidos. Cinco melhorias no tradutor de shaders: menos
+  proteções em multiplicações, leituras fixas tiradas de dentro dos laços,
+  máscaras montadas com menos contas, sem leitura entre threads de um valor
+  que todas já têm, e mais uma limpeza. Na medição fixa do autor: 25 fps
+  contra 23,4 da 1.2.6 (mediana), com o 1% mais baixo igual. Os shaders são
+  preparados de novo uma vez (na primeira vez que abrir, ou em Preparar
+  shaders no launcher).
+- Novas opções de luz (F1, aba Luz; as duas desligadas por padrão): Luz das
+  partículas dentro de casa não deixa poeira, fumaça e partículas dentro de
+  casa mais claras que a luz em volta, mas custa uns 25% do fps; Neblina
+  dentro de casa não deixa a neblina perto de você mais clara que a parede
+  que você olha, então sala escura com janela clara não fica coberta por um
+  véu branco. Limite da neblina agora muda na hora, de 0.1 a 2. Essas três
+  mudam em qualquer modo (o resto da aba Luz ainda pede Modo >
+  Personalizado).
+- Cheats ficam salvos: os cheats que você liga voltam ligados na próxima
+  vez. Nova página Ativos (a primeira do F4 e da aba Cheats) mostra os
+  ligados: Enter desliga um, Desligar todos desliga tudo. Foco infinito com
+  a escolha da Barra do foco (1 a 6).
+- Menu: a lista só rola com a rodinha ou as setas (o mouse parado no fim não
+  desce mais a lista).
+- Launcher: acabou a janela preta vazia do lado dele, nos PCs em que o
+  Windows abre as janelas de comando no Terminal do Windows.
 
 O QUE HÁ DE NOVO NA 1.2.6
 - O JOGO NÃO FECHA MAIS QUANDO A PLACA RECUSA UM PACOTE DE DESENHO. Duas

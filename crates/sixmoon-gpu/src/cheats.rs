@@ -47,6 +47,7 @@ impl Tx {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Page {
     Main,
+    Active,
     Player,
     Attributes,
     Money,
@@ -68,6 +69,7 @@ impl Page {
     pub fn title(self) -> Tx {
         match self {
             Page::Main => Tx("CHEATS", "CHEATS", "TRUCOS"),
+            Page::Active => Tx("ATIVOS", "ON NOW", "ACTIVOS"),
             Page::Player => Tx("JOGADOR", "PLAYER", "JUGADOR"),
             Page::Attributes => Tx("ATRIBUTOS", "ATTRIBUTES", "ATRIBUTOS"),
             Page::Money => Tx("DINHEIRO", "MONEY", "DINERO"),
@@ -199,6 +201,8 @@ use Page::*;
 pub const ROWS: &[Row] = &[
     // ---- the tab's first page ----
     action("enable", Main, Tx("Ativar cheats", "Turn cheats on", "Activar trucos"), Tx("Libera todos os cheats desta aba. ATENÇÃO: as conquistas ficam desligadas até fechar o jogo, e o save que você gravar depois fica sem conquistas PARA SEMPRE. Aperte duas vezes para confirmar.", "Unlocks every cheat of this tab. WARNING: achievements stay off until the game closes, and the save you write after it never gives achievements again. Press twice to confirm.", "Desbloquea todos los trucos de esta pestaña. ATENCIÓN: los logros quedan desactivados hasta cerrar el juego, y la partida que guardes después ya no da logros NUNCA. Pulsa dos veces para confirmar.")),
+    go("go_active", Main, Active, Tx("Ativos", "On now", "Activos"), Tx("Os cheats ligados agora: Enter desliga um, ou todos de uma vez.", "The cheats on now: Enter switches one off, or all at once.", "Los trucos activados ahora: Enter apaga uno, o todos a la vez.")),
+    action("all_off", Active, Tx("Desligar todos", "Switch all off", "Apagar todos"), Tx("Desliga todos os cheats ligados de uma vez.", "Switches every cheat that is on off at once.", "Apaga todos los trucos activados a la vez.")),
     go("go_player", Main, Player, Tx("Jogador", "Player", "Jugador"), Tx("Vida, armadura, procurado, poderes e dinheiro.", "Health, armour, wanted level, powers and money.", "Vida, armadura, búsqueda, poderes y dinero.")),
     go("go_character", Main, Character, Tx("Personagem", "Character", "Personaje"), Tx("Jogue com qualquer pessoa do jogo.", "Play as anyone in the game.", "Juega con cualquier persona del juego.")),
     go("go_weapons", Main, Weapons, Tx("Armas", "Weapons", "Armas"), Tx("Pegue qualquer arma do jogo.", "Get any weapon in the game.", "Coge cualquier arma del juego.")),
@@ -217,6 +221,8 @@ pub const ROWS: &[Row] = &[
     toggle("proof_fall", Player, Tx("Sem dano de queda", "No fall damage", "Sin daño por caída"), Tx("Cair não machuca você.", "Falls don't hurt you.", "Las caídas no te hacen daño.")),
     toggle("no_ragdoll", Player, Tx("Não cair (sem ragdoll)", "Never fall (no ragdoll)", "No caer (sin ragdoll)"), Tx("O personagem não cai nem desaba com batidas e empurrões.", "The character does not fall or go limp from hits and shoves.", "El personaje no cae ni se desploma con golpes y empujones.")),
     toggle("vitals", Player, Tx("Barras sempre cheias", "Bars always full", "Barras siempre llenas"), Tx("Enche o tempo todo o Foco de combate, o fôlego, a vida e as outras barras.", "Keeps Combat Focus, stamina, health and the other bars full all the time.", "Llena todo el tiempo el Foco de combate, el aguante, la vida y las otras barras.")),
+    toggle("focus", Player, Tx("Foco infinito", "Infinite focus", "Foco infinito"), Tx("Enche só a barra do Foco de combate, o tempo todo. Se outra barra encher no lugar dela, troque a Barra do foco logo abaixo.", "Keeps only the Combat Focus bar full, all the time. If another bar fills instead, change the Focus bar right below.", "Llena solo la barra del Foco de combate, todo el tiempo. Si se llena otra barra en su lugar, cambia la Barra del foco justo debajo.")),
+    num("focus_bar", Player, 1.0, 6.0, 1.0, 3.0, "", Tx("Barra do foco", "Focus bar", "Barra del foco"), Tx("Qual das 6 barras do jogo o Foco infinito enche (1 a 6).", "Which of the game's 6 bars Infinite focus fills (1 to 6).", "Cuál de las 6 barras del juego llena el Foco infinito (1 a 6).")),
     action("armour", Player, Tx("Encher vida e armadura", "Refill health and armour", "Llenar vida y armadura"), Tx("Todas as barras (vida, fôlego, armadura) no máximo, uma vez.", "Every bar (health, stamina, armour) to its most, once.", "Todas las barras (vida, aguante, armadura) al máximo, una vez.")),
     num("wanted", Player, 0.0, 6.0, 1.0, 0.0, "", Tx("Nível de procurado", "Wanted level", "Nivel de búsqueda"), Tx("Escolha de 0 a 6 estrelas; vale na hora.", "Pick 0 to 6 stars; applies at once.", "Elige de 0 a 6 estrellas; vale al momento.")),
     action("clear_wanted", Player, Tx("Tirar procurado", "Clear wanted level", "Quitar búsqueda"), Tx("Some com as estrelas de procurado agora, e com as denúncias à polícia.", "Removes the wanted stars now, and the reports to the police.", "Quita las estrellas de búsqueda ahora, y las denuncias a la policía.")),
@@ -498,6 +504,10 @@ pub fn entries(page: Page) -> Vec<Entry> {
         .filter(|(_, r)| r.page == page && (page != Main || (r.id == "enable") != on))
         .map(|(i, _)| Entry::Row(i))
         .collect();
+    if page == Active {
+        out.extend(ROWS.iter().enumerate().filter(|(i, r)| r.kind == Kind::Toggle && value(*i) != 0.0).map(|(i, _)| Entry::Row(i)));
+        return out;
+    }
     let l = lists();
     let listed = matches!(page, Weapons | Character | Cars | Boats | Aircraft);
     let typed = search();
@@ -693,6 +703,74 @@ pub fn value(i: usize) -> f32 {
 fn store(i: usize, v: f32) {
     VALUE[i].store(v.to_bits(), Ordering::Relaxed);
     SET[i].store(true, Ordering::Relaxed);
+    if kept(i) && !RESTORING.load(Ordering::Relaxed) {
+        keep_on();
+    }
+}
+
+/// The cheats switched on, and the Focus bar, are kept beside the settings and put back at
+/// the next start (his ask, 2026-12-04: "saved when the game or the cheats close"). Put back,
+/// they work only where cheats are on: on a save already marked, or once turned on.
+const ON_FILE: &str = "cheats-on.txt";
+static RESTORING: AtomicBool = AtomicBool::new(false);
+
+fn kept(i: usize) -> bool {
+    ROWS.get(i).is_some_and(|r| r.kind == Kind::Toggle || r.id == "focus_bar")
+}
+
+fn on_text() -> String {
+    let mut out = String::from("# sixmoon: the cheats switched on (and the focus bar), put back at the next start.
+");
+    for (i, r) in ROWS.iter().enumerate() {
+        if !kept(i) || !SET[i].load(Ordering::Relaxed) {
+            continue;
+        }
+        let v = f32::from_bits(VALUE[i].load(Ordering::Relaxed));
+        if r.kind == Kind::Toggle && v == 0.0 {
+            continue;
+        }
+        out.push_str(&format!("{}={v}
+", r.id));
+    }
+    out
+}
+
+/// `id=value` lines of rows that are kept; others, and bad lines, are skipped.
+fn parse_on(text: &str) -> Vec<(usize, f32)> {
+    text.lines()
+        .filter_map(|line| {
+            let (id, v) = line.split_once('=')?;
+            let i = index(id.trim())?;
+            let v = v.trim().parse::<f32>().ok().filter(|v| v.is_finite())?;
+            kept(i).then_some((i, v))
+        })
+        .collect()
+}
+
+fn keep_on() {
+    let Some(file) = home().map(|h| h.join(ON_FILE)) else { return };
+    if let Some(dir) = file.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let new = file.with_extension("txt.new");
+    if std::fs::write(&new, on_text()).is_ok() {
+        let _ = std::fs::rename(&new, &file);
+    }
+}
+
+/// The kept cheats, put back (once, at the start).
+fn put_back() {
+    let Some(text) = home().and_then(|h| std::fs::read_to_string(h.join(ON_FILE)).ok()) else { return };
+    let back = parse_on(&text);
+    RESTORING.store(true, Ordering::Relaxed);
+    for &(i, v) in &back {
+        store(i, v);
+    }
+    RESTORING.store(false, Ordering::Relaxed);
+    if back.iter().any(|&(i, v)| ROWS[i].kind == Kind::Toggle && v != 0.0) {
+        BUSY.store(true, Ordering::Relaxed);
+        tracing::info!(cheats = back.len(), "cheats put back from the last run (they work where cheats are on)");
+    }
 }
 
 /// Whether toggle `id` is on (and cheats are).
@@ -739,6 +817,20 @@ pub fn press(i: usize, step: isize, enter: bool) -> bool {
     }
     if !enabled() {
         return false;
+    }
+    if row.id == "all_off" {
+        if step <= 0 {
+            return false;
+        }
+        for (j, r) in ROWS.iter().enumerate() {
+            if r.kind == Kind::Toggle && value(j) != 0.0 {
+                store(j, 0.0);
+            }
+        }
+        // The runner undoes each once.
+        BUSY.store(true, Ordering::Relaxed);
+        tracing::info!("every cheat switched off");
+        return true;
     }
     // Open because the save is marked: the first cheat used turns them on for the run, so
     // what is written after it is marked even if another slot is read later.
@@ -800,7 +892,7 @@ pub fn press_entry(e: Entry) -> bool {
 /// Whether the runner has anything to do (cheats on and something switched or asked for).
 pub fn busy() -> bool {
     from_start();
-    BUSY.load(Ordering::Relaxed) && ENABLED.load(Ordering::Relaxed)
+    BUSY.load(Ordering::Relaxed) && enabled()
 }
 
 /// What was asked for since the last call.
@@ -813,6 +905,7 @@ pub fn take_asked() -> Vec<Ask> {
 fn from_start() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
+        put_back();
         let asked = std::env::var("SIXMOON_CHEATS").unwrap_or_default();
         for id in asked.split([',', ' ', ';']).map(str::trim).filter(|s| !s.is_empty()) {
             match ROWS.iter().position(|r| r.id.eq_ignore_ascii_case(id) && r.kind == Kind::Toggle) {
@@ -1289,7 +1382,7 @@ mod tests {
         for id in ["god", "ammo", "vitals", "never_wanted", "no_ragdoll", "fast_run", "invisible", "police_ignore", "everyone_ignore", "breath", "vehicle_god", "slow", "empty_streets"] {
             assert_eq!(index(id).map(|i| ROWS[i].kind), Some(Kind::Toggle), "{id}");
         }
-        for page in [Player, Attributes, Money, Weapons, Character, Vehicle, VehicleMore, Cars, Boats, Aircraft, Teleport, World, Weather, Time, Info] {
+        for page in [Active, Player, Attributes, Money, Weapons, Character, Vehicle, VehicleMore, Cars, Boats, Aircraft, Teleport, World, Weather, Time, Info] {
             assert!(ROWS.iter().any(|r| r.kind == Kind::Go(page)), "{page:?} is not opened from anywhere");
         }
         for r in ROWS {
@@ -1304,6 +1397,38 @@ mod tests {
             }
         }
         assert_eq!(WEATHER.len(), WEATHER_HASHES.len());
+    }
+
+    #[test]
+    fn the_cheats_kept_read_back_and_others_are_skipped() {
+        let back = parse_on("# x
+god=1
+focus_bar=4
+focus_bar=nan
+money_add=500
+nobody=1
+broken
+ vitals = 1 
+");
+        let at = |id| index(id).unwrap();
+        assert_eq!(back, vec![(at("god"), 1.0), (at("focus_bar"), 4.0), (at("vitals"), 1.0)]);
+        assert!(ROWS.iter().any(|r| r.id == "go_active" && r.page == Main && r.kind == Kind::Go(Active)));
+    }
+
+    #[test]
+    fn the_on_now_page_lists_the_cheats_switched_on() {
+        let i = index("breath").unwrap();
+        let listed = || entries(Active).contains(&Entry::Row(i));
+        assert!(!listed());
+        RESTORING.store(true, Ordering::Relaxed);
+        store(i, 1.0);
+        assert!(listed());
+        assert!(on_text().contains("breath=1
+"));
+        store(i, 0.0);
+        RESTORING.store(false, Ordering::Relaxed);
+        assert!(!listed() && !on_text().contains("breath"));
+        assert_eq!(entries(Active).first().map(|e| matches!(e, Entry::Row(n) if ROWS[*n].id == "all_off")), Some(true));
     }
 
     #[test]

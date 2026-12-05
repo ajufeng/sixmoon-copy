@@ -1,8 +1,31 @@
-sixmoon 1.2.6 (by srmoon)
+sixmoon 1.3.0 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.3.0
+- Faster shaders. Five improvements to the shader translator: fewer guards
+  around multiplications, constant reads moved out of loops, thread masks
+  built with fewer operations, no cross-thread read of a value every thread
+  already holds, and one more clean-up pass. On the author's fixed bench: 25
+  fps against 23.4 for 1.2.6 (median), the 1% low the same. The shaders are
+  prepared again once (the first start, or Preload in the launcher).
+- New light options (F1, Light; both off by default): Particle light indoors
+  keeps dust, smoke and particles indoors no brighter than the light around
+  them, but costs about 25% of the fps; Indoor fog keeps the fog near you no
+  brighter than the wall you look at, so a dark room with a bright window is
+  not covered by a white veil. Fog cap now changes at once, from 0.1 to 2.
+  These three change in any mode (the rest of the Light tab still needs Mode
+  > Custom).
+- Cheats are kept: the cheats you switch on come back on at the next start.
+  A new On now page (first in F4 and in the Cheats tab) lists them: Enter
+  switches one off, Switch all off all of them. Infinite focus with a Focus
+  bar choice (1 to 6).
+- Menu: the list scrolls only with the wheel or the keys (the pointer
+  resting at the bottom no longer scrolls it).
+- Launcher: no more empty black window beside it where Windows opens new
+  windows of commands in Windows Terminal.
 
 NEW IN 1.2.6
 - THE GAME NO LONGER CLOSES WHEN THE CARD REFUSES A LIST OF DRAWING
