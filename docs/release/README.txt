@@ -1,8 +1,21 @@
-sixmoon 1.3.1 (by srmoon)
+sixmoon 1.3.2 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+DISCORD: https://discord.gg/bxB7v6ghkU
+  Bugs (send a picture, a video and the log), help, news and talking to
+  srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.2
+- sixmoon on Discord. The launcher has a Discord button on its home and
+  About pages: report bugs, ask for help, follow the news and talk to srmoon
+  directly. The Send the log to srmoon button now posts the log to the staff
+  channel of the new server.
+- The launcher's own icon on the taskbar. The launcher's window shows
+  sixmoon's moon on the taskbar and in Alt+Tab, no longer Windows
+  PowerShell's icon, and no longer groups with other PowerShell windows.
 
 NEW IN 1.3.1
 - The light waits until it is ready. Right after a place loads, the light

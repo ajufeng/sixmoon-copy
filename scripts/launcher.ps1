@@ -181,6 +181,8 @@ $script:Words = @{
     NewsVersion   = @('Versão {0}', 'Version {0}', 'Versión {0}')
     NewsInstalled = @('instalada', 'installed', 'instalada')
     GitHub        = @('Página no GitHub', 'GitHub page', 'Página en GitHub')
+    Discord       = @('Discord do sixmoon', 'sixmoon on Discord', 'Discord de sixmoon')
+    DiscordText   = @('Bugs, dúvidas e sugestões: entre no Discord e fale direto com o srmoon. Mande print, vídeo e o log.', 'Bugs, questions and ideas: join the Discord and talk to srmoon directly. Send a picture, a video and the log.', 'Errores, dudas e ideas: entra en el Discord y habla directo con srmoon. Manda captura, video y el log.')
     Game          = @('Sua cópia do jogo', 'Your copy of the game', 'Tu copia del juego')
     NoGame        = @('Nenhuma cópia escolhida ainda.', 'No copy picked yet.', 'Ninguna copia elegida aún.')
     Change        = @('Escolher...', 'Pick...', 'Elegir...')
@@ -537,6 +539,57 @@ function Set-DarkTitle($Window) {
     } catch {}
 }
 Set-DarkTitle $Win
+
+# The window belongs to Windows PowerShell, so the Windows 11 taskbar (and Alt+Tab) showed
+# PowerShell's icon and grouped the launcher with any other PowerShell window, whatever icon the
+# window set (1.3.2). The window's own property store gives it an app identity of its own, with
+# sixmoon.exe's icon, name and relaunch command, as an app hosted by another program does
+# (SHGetPropertyStoreForWindow, PKEY_AppUserModel_*: the relaunch keys before the ID).
+try {
+    Add-Type -ErrorAction Stop -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+namespace Sixmoon {
+    [StructLayout(LayoutKind.Sequential, Pack = 4)]
+    public struct PropKey { public Guid Fmtid; public uint Pid; }
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    public struct PropVar { [FieldOffset(0)] public ushort Vt; [FieldOffset(8)] public IntPtr Ptr; }
+    [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IPropStore {
+        int GetCount(out uint count);
+        int GetAt(uint index, out PropKey key);
+        int GetValue(ref PropKey key, out PropVar value);
+        int SetValue(ref PropKey key, ref PropVar value);
+        int Commit();
+    }
+    public static class Taskbar {
+        [DllImport("shell32.dll")]
+        static extern int SHGetPropertyStoreForWindow(IntPtr window, ref Guid iid, [MarshalAs(UnmanagedType.Interface)] out IPropStore store);
+        static readonly Guid AppModel = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3");
+        static void Put(IPropStore store, uint pid, string text) {
+            PropKey key = new PropKey(); key.Fmtid = AppModel; key.Pid = pid;
+            PropVar value = new PropVar(); value.Vt = 31; value.Ptr = Marshal.StringToCoTaskMemUni(text);
+            try { store.SetValue(ref key, ref value); } finally { Marshal.FreeCoTaskMem(value.Ptr); }
+        }
+        public static void Identify(IntPtr window, string id, string exe, string name) {
+            Guid iid = typeof(IPropStore).GUID;
+            IPropStore store;
+            if (SHGetPropertyStoreForWindow(window, ref iid, out store) != 0 || store == null) return;
+            try {
+                Put(store, 2, "\"" + exe + "\"");
+                Put(store, 3, exe + ",0");
+                Put(store, 4, name);
+                Put(store, 5, id);
+                store.Commit();
+            } finally { Marshal.ReleaseComObject(store); }
+        }
+    }
+}
+'@
+} catch {}
+try {
+    [Sixmoon.Taskbar]::Identify((New-Object Windows.Interop.WindowInteropHelper $Win).EnsureHandle(), 'srmoon.sixmoon.launcher', $Exe, 'sixmoon')
+} catch {}
 (Find 'CapMin').Add_Click({ $Win.WindowState = 'Minimized' })
 (Find 'CapMax').Add_Click({ if ($Win.WindowState -eq 'Maximized') { $Win.WindowState = 'Normal' } else { $Win.WindowState = 'Maximized' } })
 (Find 'CapClose').Add_Click({ $Win.Close() })
@@ -618,6 +671,8 @@ function Open-Path([string]$Path) {
     Start-Process explorer.exe -ArgumentList "`"$Path`""
 }
 function Open-Url([string]$Url) { Start-Process $Url }
+# The project's Discord (an invite that does not expire): bug reports, help and news.
+$DiscordUrl = 'https://discord.gg/bxB7v6ghkU'
 
 # ---------------------------------------------------------------- running things -----------------
 
@@ -808,6 +863,9 @@ function Show-Home {
     $play.FontSize = 22; $play.HorizontalAlignment = 'Left'
     $play.IsEnabled = (-not $script:Running) -and [bool]$Data.game -and [bool]$Data.nvidia
     $inner.Children.Add($play) | Out-Null
+    $disc = New-Button (Tx 'Discord') { Open-Url $DiscordUrl }
+    $disc.HorizontalAlignment = 'Left'; $disc.Margin = '0,12,0,0'; $disc.ToolTip = (Tx 'DiscordText')
+    $inner.Children.Add($disc) | Out-Null
     $grid.Children.Add($inner) | Out-Null
     $hero.Child = $grid
     $Page.Children.Add($hero) | Out-Null
@@ -1405,7 +1463,10 @@ function Show-About {
     $c.Child.Children.Add((New-Text ((Tx 'Version') -f $Data.version) 17 'SemiBold')) | Out-Null
     $t = New-Text (Tx 'AboutText') 14; $t.Margin = '0,10,0,0'; $c.Child.Children.Add($t) | Out-Null
     $c.Child.Children.Add((New-Dim (Tx 'Credits'))) | Out-Null
+    $d = New-Text (Tx 'DiscordText') 14 'Normal' '#E9DDFF'; $d.Margin = '0,10,0,0'
+    $c.Child.Children.Add($d) | Out-Null
     $r = New-Row
+    $r.Children.Add((New-Button (Tx 'Discord') { Open-Url $DiscordUrl } 'Primary')) | Out-Null
     $r.Children.Add((New-Button (Tx 'GitHub') { Open-Url $Data.repo })) | Out-Null
     $r.Children.Add((New-Button (Tx 'Releases') { Open-Url "$($Data.repo)/releases" })) | Out-Null
     $r.Children.Add((New-Button (Tx 'SendLog') { Open-Report $null; Show-Page 'report' })) | Out-Null

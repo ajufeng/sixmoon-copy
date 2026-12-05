@@ -1,9 +1,22 @@
-sixmoon 1.3.1 (do srmoon)
+sixmoon 1.3.2 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+DISCORD: https://discord.gg/bxB7v6ghkU
+  Bugs (mande print, vídeo e o log), ajuda, novidades e conversa direta com o
+  srmoon. O launcher tem um botão Discord no início e no Sobre.
+
+O QUE HÁ DE NOVO NA 1.3.2
+- Discord do sixmoon. O launcher tem um botão do Discord no início e no
+  Sobre: reporte bugs, tire dúvidas, acompanhe as novidades e fale direto
+  com o srmoon. O botão Enviar log para o srmoon agora manda o log pro canal
+  da equipe no servidor novo.
+- O ícone do launcher na barra de tarefas. A janela do launcher mostra a lua
+  do sixmoon na barra de tarefas e no Alt+Tab, não mais o ícone do Windows
+  PowerShell, e não se junta mais com outras janelas do PowerShell.
 
 O QUE HÁ DE NOVO NA 1.3.1
 - A luz espera ficar pronta. Logo depois de carregar um lugar, a luz que faz
