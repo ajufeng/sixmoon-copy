@@ -1,4 +1,4 @@
-sixmoon 1.3.2 (by srmoon)
+sixmoon 1.3.3 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,17 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.3
+- No more stutter on big cards in long sessions. With frame generation on,
+  sixmoon kept 30 % of the card's memory for it, sized for a 12 GB card: on
+  a 32 GB card that was 9.4 GB held back, and in a busy place after an hour
+  (a race with many cars) the textures ran out of room and were let go and
+  loaded again, a slow frame about one second in six. What is kept for frame
+  generation now stops at 3.5 GB; cards up to 12 GB are as before.
+- Logs say whose they are. Send the log to srmoon now asks for your Discord
+  name (once: the launcher remembers it), and the name shows at the top of
+  the log in the staff channel, so srmoon can answer you.
 
 NEW IN 1.3.2
 - sixmoon on Discord. The launcher has a Discord button on its home and

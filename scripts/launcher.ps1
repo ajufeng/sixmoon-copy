@@ -316,7 +316,8 @@ $script:Words = @{
     RepWhat2      = @('Seu nome de usuário do Windows e o nome do PC são tirados do log antes de sair.', 'Your Windows user name and the PC''s name are taken out of the log before it leaves.', 'Tu nombre de usuario de Windows y el nombre del PC se quitan del log antes de salir.')
     RepWhat3      = @('Só o que você escrever abaixo vai junto. Seus saves e arquivos não.', 'Only what you write below goes with it. Not your saves or files.', 'Solo lo que escribas abajo va con él. Tus partidas y archivos no.')
     RepNote       = @('O que aconteceu? (opcional)', 'What happened? (optional)', '¿Qué pasó? (opcional)')
-    RepContact    = @('Seu nome no Discord, para a gente te responder (opcional)', 'Your Discord name, so we can answer you (optional)', 'Tu nombre en Discord, para poder responderte (opcional)')
+    RepContact    = @('Seu nome no Discord, para o srmoon saber de quem é o log e te responder', 'Your Discord name, so srmoon knows whose log it is and can answer you', 'Tu nombre en Discord, para que srmoon sepa de quién es el log y pueda responderte')
+    RepNeedName   = @('Escreva seu nome no Discord para enviar o log.', 'Write your Discord name to send the log.', 'Escribe tu nombre en Discord para enviar el log.')
     RepSend       = @('Enviar log', 'Send the log', 'Enviar el log')
     RepSave       = @('Salvar o log na área de trabalho', 'Save the log on the desktop', 'Guardar el log en el escritorio')
     RepSaveText   = @('Isso salva o log já limpo na sua área de trabalho. Depois mande o arquivo no Discord do sixmoon.', 'This saves the cleaned log on your desktop. Then send the file on the sixmoon Discord.', 'Esto guarda el log ya limpio en tu escritorio. Luego envía el archivo en el Discord de sixmoon.')
@@ -1876,7 +1877,10 @@ function Get-LogCauses([string]$Path) {
 function Open-Report($Code) {
     $log = Get-NewestLog
     $causes = if ($log) { @(Get-LogCauses $log.FullName) } else { @() }
-    $script:Report = @{ Code = $Code; Log = $log; Causes = $causes; Note = ''; Contact = ''; State = ''; Message = ''; Id = '' }
+    # The Discord name given last time, so the player writes it once (1.3.3).
+    $contact = ''
+    try { $contact = ([IO.File]::ReadAllText((Join-Path $Data.home 'discord-name.txt'))).Trim() } catch {}
+    $script:Report = @{ Code = $Code; Log = $log; Causes = $causes; Note = ''; Contact = $contact; State = ''; Message = ''; Id = '' }
 }
 
 # The background work: the log cleaned and zipped (small enough for Discord), then sent or
@@ -1973,14 +1977,20 @@ $ReportWork = {
 function Start-Report {
     $rep = $script:Report
     if (-not $rep -or -not $rep.Log -or $rep.State -eq 'working') { return }
+    # Whose log it is: a log in the channel with no name could not be answered (1.3.3), so
+    # sending asks for the Discord name, kept for the next time; saving on the desktop does not.
+    $who = ($rep.Contact -replace '[`*_~|<>@]', '').Trim()
+    if ($Data.log_hook -and $who.Length -lt 2) { Show-Toast (Tx 'RepNeedName'); return }
+    if ($who) { try { Write-HomeFile 'discord-name.txt' $who } catch {} }
     $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     $rep.Id = -join (1..6 | ForEach-Object { $chars[(Get-Random -Maximum $chars.Length)] })
-    $lines = @("**sixmoon $($Data.version)** · código ``$($rep.Id)``")
+    $lines = @()
+    if ($who) { $lines += "## $who" }
+    $lines += "**sixmoon $($Data.version)** · código ``$($rep.Id)``"
     if ($null -ne $rep.Code) { $lines += ('fechou com erro: código {0} (0x{1:X8})' -f $rep.Code, ([long]$rep.Code -band 0xFFFFFFFFL)) } else { $lines += 'enviado pelo launcher (sem erro ao fechar)' }
     if ($rep.Causes.Count -gt 0) { $lines += 'o log aponta: ' + ($rep.Causes -join ', ') }
     $lines += "log: $($rep.Log.Name)"
     if ($rep.Note.Trim()) { $lines += 'o que aconteceu: ' + $rep.Note.Trim() }
-    if ($rep.Contact.Trim()) { $lines += 'discord: ' + $rep.Contact.Trim() }
     $message = ($lines -join "`n")
     if ($message.Length -gt 1900) { $message = $message.Substring(0, 1900) + '…' }
     $rep.State = 'working'

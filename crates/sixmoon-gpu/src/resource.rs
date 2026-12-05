@@ -2587,8 +2587,26 @@ fn room_line_for(budget: u64, percent: Option<u64>, framegen_reserve: bool, fram
     if framegen_reserve && !framegen_available {
         return budget / 100 * percent.unwrap_or(80).min(80);
     }
-    percent.map_or_else(|| line_for(budget), |p| budget / 100 * p.clamp(50, 97))
+    let line = percent.map_or_else(|| line_for(budget), |p| budget / 100 * p.clamp(50, 97));
+    if framegen_reserve && percent.is_some() {
+        // The launcher's share kept for frame generation (`apps/sixmoon/src/play.rs`: 30 % with
+        // it on, 14 % ready but off) is sized for a 12 GB card, and frame generation needs 1.5 to
+        // 2 GB whatever the card: on an RTX 5090 (31,419 MB budget) 30 % held 9.4 GB back, the
+        // line sat at 21,993 MB, and an hour in, a race in the second city reached it (22,390 MB
+        // in use): the budget then dipped to 29,927 MB, the line with it, and slot eviction let
+        // 500+ batches of textures go and made them again, a slow frame about one second in six
+        // for the last 15 minutes (5 December 2026). What is held back now stops at
+        // `FRAMEGEN_RESERVE_MAX`, never more than the plain line gives ([`line_for`]).
+        return line.max(budget.saturating_sub(FRAMEGEN_RESERVE_MAX)).min(line_for(budget).max(line));
+    }
+    line
 }
+
+/// The most of the card's budget the launcher's frame-generation share keeps from textures
+/// ([`room_line_for`]): frame generation's 1.5 to 2 GB, DLSS's scratch and a margin. A 12 GB
+/// card's 30 % is about this, so cards up to there keep their percent.
+#[cfg(any(windows, test))]
+const FRAMEGEN_RESERVE_MAX: u64 = 3_584 << 20;
 
 /// The budget less what is left free for the host's own needs that are
 /// made with no room test (render target bursts, buffer copies, upload
@@ -6708,6 +6726,32 @@ float4 lit() : SV_Target { return 1.0; }
         assert_eq!(room_line_for(budget, Some(86), true, false), budget / 100 * 80);
         assert_eq!(room_line_for(budget, Some(86), true, true), budget / 100 * 86);
         assert_eq!(room_line_for(budget, Some(86), false, false), budget / 100 * 86);
+    }
+
+    /// The launcher's frame-generation share holds back at most 3.5 GB: a 12 GB card keeps its
+    /// 30 %, a 5090 no longer holds 9.4 GB back (the 5 December 2026 race), and a percent the
+    /// player chose (no reserve flag) is kept as it is.
+    #[test]
+    fn frame_generation_share_stops_at_a_few_gigabytes() {
+        const MIB: u64 = 1 << 20;
+        // RTX 5090: 31,419 MB budget, 70 %: was 21,993 MB; now 3,584 MB kept back.
+        let budget = 31_419 * MIB;
+        assert_eq!(room_line_for(budget, Some(70), true, true), budget - FRAMEGEN_RESERVE_MAX);
+        // The dip that started the evictions: still over the 22,390 MB in use.
+        assert!(room_line_for(29_927 * MIB, Some(70), true, true) > 22_390 * MIB);
+        // Ready but off (86 %) on the same card: also 3.5 GB back, not 4.4 GB.
+        assert_eq!(room_line_for(budget, Some(86), true, true), budget - FRAMEGEN_RESERVE_MAX);
+        // A 12 GB card (10,600 MB budget): 30 % is 3,180 MB, under the cap: unchanged.
+        let small = 10_600 * MIB;
+        assert_eq!(room_line_for(small, Some(70), true, true), small / 100 * 70);
+        // A 16 GB card (14,000 MB): 4,200 MB at 30 %, now 3,584 MB.
+        let mid = 14_000 * MIB;
+        assert_eq!(room_line_for(mid, Some(70), true, true), mid - FRAMEGEN_RESERVE_MAX);
+        // The player's own percent, and no percent at all: as before.
+        assert_eq!(room_line_for(budget, Some(70), false, true), budget / 100 * 70);
+        assert_eq!(room_line_for(budget, None, true, true), line_for(budget));
+        // Never over the plain line (the host's own margin).
+        assert!(room_line_for(budget, Some(97), true, true) <= budget / 100 * 97);
     }
 
     /// The room kept for render targets goes once the world's targets are

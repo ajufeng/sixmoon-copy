@@ -1,4 +1,4 @@
-sixmoon 1.3.2 (do srmoon)
+sixmoon 1.3.3 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
@@ -8,6 +8,19 @@ PIPELINES abaixo e ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (mande print, vídeo e o log), ajuda, novidades e conversa direta com o
   srmoon. O launcher tem um botão Discord no início e no Sobre.
+
+O QUE HÁ DE NOVO NA 1.3.3
+- Sem engasgos em placas grandes em partidas longas. Com a geração de
+  quadros ligada, o sixmoon guardava 30 % da memória da placa para ela,
+  conta feita para uma placa de 12 GB: numa de 32 GB eram 9,4 GB parados, e
+  num lugar cheio depois de uma hora (uma corrida com muitos carros) as
+  texturas ficavam sem espaço e eram tiradas e carregadas de novo, um quadro
+  lento a cada seis segundos mais ou menos. Agora o que fica guardado para a
+  geração de quadros para em 3,5 GB; placas de até 12 GB continuam como
+  antes.
+- Os logs dizem de quem são. O botão Enviar log para o srmoon agora pede o
+  seu nome no Discord (uma vez só: o launcher lembra), e o nome aparece no
+  topo do log no canal da equipe, para o srmoon conseguir te responder.
 
 O QUE HÁ DE NOVO NA 1.3.2
 - Discord do sixmoon. O launcher tem um botão do Discord no início e no
