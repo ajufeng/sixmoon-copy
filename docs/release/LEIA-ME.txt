@@ -1,9 +1,16 @@
-sixmoon 1.3.0 (do srmoon)
+sixmoon 1.3.1 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
 O sixmoon não traz nada do jogo (a lista de pipelines também não: veja
 PIPELINES abaixo e ASSETS.md).
+
+O QUE HÁ DE NOVO NA 1.3.1
+- A luz espera ficar pronta. Logo depois de carregar um lugar, a luz que faz
+  o papel do ray tracing não vai mais crescendo nos primeiros segundos
+  (parecia o ray tracing ligando): a luz do próprio jogo aparece até a
+  estimativa ficar pronta, também na neblina e nos reflexos. O fps não muda
+  e os shaders não são preparados de novo.
 
 O QUE HÁ DE NOVO NA 1.3.0
 - Shaders mais rápidos. Cinco melhorias no tradutor de shaders: menos

@@ -1,8 +1,15 @@
-sixmoon 1.3.0 (by srmoon)
+sixmoon 1.3.1 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
 the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
+
+NEW IN 1.3.1
+- The light waits until it is ready. Right after a place loads, the light
+  that stands in for ray tracing no longer grows in over the first seconds
+  (it looked like ray tracing switching on): the game's own light shows
+  until the estimate is ready, for the fog and the reflections too. The fps
+  does not change, and the shaders are not prepared again.
 
 NEW IN 1.3.0
 - Faster shaders. Five improvements to the shader translator: fewer guards
