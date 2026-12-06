@@ -128,6 +128,16 @@ fn scan(code: &[(usize, &[u8])], functions: &[(u32, u32)]) -> Natives {
     natives
 }
 
+/// The crimes the title's scripts put a ped in and out of the lists of (the joaat of each
+/// `crime_*` name the scripts pass to `SET_PED_CRIME_LIST_MEMBERSHIP`, from scripthook-vi's
+/// `script_hashes.tsv`): assault, attempted murder, battery, vehicle theft, trample, unarmed
+/// assault, threaten, hit and run and its law form, trample's law form, robbery, an arrest
+/// warrant, burglary and its law form, assaulting a corpse, plane theft.
+const CRIME_KEYS: [u32; 16] = [
+    0x0BAD_C882, 0x123B_539F, 0x29F4_C455, 0x43A9_ECA1, 0x45DB_39D8, 0x5098_CC5A, 0x941C_985A, 0xFF0A_3CC4,
+    0x0648_14AF, 0xF00F_266B, 0xA3BE_DE4C, 0x49EC_BCAF, 0xA54C_77E0, 0xC266_7F70, 0x4E5F_23F2, 0x54B1_5062,
+];
+
 /// A native: its name (for the log), its hash and how many argument slots it takes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct N {
@@ -166,6 +176,14 @@ natives! {
     GET_MAX_WANTED_LEVEL = 0x1D48_67B5_2FB3_052E, 0;
     VI_RAISE_PLAYER_WANTED_LEVEL = 0x88C9_7E5E_37D8_2C5F, 3;
     CANCEL_ALL_POLICE_REPORTS = 0x898F_4E90_4B06_F050, 0;
+    // The police's memory of the player (1.3.10, "Police forget you"): hashes and slots as
+    // scripthook-vi's typed NativeDB (db 1794606036, `natives_full.hpp`) gives them.
+    SET_PED_CRIME_LIST_MEMBERSHIP = 0x6943_D1B1_0014_1A55, 4;
+    GET_WANTED_SCORE = 0xB7E0_9B74_22A0_29FE, 2;
+    ARE_WITNESSES_ACTIVE = 0xD779_0B74_961E_7E88, 2;
+    IS_LAW_INCIDENT_ACTIVE = 0xEA75_3455_52BF_E39C, 4;
+    GET_TIME_SINCE_LAST_SEEN_BY_LAW = 0xE206_F7AA_8E82_5DD7, 4;
+    HAS_PLAYER_BEEN_FOUND_BY_LAW_ACTIVE_SEARCH = 0xAD75_FD17_66BA_5C1D, 4;
     SET_PED_CAN_RAGDOLL = 0xA95A_B1D5_4ED7_C88F, 3;
     SET_PED_INFINITE_AMMO_CLIP = 0x4943_58BE_0455_E1F9, 3;
     SET_PED_MOVE_RATE_OVERRIDE = 0x5AF5_C62E_F7A4_07F0, 3;
@@ -834,6 +852,53 @@ mod imp {
             Ok(())
         }
 
+        /// What the police know of the player now, for the log: the wanted score (what grows
+        /// into stars), the stars, witnesses about, a law incident going on, the seconds since the
+        /// police last saw the player and whether a search has found them. `None` where a native
+        /// is not there or did not answer.
+        unsafe fn law_state(&self, me: H) -> String {
+            // SAFETY: forwarded; (ped) or (ped, 0, false), as the NativeDB gives them.
+            unsafe {
+                let i = |n: N, args: &[u64]| self.call(n, args).ok().map(|r| out_i(&r));
+                let b = |n: N, args: &[u64]| self.call(n, args).ok().map(|r| out_b(&r));
+                let seen = self.call(n::GET_TIME_SINCE_LAST_SEEN_BY_LAW, &[me[0], me[1], 0, 0]).ok().map(|r| out_f(&r));
+                format!(
+                    "score {:?}, stars {:?}, witnesses {:?}, incident {:?}, last seen {:?} s ago, found by a search {:?}",
+                    i(n::GET_WANTED_SCORE, &[me[0], me[1]]),
+                    i(n::GET_PLAYER_WANTED_LEVEL, &[me[0], me[1]]),
+                    b(n::ARE_WITNESSES_ACTIVE, &[me[0], me[1]]),
+                    b(n::IS_LAW_INCIDENT_ACTIVE, &[me[0], me[1], 0, 0]),
+                    seen,
+                    b(n::HAS_PLAYER_BEEN_FOUND_BY_LAW_ACTIVE_SEARCH, &[me[0], me[1], 0, 0]),
+                )
+            }
+        }
+
+        /// "Police forget you" (experimental, srmoon 2026-12-06: the police should not know the
+        /// player's looks and clothes any more). No trainer of this title has it, and no native is
+        /// named for a description; the nearest are the crime lists the title's scripts put a ped
+        /// in and out of (`SET_PED_CRIME_LIST_MEMBERSHIP` with each crime's key), and the clearing
+        /// of the wanted level, which resets the ped's wanted state too (GHST Trainer's note).
+        /// `CANCEL_ALL_POLICE_REPORTS`, what this row did before, is the police radio's audio.
+        /// The law's state before and after goes to the log, to see what took.
+        unsafe fn forget(&self) -> Result<(), Why> {
+            // SAFETY: forwarded; (ped, crime key, false), (ped).
+            unsafe {
+                let me = self.me()?;
+                let before = self.law_state(me);
+                let mut left = 0;
+                for key in super::CRIME_KEYS {
+                    if self.call(n::SET_PED_CRIME_LIST_MEMBERSHIP, &[me[0], me[1], u64::from(key), 0]).is_ok() {
+                        left += 1;
+                    }
+                }
+                self.call(n::CLEAR_PLAYER_WANTED_LEVEL, &[me[0], me[1]])?;
+                let after = self.law_state(me);
+                tracing::info!(crime_lists_left = left, %before, %after, "police forget you: the law's state");
+            }
+            Ok(())
+        }
+
         unsafe fn relationship(&self, level: usize) -> Result<(), Why> {
             let tier = level.saturating_sub(1) as u64;
             // SAFETY: forwarded; SET_RELATIONSHIP_TIER (i32), the rest take nothing.
@@ -1307,9 +1372,7 @@ mod imp {
                         self.call(n::CANCEL_ALL_POLICE_REPORTS, &[])?;
                     }
                     // What witnesses told the police about the player (NativeDB: corroborated).
-                    "clear_reports" => {
-                        self.call(n::CANCEL_ALL_POLICE_REPORTS, &[])?;
-                    }
+                    "clear_reports" => self.forget()?,
                     "wanted_up" => {
                         let me = self.me()?;
                         let level = out_i(&self.call(n::GET_PLAYER_WANTED_LEVEL, &[me[0], me[1]])?).clamp(0, 5);

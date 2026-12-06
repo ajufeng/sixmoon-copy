@@ -1,4 +1,4 @@
-sixmoon 1.3.9 (by srmoon)
+sixmoon 1.3.10 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,14 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.10
+- New test cheat: Police forget you. It replaces Cancel police reports,
+  which did nothing (what it called only cuts the police radio's voice). It
+  takes you off the game's crime lists and clears the wanted level, so the
+  police may forget your looks and your clothes. It is an experiment: no
+  other trainer has it, so say on the Discord whether it worked (and send
+  the log). F1 > Cheats > Player.
 
 NEW IN 1.3.9
 - No preparing the shaders again. 1.3.8 changed the shader translator's
