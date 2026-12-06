@@ -196,6 +196,18 @@ fn plausible(m: &Movie) -> bool {
         && m.frame_rate_div > 0
 }
 
+/// The mode for a movie seen now: the F1 menu's "Skip startup videos" is live
+/// (srmoon, 6 December 2026), and the menu changes `SIXMOON_SKIP_BINK` in this
+/// process's environment, so a movie first seen after a change follows it; one
+/// already decided keeps its choice. Without the variable, the mode bound at
+/// startup (unit tests bind one without it).
+fn mode_now() -> u8 {
+    match std::env::var_os("SIXMOON_SKIP_BINK") {
+        Some(set) => parse_mode(Some(&set)) as u8,
+        None => MODE.load(Ordering::Relaxed),
+    }
+}
+
 /// Whether `movie` is skipped, deciding it the first time; a skipped movie
 /// is (kept) on its last frame, and paused when first skipped (its sound
 /// comes from the DLL's own thread, which frame skipping does not stop).
@@ -203,7 +215,7 @@ fn skipped(movie: *mut Movie) -> bool {
     if movie.is_null() {
         return false;
     }
-    let mode = MODE.load(Ordering::Relaxed);
+    let mode = mode_now();
     let mut first = false;
     let skip = {
         let mut movies = movies();

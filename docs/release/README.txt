@@ -1,4 +1,4 @@
-sixmoon 1.3.5 (by srmoon)
+sixmoon 1.3.6 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,13 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.6
+- Skip the startup videos. A new setting, Settings > System > Skip startup
+  videos (also in the F1 menu, where it works live): when on, the logo and
+  intro videos end right away. It may skip other videos of the game that do
+  not loop too; turn it off in F1 and the next video plays again. Off by
+  default. Asked for by a player on the Discord.
 
 NEW IN 1.3.5
 - No more white smoke indoors. In some rooms (a bar, the boat shed) smoke
