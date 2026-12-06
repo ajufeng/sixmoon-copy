@@ -3,8 +3,16 @@
 //! skipped is put on its last frame before its first one is shown and no
 //! frame of it is decoded, so the title's own end-of-movie check ends it at
 //! once. Off unless asked for: `1` skips the movies that do not loop (logos,
-//! intros), `all` those that loop too (menu backgrounds, which then stay
-//! dark).
+//! intros) and are opened in the first [`STARTUP`] after the title's first
+//! movie, `all` every movie, those that loop too (menu backgrounds, which then
+//! stay dark) and those later in the game.
+//!
+//! `1` is the F1 menu's "Skip startup videos". Skipping every movie that does
+//! not loop also skipped the game's own: the videos on the in-game phone
+//! showed stripes in 1.3.7 (DedHed on the Discord, 6 December 2026). Their
+//! sizes are the logos' (1280x720 to 1920x1080 in srmoon's logs), so what
+//! tells them apart is the time: the startup movies come one after the other
+//! within seconds of the first, the game's after a load into the world.
 //!
 //! Only the exports a player loop calls on an open movie are wrapped; they
 //! all take the movie first and at most three integer or pointer arguments,
@@ -131,6 +139,21 @@ const COPIES: [Copy; 2] = [copy_to_buffer, copy_to_buffer_rect];
 static ORIGINALS: [AtomicUsize; 12] = [const { AtomicUsize::new(0) }; 12];
 /// The [`Mode`] the wrappers were bound with.
 static MODE: AtomicU8 = AtomicU8::new(Mode::Off as u8);
+/// How long after the title's first movie `1` still skips: the startup ones
+/// came within seconds of each other in every log seen.
+const STARTUP: std::time::Duration = std::time::Duration::from_secs(90);
+/// When the title's first movie was seen.
+static FIRST_SEEN: OnceLock<std::time::Instant> = OnceLock::new();
+
+/// Whether a movie is skipped, in `mode`, looping or not, first seen `since`
+/// after the title's first movie.
+fn decide(mode: u8, looping: bool, since: std::time::Duration) -> bool {
+    if mode == Mode::All as u8 {
+        return true;
+    }
+    mode == Mode::NotLooping as u8 && !looping && since < STARTUP
+}
+
 /// Open movies seen so far, and whether each is skipped.
 static MOVIES: Mutex<Option<HashMap<usize, bool>>> = Mutex::new(None);
 
@@ -225,6 +248,7 @@ fn skipped(movie: *mut Movie) -> bool {
             // the movie structure, which starts with `Movie`.
             let m = unsafe { &*movie };
             let looping = m.open_flags & WILL_LOOP != 0;
+            let since = FIRST_SEEN.get_or_init(std::time::Instant::now).elapsed();
             // The movie is on screen from the first player call until BinkClose,
             // including skipped movies held on their last frame and long gaps
             // between wrapped calls. Keep frame generation off for all of it.
@@ -238,8 +262,8 @@ fn skipped(movie: *mut Movie) -> bool {
                 );
                 return false;
             }
-            let skip = mode != Mode::Off as u8 && (!looping || mode == Mode::All as u8);
-            tracing::info!(width = m.width, height = m.height, frames = m.frames, looping, skip, "Bink movie");
+            let skip = decide(mode, looping, since);
+            tracing::info!(width = m.width, height = m.height, frames = m.frames, looping, skip, after_first_s = since.as_secs(), "Bink movie");
             first = skip;
             skip
         })
@@ -520,6 +544,23 @@ mod tests {
         assert_eq!(COPIED.load(Ordering::Relaxed), 1);
         close(&mut *intro, 0, 0, 0);
         close(&mut *menu, 0, 0, 0);
+    }
+
+    #[test]
+    fn startup_videos_only_in_the_first_minute_and_a_half() {
+        use std::time::Duration;
+        let s = Duration::from_secs;
+        let not_looping = Mode::NotLooping as u8;
+        // The logos, one after the other.
+        assert!(decide(not_looping, false, s(0)));
+        assert!(decide(not_looping, false, s(30)));
+        // The game's own later (the phone's videos), and any looping one.
+        assert!(!decide(not_looping, false, s(90)));
+        assert!(!decide(not_looping, false, s(600)));
+        assert!(!decide(not_looping, true, s(0)));
+        // `all` skips every movie, whenever; off none.
+        assert!(decide(Mode::All as u8, true, s(600)));
+        assert!(!decide(Mode::Off as u8, false, s(0)));
     }
 
     static COPIED: AtomicUsize = AtomicUsize::new(0);

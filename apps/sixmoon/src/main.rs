@@ -734,6 +734,9 @@ fn main() -> Result<()> {
             run::run(&ready.exe, Unimplemented::Trap, false, true, console)
         });
         if let Err(e) = &done {
+            // In the log too, so a sent log says why (the Discord logs of 05/12: five starts ended
+            // with code 1 and a log that stops after Streamline, the reason only in the message box).
+            sixmoon_core::logging::error(&format!("sixmoon could not start the game: {e:#}"));
             if launcher::hidden() {
                 launcher::message("sixmoon", &format!("sixmoon could not start the game:\n\n{e:#}"));
             } else if bare {

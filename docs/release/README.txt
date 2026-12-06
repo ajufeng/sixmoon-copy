@@ -1,4 +1,4 @@
-sixmoon 1.3.7 (by srmoon)
+sixmoon 1.3.8 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,21 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.8
+- Phone videos play again. The Skip startup videos setting (System tab) also
+  skipped the game's own videos, like the ones on the in-game phone, which
+  showed stripes. It now skips only the videos at the start of the game.
+  Thanks, DedHed.
+- Clearer logs. Send log now adds a summary: the card, the mode, how long
+  you played, the fps, the memory at the end and the last error. When
+  Windows runs out of memory before the game's own warning, the launcher now
+  says so; and when the game does not open, the reason is written in the
+  log.
+- News on Discord. Every new version is now announced in the server's news
+  channel.
+- Thanks to everyone who sent a log or reported a bug: AlKlep, akhu92,
+  adcraft0127, JediofWeed, leandro and DedHed.
 
 NEW IN 1.3.7
 - New mode: Max performance. Performance without the particle light indoors,

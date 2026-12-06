@@ -1871,19 +1871,83 @@ function Get-LogCauses([string]$Path) {
     $causes = @()
     try { $text = Read-LogTail $Path (6MB) } catch { return $causes }
     if ($text -match '0x887A000[5-7]|0x887A0020|DEVICE_HUNG|device removed|DeviceRemoved') { $causes += 'CauseGpu' }
-    if ($text -match 'in-game alert: commit|short of committed memory') { $causes += 'CauseCommit' }
-    if ($text -match 'in-game alert: ram') { $causes += 'CauseRam' }
+    # Windows out of memory before the alert's 15 s wait: the driver refusing for want of memory
+    # (E_OUTOFMEMORY, 0x8007000E), or the last memory line with under 1 GB left to commit
+    # (seen in the Discord logs of 06/12: 208 MB left, no alert, no cause said).
+    $commit = $text -match 'in-game alert: commit|short of committed memory|hr=0x8007000e'
+    $left = [regex]::Matches($text, 'and (\d+) MB left to commit')
+    if ($left.Count -gt 0 -and [long]$left[$left.Count - 1].Groups[1].Value -lt 1024) { $commit = $true }
+    if ($commit) { $causes += 'CauseCommit' }
+    # The RAM: the alert, or the guard's last note of the free RAM under 512 MB.
+    $ram = $text -match 'in-game alert: ram'
+    $free = [regex]::Matches($text, 'free_physical_mb=(\d+)')
+    if ($free.Count -gt 0 -and [long]$free[$free.Count - 1].Groups[1].Value -lt 512) { $ram = $true }
+    if ($ram) { $causes += 'CauseRam' }
     if ($text -match 'in-game alert: card') { $causes += 'CauseCard' }
     return $causes
+}
+
+# The first `$Bytes` of a log.
+function Read-LogHead([string]$Path, [long]$Bytes) {
+    $fs = [IO.File]::Open($Path, 'Open', 'Read', 'ReadWrite')
+    try {
+        $buf = New-Object byte[] ([math]::Min($Bytes, $fs.Length))
+        $n = $fs.Read($buf, 0, $buf.Length)
+        return [Text.Encoding]::UTF8.GetString($buf, 0, $n)
+    } finally { $fs.Close() }
+}
+
+# What a sent log is at a glance, as lines for the channel's message (06/12: each of 42 logs in
+# #logs had to be opened to see the card, the memory and how long the game ran): the card, the
+# console and mode, the minutes played, the last fps, the memory at the end and the last error.
+function Get-LogFacts([string]$Path) {
+    $facts = @()
+    try { $head = Read-LogHead $Path (512KB); $tail = Read-LogTail $Path (6MB) } catch { return $facts }
+    $card = [regex]::Match($head, 'adapter="([^"]+)"')
+    if (-not $card.Success) { $card = [regex]::Match($head, 'adapter=(NVIDIA .+?) own_memory_mb') }
+    $console = [regex]::Match($head, '^# console=(\S+)')
+    $mode = [regex]::Match($head, 'SIXMOON_PRESET=(\S+)')
+    $what = @()
+    if ($card.Success) { $what += $card.Groups[1].Value }
+    if ($console.Success) { $what += $console.Groups[1].Value }
+    $what += $(if ($mode.Success) { "modo $($mode.Groups[1].Value)" } else { 'config própria' })
+    $facts += 'placa: ' + ($what -join ' · ')
+    $stamp = '(?m)^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)'
+    $first = [regex]::Match($head, $stamp)
+    $last = [regex]::Matches($tail, $stamp)
+    if ($first.Success -and $last.Count -gt 0) {
+        try {
+            $mins = ([datetime]$last[$last.Count - 1].Groups[1].Value - [datetime]$first.Groups[1].Value).TotalMinutes
+            $fps = [regex]::Matches($tail, '([\d.]+) fps, [\d.]+ ms/frame')
+            $f = if ($fps.Count -gt 0) { " · último fps $([math]::Round([double]$fps[$fps.Count - 1].Groups[1].Value))" } else { '' }
+            $facts += ('jogou {0:0} min{1}' -f $mins, $f)
+        } catch {}
+    }
+    $mem = [regex]::Matches($tail, "memory now: committed (\d+) MB, the card's own (\d+) MB in use of a budget of (\d+) MB")
+    $left = [regex]::Matches($tail, 'and (\d+) MB left to commit')
+    if ($mem.Count -gt 0) {
+        $m = $mem[$mem.Count - 1].Groups
+        $line = 'memória no fim: {0:0.0} GB do PC · placa {1:0.0} de {2:0.0} GB' -f ([double]$m[1].Value / 1024), ([double]$m[2].Value / 1024), ([double]$m[3].Value / 1024)
+        if ($left.Count -gt 0) { $line += (' · sobrava {0:0.0} GB de memória virtual' -f ([double]$left[$left.Count - 1].Groups[1].Value / 1024)) }
+        $facts += $line
+    }
+    $err = [regex]::Matches($tail, '(?m)^\S+\s+ERROR (.+)$')
+    if ($err.Count -gt 0) {
+        $e = $err[$err.Count - 1].Groups[1].Value.Trim()
+        if ($e.Length -gt 300) { $e = $e.Substring(0, 300) + '…' }
+        $facts += 'último erro: ' + ($e -replace '`', "'")
+    }
+    return $facts
 }
 
 function Open-Report($Code) {
     $log = Get-NewestLog
     $causes = if ($log) { @(Get-LogCauses $log.FullName) } else { @() }
+    $facts = if ($log) { @(Get-LogFacts $log.FullName) } else { @() }
     # The Discord name given last time, so the player writes it once (1.3.3).
     $contact = ''
     try { $contact = ([IO.File]::ReadAllText((Join-Path $Data.home 'discord-name.txt'))).Trim() } catch {}
-    $script:Report = @{ Code = $Code; Log = $log; Causes = $causes; Note = ''; Contact = $contact; State = ''; Message = ''; Id = '' }
+    $script:Report = @{ Code = $Code; Log = $log; Causes = $causes; Facts = $facts; Note = ''; Contact = $contact; State = ''; Message = ''; Id = '' }
 }
 
 # The background work: the log cleaned and zipped (small enough for Discord), then sent or
@@ -1992,6 +2056,7 @@ function Start-Report {
     $lines += "**sixmoon $($Data.version)** · código ``$($rep.Id)``"
     if ($null -ne $rep.Code) { $lines += ('fechou com erro: código {0} (0x{1:X8})' -f $rep.Code, ([long]$rep.Code -band 0xFFFFFFFFL)) } else { $lines += 'enviado pelo launcher (sem erro ao fechar)' }
     if ($rep.Causes.Count -gt 0) { $lines += 'o log aponta: ' + ($rep.Causes -join ', ') }
+    if ($rep.Facts) { $lines += $rep.Facts }
     $lines += "log: $($rep.Log.Name)"
     if ($rep.Note.Trim()) { $lines += 'o que aconteceu: ' + $rep.Note.Trim() }
     $message = ($lines -join "`n")

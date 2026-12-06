@@ -1,0 +1,50 @@
+# Posts each published release to the Discord server's news channel (#anúncios-news), asked for
+# by srmoon on 2026-12-06: every release and update announced there, its notes as they are on
+# GitHub. The channel's webhook address is the repository secret DISCORD_NEWS_HOOK (never in the
+# tree: anyone with it can post there); without the secret nothing is posted.
+name: discord-news
+on:
+  release:
+    types: [published]
+permissions: {}
+jobs:
+  post:
+    if: ${{ !github.event.release.draft && !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        env:
+          HOOK: ${{ secrets.DISCORD_NEWS_HOOK }}
+        with:
+          script: |
+            const hook = process.env.HOOK;
+            if (!hook) { core.info('DISCORD_NEWS_HOOK is not set: nothing posted'); return; }
+            const release = context.payload.release;
+            // The webhook's own picture, the sixmoon moon (set on the webhook in Discord).
+            const logo = 'https://cdn.discordapp.com/avatars/1578705515750363146/f1c20cad67c1fcceb026410818f4d896.png';
+            const name = (release.name || release.tag_name).trim();
+            const title = /^sixmoon/i.test(name) ? name : `sixmoon ${name}`;
+            // An embed holds 4096 characters: longer notes go in parts, cut between paragraphs.
+            const parts = [];
+            let rest = (release.body || '').trim();
+            while (rest.length > 3900) {
+              let cut = rest.lastIndexOf('\n\n', 3900);
+              if (cut < 1000) cut = rest.lastIndexOf('\n', 3900);
+              if (cut < 1000) cut = 3900;
+              parts.push(rest.slice(0, cut).trim());
+              rest = rest.slice(cut).trim();
+            }
+            if (rest) parts.push(rest);
+            if (parts.length === 0) parts.push(release.html_url);
+            for (let i = 0; i < parts.length; i++) {
+              const embed = { description: parts[i], color: 0xff6fb5 };
+              if (i === 0) { embed.title = title; embed.url = release.html_url; embed.thumbnail = { url: logo }; }
+              if (i === parts.length - 1) { embed.footer = { text: 'Launcher: Atualizar agora / Update now' }; embed.timestamp = release.published_at; }
+              const res = await fetch(`${hook}?wait=true`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: 'sixmoon', avatar_url: logo, embeds: [embed], allowed_mentions: { parse: [] } }),
+              });
+              if (!res.ok) core.setFailed(`Discord answered ${res.status}: ${await res.text()}`);
+              await new Promise(r => setTimeout(r, 1500));
+            }

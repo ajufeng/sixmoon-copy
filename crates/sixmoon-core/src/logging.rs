@@ -118,6 +118,14 @@ fn write_lines(lines: Receiver<(To, Vec<u8>)>, mut file: Option<std::fs::File>) 
     }
 }
 
+/// An error in the log (and so in a log sent from the launcher), for a binary that
+/// has no `tracing` of its own; a moment is left for the writing thread, as the
+/// process may end right after.
+pub fn error(message: &str) {
+    tracing::error!("{message}");
+    std::thread::sleep(std::time::Duration::from_millis(100));
+}
+
 pub fn init(default_level: &str) {
     let filter = std::env::var("SIXMOON_LOG")
         .or_else(|_| std::env::var("RUST_LOG"))
