@@ -1,4 +1,4 @@
-sixmoon 1.3.10 (do srmoon)
+sixmoon 1.3.11 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
@@ -8,6 +8,13 @@ PIPELINES abaixo e ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (mande print, vídeo e o log), ajuda, novidades e conversa direta com o
   srmoon. O launcher tem um botão Discord no início e no Sobre.
+
+O QUE HÁ DE NOVO NA 1.3.11
+- Log mandado durante a preparação de shaders agora diz isso. Depois de cada
+  atualização, a primeira vez que o jogo abre prepara os shaders antes do
+  jogo, e essa parte não escrevia nada no log: quatro logs no Discord
+  chegaram vazios. Agora o log começa antes dela e diz quanto tempo levou e
+  como terminou.
 
 O QUE HÁ DE NOVO NA 1.3.10
 - Cheat novo de teste: Polícia esquece você. Ele entra no lugar do Apagar

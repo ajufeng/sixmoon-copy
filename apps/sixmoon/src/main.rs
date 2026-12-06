@@ -716,6 +716,9 @@ fn main() -> Result<()> {
             // menu's restart, `scripts\play-foxhound.ps1`); `ready.preload` is the first start of
             // this sixmoon.exe, which `prepare` decides and marks. Setting `SIXMOON_PRELOAD` for
             // it there would not work: it is read above, before `prepare` runs.
+            // The log begins before a preload, so one sent while it runs says so (1.3.11: four logs
+            // in #logs were the settings line alone, sent during the preload after an update).
+            sixmoon_core::logging::init("info");
             if preload || ready.preload || preload_only {
                 play::preload(&ready.exe);
             }
@@ -725,7 +728,6 @@ fn main() -> Result<()> {
             if on_wine() {
                 println!("Wine/Proton: sixmoon is made for Windows and may not work here.");
             }
-            sixmoon_core::logging::init("info");
             // The translations no build reads any more, let go on a thread of its own (1.3.9).
             play::prune_old_shaders();
             // F1's MFG UNLOCKER: the mod, before the layer makes its device or loads Streamline.

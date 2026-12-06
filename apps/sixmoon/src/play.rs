@@ -422,6 +422,12 @@ fn delete_older(dir: &Path, before: u64) -> (u64, u64) {
 pub(crate) fn preload(exe: &Path) {
     let folder = exe.parent().map(Path::to_path_buf).unwrap_or_default();
     let began = std::time::Instant::now();
+    // Said in this window and in the start's log (the preload's own lines are in its window).
+    let say = |line: String| {
+        println!("{line}");
+        sixmoon_core::logging::info(&format!("preload: {line}"));
+    };
+    say(format!("shaders are prepared before the game starts (the first start of this build, or asked for), from {}", folder.display()));
     // In the window of scripts\preload-window.ps1 (built in), where one can be shown;
     // `SIXMOON_PRELOAD_CONSOLE=1`: in this window, as before.
     if std::env::var_os("SIXMOON_PRELOAD_CONSOLE").is_none_or(|v| v != "1")
@@ -432,9 +438,9 @@ pub(crate) fn preload(exe: &Path) {
             preloaded_so_warm();
         }
         match code {
-            0 => println!("Shaders preloaded in {minutes:.1} min. Starting the game."),
-            -1 => println!("The preload was stopped after {minutes:.1} min; what it did is kept. Starting the game."),
-            c => println!("The preload ended with code {c} after {minutes:.1} min; what it did is kept. Starting the game."),
+            0 => say(format!("Shaders preloaded in {minutes:.1} min. Starting the game.")),
+            -1 => say(format!("The preload was stopped after {minutes:.1} min; what it did is kept. Starting the game.")),
+            c => say(format!("The preload ended with code {c} after {minutes:.1} min; what it did is kept. Starting the game.")),
         }
         return;
     }
@@ -451,9 +457,9 @@ pub(crate) fn preload(exe: &Path) {
         preloaded_so_warm();
     }
     match done {
-        Ok(s) if s.success() => println!("Shaders preloaded in {minutes:.1} min. Starting the game."),
-        Ok(s) => println!("The preload stopped ({s}) after {minutes:.1} min; what it did is kept. Starting the game."),
-        Err(e) => println!("The preload did not start ({e}). Starting the game."),
+        Ok(s) if s.success() => say(format!("Shaders preloaded in {minutes:.1} min. Starting the game.")),
+        Ok(s) => say(format!("The preload stopped ({s}) after {minutes:.1} min; what it did is kept. Starting the game.")),
+        Err(e) => say(format!("The preload did not start ({e}). Starting the game.")),
     }
 }
 

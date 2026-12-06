@@ -1,4 +1,4 @@
-sixmoon 1.3.10 (by srmoon)
+sixmoon 1.3.11 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,12 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.11
+- Logs sent during the shader preparation say so. After each update the
+  first start prepares the shaders before the game, and that part wrote
+  nothing in the log: four logs on the Discord came in empty. The log now
+  begins before it and says how long it took and how it ended.
 
 NEW IN 1.3.10
 - New test cheat: Police forget you. It replaces Cancel police reports,
