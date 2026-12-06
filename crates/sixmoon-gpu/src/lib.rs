@@ -166,6 +166,13 @@ mod sampler;
 mod sampled;
 #[cfg(windows)]
 pub mod shader_cache;
+
+/// The shader translator's fingerprint (`build.rs`), for letting go of translations no build
+/// reads any more (`sixmoon play`, 1.3.9). Here, not in `shader_cache.rs`: that file is part of
+/// the fingerprint, and a line added there would have changed it.
+pub fn shader_translator() -> &'static str {
+    env!("SIXMOON_TRANSLATOR")
+}
 #[cfg(windows)]
 mod memory;
 #[cfg(windows)]
