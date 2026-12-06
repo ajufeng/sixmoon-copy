@@ -59,6 +59,8 @@ pub use sixmoon_gpu::dxr;
 #[cfg(windows)]
 pub use sixmoon_gpu::streamline;
 pub use sixmoon_gpu::save_share;
+/// The shader translator's fingerprint, for letting go of old translations.
+pub use sixmoon_gpu::shader_cache::translator as shader_translator;
 /// Lines the start adds to the notice at the top of the picture.
 #[cfg(windows)]
 pub use sixmoon_gpu::start_notice;

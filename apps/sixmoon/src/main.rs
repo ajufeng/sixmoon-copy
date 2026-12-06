@@ -726,6 +726,8 @@ fn main() -> Result<()> {
                 println!("Wine/Proton: sixmoon is made for Windows and may not work here.");
             }
             sixmoon_core::logging::init("info");
+            // The translations no build reads any more, let go on a thread of its own (1.3.9).
+            play::prune_old_shaders();
             // F1's MFG UNLOCKER: the mod, before the layer makes its device or loads Streamline.
             play::load_mfg();
             // Other mods, each in its own place: after MFG's slot, before the title runs.

@@ -30,6 +30,7 @@ fn same_own_versions(lock: &[u8]) -> Vec<u8> {
     let text = String::from_utf8_lossy(lock);
     let text = without_package(&text, "sixmoon-setup");
     let text = without_dependencies(&text, "sixmoon", APP_ONLY);
+    let text = without_dependencies(&text, "sixmoon-core", CORE_ONLY);
     let mut out = String::with_capacity(text.len());
     let mut own = false;
     for line in text.split_inclusive('\n') {
@@ -48,6 +49,12 @@ fn same_own_versions(lock: &[u8]) -> Vec<u8> {
 /// Dependencies of the `sixmoon` program that no translation depends on: `regex-automata`, for
 /// reading the cheats' source (`apps/sixmoon/src/cheat_data.rs`, 1.2.4).
 const APP_ONLY: &[&str] = &["regex-automata"];
+
+/// Dependencies `sixmoon-core` took on for what translates nothing: `tracing`, for
+/// `logging::error` (1.3.8, a start's failure written in the log). Counted, it changed the
+/// fingerprint in 1.3.8 and every player's shaders were translated again; left out, 1.3.9's
+/// fingerprint is 1.3.7's again and the caches made before 1.3.8 serve again.
+const CORE_ONLY: &[&str] = &["tracing"];
 
 /// `lock` with the lines naming `deps` taken out of the dependencies of the `[[package]]`
 /// entry of `name`.

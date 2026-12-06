@@ -108,6 +108,13 @@ const KEYED: [&str; 58] = [
     "SIXMOON_FIRSTLANE_UNIFORM",
 ];
 
+/// The translator's fingerprint (the BLAKE3 of its sources, `build.rs`): what
+/// the start compares with the one it last saw to let go of translations no
+/// build will read again (`sixmoon play`, 1.3.9).
+pub fn translator() -> &'static str {
+    env!("SIXMOON_TRANSLATOR")
+}
+
 /// What identifies a translation beside its container: the translator
 /// (the BLAKE3 of its sources, `build.rs`), the settings it runs with, and
 /// what it was told of the host. Not our executable: a rebuild of anything

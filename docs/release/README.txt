@@ -1,4 +1,4 @@
-sixmoon 1.3.8 (by srmoon)
+sixmoon 1.3.9 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,17 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.9
+- No preparing the shaders again. 1.3.8 changed the shader translator's
+  fingerprint by mistake, so everyone who updated started making the shaders
+  from scratch (more stutter at first). In 1.3.9 the shaders made before
+  1.3.8 count again.
+- sixmoon stops filling up C:. When the translator changes, the old
+  version's shaders are now deleted on their own, bit by bit and without
+  slowing the game (17.9 GB of unused ones on a test PC). Old logs
+  (logs\old) now keep the newest 10 and at most 3 GB more. Thanks,
+  TheRealAce.
 
 NEW IN 1.3.8
 - Phone videos play again. The Skip startup videos setting (System tab) also

@@ -338,6 +338,85 @@ fn clear_shaders_in(cache: &Path) -> std::io::Result<u64> {
     Ok(freed)
 }
 
+/// When 1.3.0 came out (2026-12-05 08:26 UTC), the last change of the translator before the
+/// note below was kept: a translation older than that is one no build since reads.
+const TRANSLATOR_SINCE_1_3_0: u64 = 1_796_459_170;
+
+/// The note of the translator this cache last served, beside its folders:
+/// `<fingerprint> <unix seconds> <pending|done>`, the seconds the time translations made
+/// before it are old.
+const TRANSLATOR_NOTE: &str = "translator.txt";
+
+/// Lets go of the translations no build reads any more (1.3.9). A translation's key holds the
+/// translator's fingerprint, so a new translator makes every shader again beside the old ones,
+/// which were never deleted: 17.9 GB in 531,903 files in srmoon's `cache\shaders`, and players
+/// asked why C: filled up while they played (TheRealAce, 6 December 2026). When the
+/// fingerprint differs from the one noted, the files of `cache\shaders` older than this start
+/// are old; without a note (the first start of 1.3.9), those older than 1.3.0, the last change
+/// before. They are deleted on a thread of their own at the lowest priority, so the game does
+/// not wait; the note says `done` once all are gone, and a start that ends first goes on with
+/// it next time. Only translations go: the pipelines and the translated title stay.
+pub(crate) fn prune_old_shaders() {
+    let Ok(cfg) = sixmoon_core::Config::load() else { return };
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+    let note_path = cfg.cache_dir.join(TRANSLATOR_NOTE);
+    let note = std::fs::read_to_string(&note_path).unwrap_or_default();
+    let Some(before) = old_shaders_before(&note, sixmoon_hle::shader_translator(), now) else { return };
+    let dir = cfg.cache_dir.join("shaders");
+    let translator = sixmoon_hle::shader_translator();
+    let _ = std::fs::create_dir_all(&cfg.cache_dir);
+    let _ = std::fs::write(&note_path, format!("{translator} {before} pending\n"));
+    let _ = std::thread::Builder::new().name("sixmoon-old-shaders".into()).spawn(move || {
+        #[cfg(windows)]
+        // SAFETY: this thread's own priority.
+        unsafe {
+            use windows_sys::Win32::System::Threading::{GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_IDLE};
+            SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_IDLE);
+        }
+        let (files, bytes) = delete_older(&dir, before);
+        let _ = std::fs::write(&note_path, format!("{translator} {before} done\n"));
+        sixmoon_core::logging::info(&format!(
+            "old shader translations let go: {files} files, {:.0} MB (made before {before}, the translator then {translator})",
+            bytes as f64 / 1e6
+        ));
+    });
+}
+
+/// From the note and the translator now: the time before which translations are old, or
+/// `None` when there is nothing to do (the note names this translator and says `done`).
+fn old_shaders_before(note: &str, translator: &str, now: u64) -> Option<u64> {
+    let mut parts = note.split_whitespace();
+    match (parts.next(), parts.next().and_then(|s| s.parse::<u64>().ok()), parts.next()) {
+        (Some(t), Some(_), Some("done")) if t == translator => None,
+        (Some(t), Some(before), _) if t == translator => Some(before),
+        (Some(_), _, _) => Some(now),
+        _ => Some(TRANSLATOR_SINCE_1_3_0),
+    }
+}
+
+/// Deletes the files under `dir` last written before `before` (unix seconds); how many, and
+/// their bytes.
+fn delete_older(dir: &Path, before: u64) -> (u64, u64) {
+    let (mut files, mut bytes) = (0, 0);
+    let Ok(entries) = std::fs::read_dir(dir) else { return (0, 0) };
+    for e in entries.flatten() {
+        let Ok(kind) = e.file_type() else { continue };
+        if kind.is_dir() {
+            let (f, b) = delete_older(&e.path(), before);
+            files += f;
+            bytes += b;
+            continue;
+        }
+        let Ok(meta) = e.metadata() else { continue };
+        let written = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(u64::MAX, |d| d.as_secs());
+        if written < before && std::fs::remove_file(e.path()).is_ok() {
+            files += 1;
+            bytes += meta.len();
+        }
+    }
+    (files, bytes)
+}
+
 /// Runs `sixmoon preload` over the title's folder with this start's settings
 /// (the translations depend on them), then lets the start go on, whatever came of it.
 pub(crate) fn preload(exe: &Path) {
@@ -908,16 +987,37 @@ fn log_file(logs: &Path, keep: bool) -> Result<PathBuf> {
             let _ = std::fs::remove_file(gone);
         }
     }
-    // Kept, but not without end: the newest 60 of `logs\old`.
+    // Kept, but not without end: the newest 60 of `logs\old`, and of those no more than
+    // [`OLD_LOGS_BYTES`] past the newest ten (a long game's log is 70-170 MB, and players
+    // asked why C: filled up as they played, 6 December 2026).
     if keep {
         let mut kept: Vec<PathBuf> = std::fs::read_dir(logs.join("old")).into_iter().flatten().flatten().map(|e| e.path()).collect();
         kept.sort();
-        for gone in kept.iter().rev().skip(60) {
-            let _ = std::fs::remove_file(gone);
+        kept.reverse();
+        let sizes: Vec<u64> = kept.iter().map(|p| std::fs::metadata(p).map_or(0, |m| m.len())).collect();
+        for i in old_logs_to_delete(&sizes) {
+            let _ = std::fs::remove_file(&kept[i]);
         }
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     Ok(logs.join(format!("{LOG_PREFIX}{}-{}.log", stamp(now), std::process::id())))
+}
+
+/// How many bytes `logs\old` keeps past its newest ten logs.
+const OLD_LOGS_BYTES: u64 = 3 << 30;
+
+/// Of the logs in `logs\old`, newest first with these sizes, which go: past the 60th, and past
+/// [`OLD_LOGS_BYTES`] once the newest ten are kept whatever their size.
+fn old_logs_to_delete(sizes: &[u64]) -> Vec<usize> {
+    let mut total = 0;
+    let mut gone = Vec::new();
+    for (i, &size) in sizes.iter().enumerate() {
+        total += size;
+        if i >= 60 || (i >= 10 && total > OLD_LOGS_BYTES) {
+            gone.push(i);
+        }
+    }
+    gone
 }
 
 /// The start of the built-in launcher's log names (scripts\play-foxhound.ps1's
@@ -1745,6 +1845,44 @@ mod tests {
         // Again, with nothing left to clear.
         assert_eq!(clear_shaders_in(&cache).unwrap(), 0);
         let _ = std::fs::remove_dir_all(&cache);
+    }
+
+    #[test]
+    fn old_translations_go_when_the_translator_changed() {
+        // No note: those older than 1.3.0.
+        assert_eq!(old_shaders_before("", "aaa", 900), Some(TRANSLATOR_SINCE_1_3_0));
+        // Another translator noted: those older than this start.
+        assert_eq!(old_shaders_before("bbb 100 done\n", "aaa", 900), Some(900));
+        // This one, still going on: the same time as before.
+        assert_eq!(old_shaders_before("aaa 100 pending\n", "aaa", 900), Some(100));
+        // This one, done: nothing.
+        assert_eq!(old_shaders_before("aaa 100 done\n", "aaa", 900), None);
+    }
+
+    #[test]
+    fn only_files_older_than_the_time_are_deleted() {
+        let dir = std::env::temp_dir().join(format!("sixmoon-old-shaders-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("00")).unwrap();
+        std::fs::write(dir.join("00/old.bin"), [0u8; 5]).unwrap();
+        std::fs::write(dir.join("00/new.bin"), [0u8; 7]).unwrap();
+        let old = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000);
+        std::fs::File::options().write(true).open(dir.join("00/old.bin")).unwrap().set_modified(old).unwrap();
+        assert_eq!(delete_older(&dir, 2_000), (1, 5));
+        assert!(!dir.join("00/old.bin").exists());
+        assert!(dir.join("00/new.bin").is_file());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn old_logs_keep_ten_then_three_gigabytes() {
+        let gb = 1u64 << 30;
+        // Ten big ones stay whatever their size; the eleventh goes past 3 GB.
+        assert_eq!(old_logs_to_delete(&[gb; 12]), vec![10, 11]);
+        // Small ones: up to 60.
+        let small = vec![1_000_000u64; 62];
+        assert_eq!(old_logs_to_delete(&small), vec![60, 61]);
+        assert!(old_logs_to_delete(&[gb / 10; 5]).is_empty());
     }
 
     fn options() -> Play {

@@ -1,4 +1,4 @@
-sixmoon 1.3.8 (do srmoon)
+sixmoon 1.3.9 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
@@ -8,6 +8,16 @@ PIPELINES abaixo e ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (mande print, vídeo e o log), ajuda, novidades e conversa direta com o
   srmoon. O launcher tem um botão Discord no início e no Sobre.
+
+O QUE HÁ DE NOVO NA 1.3.9
+- Sem preparar os shaders de novo. A 1.3.8 mudou sem querer a assinatura do
+  tradutor de shaders, e quem atualizou começou a preparar os shaders do
+  zero (mais engasgo no começo). Na 1.3.9 os shaders feitos antes da 1.3.8
+  voltam a valer.
+- O sixmoon para de encher o C:. Quando o tradutor muda, os shaders da
+  versão anterior agora são apagados sozinhos, aos poucos e sem pesar no
+  jogo (num PC de teste eram 17,9 GB sem uso). Os logs antigos (logs\old)
+  agora guardam os 10 mais novos e no máximo mais 3 GB. Valeu, TheRealAce.
 
 O QUE HÁ DE NOVO NA 1.3.8
 - Os vídeos do celular voltaram. A opção Pular vídeos de abertura (aba

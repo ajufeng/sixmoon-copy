@@ -126,6 +126,11 @@ pub fn error(message: &str) {
     std::thread::sleep(std::time::Duration::from_millis(100));
 }
 
+/// A line in the log, for a binary that has no `tracing` of its own.
+pub fn info(message: &str) {
+    tracing::info!("{message}");
+}
+
 pub fn init(default_level: &str) {
     let filter = std::env::var("SIXMOON_LOG")
         .or_else(|_| std::env::var("RUST_LOG"))
