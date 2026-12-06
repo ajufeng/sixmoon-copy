@@ -364,6 +364,21 @@ fn juggernaut_push(me: [f32; 3], other: [f32; 3], strength: f32) -> Option<[f32;
     Some([d[0] / flat * force, d[1] / flat * force, force * 0.25])
 }
 
+/// One frame of noclip: `view` is the camera's unit direction, `fwd`, `side` (right is +1)
+/// and `up` are -1, 0 or 1 from the keys. Sideways stays level: right of the view, flat.
+fn noclip_step(view: [f32; 3], fwd: f32, side: f32, up: f32, speed: f32) -> Option<[f32; 3]> {
+    if fwd == 0.0 && side == 0.0 && up == 0.0 {
+        return None;
+    }
+    let flat = (view[0] * view[0] + view[1] * view[1]).sqrt();
+    let right = if flat > 1.0e-3 { [view[1] / flat, -view[0] / flat] } else { [0.0, 0.0] };
+    Some([
+        (view[0] * fwd + right[0] * side) * speed,
+        (view[1] * fwd + right[1] * side) * speed,
+        (view[2] * fwd + up) * speed,
+    ])
+}
+
 /// Which attribute row `id` is: (character, attribute).
 fn attribute_of(id: &str) -> Option<(usize, usize)> {
     let rest = id.strip_prefix("attr_")?;
@@ -1015,13 +1030,17 @@ mod imp {
                     return Ok(());
                 }
                 let dt = out_f(&self.call(n::GET_FRAME_TIME, &[])?).clamp(0.0, 0.2);
-                let speed = if key_down(0x10) { 60.0 } else { 15.0 } * dt;
-                let fwd = f32::from(u8::from(key_down(u16::from(b'W')))) - f32::from(u8::from(key_down(u16::from(b'S'))));
-                let up = f32::from(u8::from(key_down(0x20))) - f32::from(u8::from(key_down(0x11)));
-                if fwd == 0.0 && up == 0.0 {
+                // srmoon's keys (2026-12-05): W and S along the view, A and D to the sides,
+                // Shift up, Ctrl down, Space faster.
+                let speed = if key_down(0x20) { 60.0 } else { 15.0 } * dt;
+                let held = |vk: u16| f32::from(u8::from(key_down(vk)));
+                let fwd = held(u16::from(b'W')) - held(u16::from(b'S'));
+                let side = held(u16::from(b'D')) - held(u16::from(b'A'));
+                let up = held(0x10) - held(0x11);
+                let Some(step) = super::noclip_step([d[0] / len, d[1] / len, d[2] / len], fwd, side, up, speed) else {
                     return Ok(());
-                }
-                self.put(e, [p[0] + d[0] / len * fwd * speed, p[1] + d[1] / len * fwd * speed, p[2] + d[2] / len * fwd * speed + up * speed])
+                };
+                self.put(e, [p[0] + step[0], p[1] + step[1], p[2] + step[2]])
             }
         }
 
@@ -1904,5 +1923,19 @@ mod tests {
         let p = juggernaut_push([0.0, 0.0, 0.0], [3.0, 4.0, 0.0], 5.0).unwrap();
         assert!(p[0] > 0.0 && p[1] > 0.0 && p[2] > 0.0);
         assert!(juggernaut_push([0.0, 0.0, 0.0], [9.0, 0.0, 0.0], 5.0).is_none());
+    }
+
+    #[test]
+    fn noclip_keys_move_ahead_to_the_sides_and_up() {
+        // Looking along +Y: D goes to +X (right), A to -X, level; Shift straight up.
+        let view = [0.0, 1.0, 0.0];
+        assert_eq!(noclip_step(view, 0.0, 0.0, 0.0, 1.0), None);
+        assert_eq!(noclip_step(view, 1.0, 0.0, 0.0, 2.0), Some([0.0, 2.0, 0.0]));
+        assert_eq!(noclip_step(view, 0.0, 1.0, 0.0, 1.0), Some([1.0, 0.0, 0.0]));
+        assert_eq!(noclip_step(view, 0.0, -1.0, 0.0, 1.0), Some([-1.0, 0.0, 0.0]));
+        assert_eq!(noclip_step(view, 0.0, 0.0, 1.0, 1.0), Some([0.0, 0.0, 1.0]));
+        // Looking down at a slope, sideways still stays flat.
+        let s = noclip_step([0.6, 0.0, -0.8], 0.0, 1.0, 0.0, 1.0).unwrap();
+        assert!(s[2] == 0.0 && s[1] < 0.0);
     }
 }

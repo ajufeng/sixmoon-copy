@@ -818,6 +818,9 @@ pub fn run(
         println!("display        the power plan's own screen timeout (SIXMOON_KEEP_AWAKE=0)");
         None
     };
+    // The player's Discord status while the title runs (`SIXMOON_DISCORD=0`: none).
+    #[cfg(windows)]
+    crate::discord::start();
     // SAFETY: imports are bound; from here on we run title code.
     let main = unsafe { Arc::new(image).spawn_main(dlls)? };
     let code = main

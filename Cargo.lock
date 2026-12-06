@@ -436,7 +436,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sixmoon"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "anyhow",
  "blake3",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "sixmoon-core"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "anyhow",
  "serde",
@@ -469,11 +469,11 @@ dependencies = [
 
 [[package]]
 name = "sixmoon-formats"
-version = "1.3.3"
+version = "1.3.4"
 
 [[package]]
 name = "sixmoon-game"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "memchr",
  "sixmoon-core",
@@ -487,7 +487,7 @@ dependencies = [
 
 [[package]]
 name = "sixmoon-gpu"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "anyhow",
  "blake3",
@@ -503,7 +503,7 @@ dependencies = [
 
 [[package]]
 name = "sixmoon-hle"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "opus-pure",
  "sixmoon-core",
@@ -521,7 +521,7 @@ dependencies = [
 
 [[package]]
 name = "sixmoon-loader"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "anyhow",
  "blake3",
@@ -535,7 +535,7 @@ dependencies = [
 
 [[package]]
 name = "sixmoon-pe"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "object",
  "thiserror",
@@ -543,7 +543,7 @@ dependencies = [
 
 [[package]]
 name = "sixmoon-pipeline"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "anyhow",
  "blake3",
@@ -554,11 +554,11 @@ dependencies = [
 
 [[package]]
 name = "sixmoon-setup"
-version = "1.3.3"
+version = "1.3.4"
 
 [[package]]
 name = "sixmoon-shader"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "blake3",
  "thiserror",
@@ -907,7 +907,7 @@ checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 
 [[package]]
 name = "xtask"
-version = "1.3.3"
+version = "1.3.4"
 dependencies = [
  "anyhow",
  "clap",

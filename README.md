@@ -6,6 +6,11 @@ On top of that come NVIDIA DLSS and frame generation, a launcher, its own in-gam
 
 **Discord:** [discord.gg/bxB7v6ghkU](https://discord.gg/bxB7v6ghkU): report bugs (with a picture, a video and the log), ask for help, follow the news and talk to srmoon directly. The launcher has a Discord button on its home and About pages.
 
+## New in 1.3.4: Discord status, better noclip keys
+
+- **Discord status.** While you play, your Discord profile shows you are playing sixmoon, the version and mode, how long you have played, and a button to the sixmoon server. It only talks to the Discord app open on your PC: no account, no password, nothing that slows the game. Without Discord open nothing happens. Turn it off in Settings > System > Discord status.
+- **Noclip with better keys.** W and S move where the camera looks, A and D go to the sides, Shift goes up, Ctrl goes down and Space goes faster.
+
 ## New in 1.3.3: no stutter on big cards, logs with a name
 
 - **No more stutter on big cards in long sessions.** With frame generation on, sixmoon kept 30 % of the card's memory for it, sized for a 12 GB card: on a 32 GB card that was 9.4 GB held back, and in a busy place after an hour (a race with many cars) the textures ran out of room and were let go and loaded again, a slow frame about one second in six. What is kept for frame generation now stops at 3.5 GB; cards up to 12 GB are as before.
@@ -92,7 +97,7 @@ sixmoon is made for Windows. On Linux (Wine/Proton) it may not work; the launche
 
 ## Getting started
 
-1. **The easy way:** download **`sixmoon-setup.exe`** from the [releases](https://github.com/srmooon/sixmoon/releases), open it and press **Install** (step 4 done for you), then open sixmoon from the Start menu. **Or** download `sixmoon-1.3.3-windows.zip` and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
+1. **The easy way:** download **`sixmoon-setup.exe`** from the [releases](https://github.com/srmooon/sixmoon/releases), open it and press **Install** (step 4 done for you), then open sixmoon from the Start menu. **Or** download `sixmoon-1.3.4-windows.zip` and unzip it anywhere. Already on an older version? Press **Update now** in the launcher instead.
 2. Double-click `sixmoon.exe` (or its shortcut). The launcher opens.
 3. **Your copy of the game:** pick your dump's `game_scarlett_master.exe` (or put `sixmoon.exe` beside it, or a `game` folder with the dump beside `sixmoon.exe`). The launcher tells whether it is the build sixmoon knows.
 4. **Install** (optional): puts sixmoon in the Start menu, on the desktop if you want, and in Windows' list of installed apps, from where it can be uninstalled. Saves, settings and achievements are not touched by an uninstall.
@@ -253,7 +258,7 @@ The command line is still there for scripts: `sixmoon play [game_scarlett_master
 
 ## Version history
 
-**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only. **1.2.1** the whole trainer in F1's cheats, a Turn cheats on button, AT RESTART in F1. **1.2.2** an installer, `sixmoon-setup.exe`. **1.2.3** the launcher without Windows' white title bar. **1.2.4** F4's cheats panel, a pad in the menu, search, the cheats' data from the launcher, keypad fixes. **1.2.5** the F3 panel with the version, the mode, the PC, average and 1% low, memory warnings. **1.2.6** no closing when the card refuses a list, cheats by save. **1.3.0** faster shaders, new light options, cheats kept, the On now page. **1.3.1** the light waits until it is ready. **1.3.2** Discord, the launcher's own icon. **1.3.3** no stutter on big cards, logs with a name.
+**1.0** the launcher, an installer, native ray tracing and the controls redone after the game's own screens. **1.0.1** updates from the launcher, the camera on I, J, K, L. **1.1.0** more native frame rate, the modes, a crash fixed. **1.1.1** Quality and Performance the same on any PC, shortcuts that play straight away. **1.1.2** about 7 GB less RAM and 4.6 GB less of the card's memory. **1.1.3** your own keys in the game's prompts, the Mods and What's new pages. **1.1.4** checks before playing, the controls in the launcher. **1.1.5** the F3 panel in the F1 menu's style. **1.1.6** no black screen when Windows is short of memory, memory saving in levels. **1.1.7** the log sent from the launcher in one click, clear problems said in the game. **1.2.0** achievements, cheats, speed always on, less first-time stutter, NVIDIA only. **1.2.1** the whole trainer in F1's cheats, a Turn cheats on button, AT RESTART in F1. **1.2.2** an installer, `sixmoon-setup.exe`. **1.2.3** the launcher without Windows' white title bar. **1.2.4** F4's cheats panel, a pad in the menu, search, the cheats' data from the launcher, keypad fixes. **1.2.5** the F3 panel with the version, the mode, the PC, average and 1% low, memory warnings. **1.2.6** no closing when the card refuses a list, cheats by save. **1.3.0** faster shaders, new light options, cheats kept, the On now page. **1.3.1** the light waits until it is ready. **1.3.2** Discord, the launcher's own icon. **1.3.3** no stutter on big cards, logs with a name. **1.3.4** Discord status, better noclip keys.
 
 ## Origin and license
 

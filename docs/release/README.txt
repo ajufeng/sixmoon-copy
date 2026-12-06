@@ -1,4 +1,4 @@
-sixmoon 1.3.3 (by srmoon)
+sixmoon 1.3.4 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,15 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.4
+- Discord status. While you play, your Discord profile shows you are playing
+  sixmoon, the version and mode, how long you have played, and a button to
+  the sixmoon server. It only talks to the Discord app open on your PC: no
+  account, no password, nothing that slows the game. Without Discord open
+  nothing happens. Turn it off in Settings > System > Discord status.
+- Noclip with better keys. W and S move where the camera looks, A and D go
+  to the sides, Shift goes up, Ctrl goes down and Space goes faster.
 
 NEW IN 1.3.3
 - No more stutter on big cards in long sessions. With frame generation on,

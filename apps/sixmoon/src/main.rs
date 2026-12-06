@@ -6,6 +6,8 @@
 mod census;
 #[cfg(windows)]
 mod cheat_data;
+#[cfg(windows)]
+mod discord;
 mod inspect;
 #[cfg(windows)]
 mod play;
