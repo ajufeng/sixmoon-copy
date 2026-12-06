@@ -1,4 +1,4 @@
-sixmoon 1.3.6 (by srmoon)
+sixmoon 1.3.7 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,17 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.7
+- New mode: Max performance. Performance without the particle light indoors,
+  for about a quarter more frame rate (smoke and dust indoors may come out
+  too bright). In the launcher's settings and the F1 menu.
+- Portwatch test with more fps. The Portwatch test mode now turns the
+  particle light indoors off too; Quality, Balanced and Performance keep it
+  on. Pick the mode again to get it.
+- A mode puts the light back. Picking a mode in the F1 menu now puts every
+  light setting back to the default, the fog and particle light too, as
+  picking one in the launcher already did.
 
 NEW IN 1.3.6
 - Skip the startup videos. A new setting, Settings > System > Skip startup

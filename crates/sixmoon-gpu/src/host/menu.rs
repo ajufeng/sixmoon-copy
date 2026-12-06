@@ -328,8 +328,8 @@ const fn same(s: &'static str) -> L3 {
 #[rustfmt::skip]
 const ITEMS: &[Item] = &[
     // ---- Imagem ----
-    Item { var: PRESET, tab: 0, label: L3("Modo", "Mode", "Modo"), values: &[("", L3("Personalizado", "Custom", "Personalizado")), ("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("portwatch", L3("Teste do Portwatch", "Portwatch test", "Prueba de Portwatch"))], live: false,
-        about: L3("Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Teste do Portwatch é o que o site pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros. Os quatro travam Imagem e Luz. O que dá velocidade fica sempre ligado em todos. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.", "Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. Portwatch test is what the site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation. The four lock Picture and Light. Everything for speed is always on in all of them. Custom lets you change everything. Controls and System are always yours.", "Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Prueba de Portwatch es lo que el sitio pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas. Los cuatro bloquean Imagen y Luz. Todo lo que da velocidad queda siempre activado en todos. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.") },
+    Item { var: PRESET, tab: 0, label: L3("Modo", "Mode", "Modo"), values: &[("", L3("Personalizado", "Custom", "Personalizado")), ("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("max", L3("Desempenho máximo", "Max performance", "Rendimiento máximo")), ("portwatch", L3("Teste do Portwatch", "Portwatch test", "Prueba de Portwatch"))], live: false,
+        about: L3("Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Desempenho máximo é o Desempenho sem a luz das partículas, por mais fps. Teste do Portwatch é o que o site pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros e sem a luz das partículas, por mais fps. Os cinco travam Imagem e Luz. O que dá velocidade fica sempre ligado em todos. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.", "Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. Max performance is Performance without the particle light, for more fps. Portwatch test is what the site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation and no particle light, for more fps. The five lock Picture and Light. Everything for speed is always on in all of them. Custom lets you change everything. Controls and System are always yours.", "Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Rendimiento máximo es Rendimiento sin la luz de partículas, por más fps. Prueba de Portwatch es lo que el sitio pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas y sin la luz de partículas, por más fps. Los cinco bloquean Imagen y Luz. Todo lo que da velocidad queda siempre activado en todos. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.") },
     Item { var: "SIXMOON_MENU_DLSS", tab: 0, label: L3("DLSS", "DLSS", "DLSS"), values: &[("quality", L3("Qualidade", "Quality", "Calidad")), ("balanced", L3("Equilibrado", "Balanced", "Equilibrado")), ("performance", L3("Desempenho", "Performance", "Rendimiento")), ("ultraperformance", L3("Ultra desempenho", "Ultra performance", "Ultra rendimiento")), ("dlaa", L3("DLAA (nativo)", "DLAA (native)", "DLAA (nativo)")), ("off", OFF)], live: false,
         about: L3("O upscaler da NVIDIA (só placas RTX) no lugar do do jogo. Qualidade = melhor imagem; Desempenho = mais fps; Ultra desempenho = o mais leve, para placa fraca (imagem mais mole; use com o modelo L); DLAA = sem upscale, mais pesado; Desligado = o upscaler do próprio jogo.", "NVIDIA's upscaler (RTX cards only) in place of the game's. Quality = best picture; Performance = more fps; Ultra performance = the lightest, for a weak card (softer picture; use it with model L); DLAA = no upscale, heavier; Off = the game's own upscaler.", "El upscaler de NVIDIA en lugar del del juego. Calidad = mejor imagen; Rendimiento = más fps; DLAA = sin upscale, más pesado; Desactivado = el del propio juego.") },
     Item { var: "SIXMOON_MENU_FRAMEGEN", tab: 0, label: L3("Geração de quadros", "Frame generation", "Generación de cuadros"), values: &[("0", OFF), ("2", same("2x")), ("3", same("3x")), ("4", same("4x")), ("5", same("5x")), ("6", L3("6x (máximo)", "6x (most)", "6x (máximo)")), ("7", L3("Dinâmico (RTX 50)", "Dynamic (RTX 50)", "Dinámico (RTX 50)"))], live: false,
@@ -505,9 +505,9 @@ const PRESET: &str = "SIXMOON_PRESET";
 /// change only the picture.
 const LOCKED_TABS: [usize; 2] = [0, 1];
 
-/// Light settings a mode neither sets nor locks: the fog and particle light brought from Darner
+/// Light settings a mode does not lock: the fog and particle light brought from Darner
 /// (1.3.0). Under the lock the player could not try them at all in a mode (5 December 2026), and
-/// no mode has a value for them.
+/// no mode has a value for them; picking a mode puts them back to the default (`apply_mode`).
 const FREE_IN_MODES: [&str; 3] = ["SIXMOON_AMBIENT_AIR", "SIXMOON_AMBIENT_AIR_ROOM", "SIXMOON_AMBIENT_ALPHA"];
 
 /// Whether a mode holds `item` at its own value or the default ([`LOCKED_TABS`]).
@@ -523,7 +523,7 @@ fn locked_by_mode(item: &Item) -> bool {
 /// card is off in all three (the player's choice, 3 December 2026: with it on, the processor is
 /// so busy that the sound broke up where many voices play; the menu's row still turns it on).
 /// Portwatch test is the site's test settings: Series X, 4K out of 1440 lines, no frame generation.
-fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 4] {
+fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 5] {
     const KEYS: [&str; 4] = ["SIXMOON_MENU_CONSOLE", "SIXMOON_MENU_RES", "SIXMOON_MENU_DLSS", "SIXMOON_MENU_FRAMEGEN"];
     let rec = recommend(pc);
     let get = |key: &str| -> &'static str { rec.iter().find(|(k, _)| *k == key).map_or("", |(_, v)| *v) };
@@ -559,10 +559,22 @@ fn presets(pc: &Pc) -> [(&'static str, Vec<(&'static str, &'static str)>); 4] {
         // 24.9 in the middle, and Ultra performance's 360 lines made the character flicker, as
         // the title's people do in scenes drawn that small.)
         ("performance", mode(["series-s", "1440", "performance", most_frames], "")),
+        // Performance without the particle light indoors (the player's choice, 6 December 2026):
+        // that light costs about a quarter of the frame rate (25 to 17.3 fps on the fixed bench).
+        ("max", {
+            let mut values = mode(["series-s", "1440", "performance", most_frames], "");
+            values.push(("SIXMOON_AMBIENT_ALPHA", ""));
+            values
+        }),
         // What the Portwatch site asks for its tests (the player's choice, 3 December 2026):
         // the scene at 2560x1440 and a 3840x2160 output (DLSS Quality), no frame generation.
-        // 22.5 fps in the middle on the street save, 14.5 at the 1 % low.
-        ("portwatch", mode(["series-x", "4k", "quality", "0"], "")),
+        // 22.5 fps in the middle on the street save, 14.5 at the 1 % low. Particle light indoors
+        // off (unset), for the frame rate (the player's choice, 6 December 2026): about a quarter.
+        ("portwatch", {
+            let mut values = mode(["series-x", "4k", "quality", "0"], "");
+            values.push(("SIXMOON_AMBIENT_ALPHA", ""));
+            values
+        }),
     ]
 }
 
@@ -1437,9 +1449,11 @@ impl Menu {
         let pc = self.pc.clone().unwrap_or_else(Pc::read);
         // Everything in the tabs a mode locks goes back to its default first: a light or speed
         // setting changed before (a lifted shadow, a slower relay) stayed under the lock, and the
-        // player could not change it back (a playtest of 2026-12-01).
+        // player could not change it back (a playtest of 2026-12-01). The light a mode leaves free
+        // ([`FREE_IN_MODES`]) goes back too: picking a mode puts the light back, as the launcher's
+        // mode does (srmoon, 6 December 2026); it can be changed again after.
         for (i, item) in ITEMS.iter().enumerate() {
-            if locked_by_mode(item) {
+            if locked_by_mode(item) || FREE_IN_MODES.contains(&item.var) {
                 self.values[i] = DEFAULT_MARK.to_owned();
             }
         }
@@ -3244,7 +3258,7 @@ mod tests {
     #[test]
     fn modes_lock_the_picture_and_set_their_values() {
         let big = Pc { gpu: "NVIDIA GeForce RTX 5090".into(), ram_mb: 64 * 1024, vram_mb: 32 * 1024, ..Default::default() };
-        let [quality, balanced, performance, portwatch] = presets(&big);
+        let [quality, balanced, performance, max, portwatch] = presets(&big);
         fn dlss(m: &(&'static str, Vec<(&'static str, &'static str)>)) -> Option<&'static str> {
             m.1.iter().find(|(k, _)| *k == "SIXMOON_MENU_DLSS").map(|(_, v)| *v)
         }
@@ -3254,7 +3268,7 @@ mod tests {
         assert!(performance.1.contains(&("SIXMOON_MENU_FRAMEGEN", "4")), "4x on an RTX 50: its 6x renders fewer frames");
         // The ends do not follow the PC: a small one gets the same Quality and Performance.
         let small = Pc { gpu: "NVIDIA GeForce RTX 3060".into(), ram_mb: 16 * 1024, vram_mb: 8 * 1024, ..Default::default() };
-        let [q2, _, p2, _] = presets(&small);
+        let [q2, _, p2, _, _] = presets(&small);
         assert_eq!((dlss(&q2), dlss(&p2)), (Some("dlaa"), Some("performance")));
         assert!(q2.1.contains(&("SIXMOON_MENU_RES", "4k")) && p2.1.contains(&("SIXMOON_MENU_FRAMEGEN", "2")));
         // Portwatch test: the 1440 lines inside a 4K output, Series X, no frame generation.
@@ -3262,11 +3276,16 @@ mod tests {
         assert_eq!(dlss(&portwatch), Some("quality"));
         assert!(portwatch.1.contains(&("SIXMOON_MENU_RES", "4k")) && portwatch.1.contains(&("SIXMOON_MENU_CONSOLE", "series-x")));
         assert!(portwatch.1.contains(&("SIXMOON_MENU_FRAMEGEN", "0")), "the site asks for no frame generation");
-        for (_, values) in [&quality, &balanced, &performance, &portwatch] {
+        assert!(portwatch.1.contains(&("SIXMOON_AMBIENT_ALPHA", "")), "particle light off in the Portwatch test, for the frame rate");
+        assert!(balanced.1.iter().all(|(k, _)| *k != "SIXMOON_AMBIENT_ALPHA"), "the other modes keep Darner's particle light");
+        assert_eq!(max.0, "max");
+        assert!(max.1.contains(&("SIXMOON_AMBIENT_ALPHA", "")), "max performance has no particle light");
+        assert!(performance.1.iter().all(|v| max.1.contains(v)), "max performance is performance, and more");
+        for (_, values) in [&quality, &balanced, &performance, &max, &portwatch] {
             assert!(values.contains(&("SIXMOON_DXR", "")), "ray tracing off in every mode");
             assert!(values.iter().all(|(k, _)| *k != "SIXMOON_MNK" && *k != "SIXMOON_FULLSCREEN"), "controls and the screen are the player's");
             for (k, _) in values {
-                assert!(ITEMS.iter().any(|i| i.var == *k && locked_by_mode(i)), "{k} is a setting a mode locks");
+                assert!(ITEMS.iter().any(|i| i.var == *k && (locked_by_mode(i) || FREE_IN_MODES.contains(k))), "{k} is a setting of a mode's tabs");
             }
         }
         // In a mode the picture does not move; Custom frees it.
@@ -3298,16 +3317,15 @@ mod tests {
         assert_eq!(menu.values[mnk], "1", "controls are the player's");
         assert_eq!(menu.values[dlss_at], "dlaa", "the mode's own value over the default");
         assert_eq!(shown_value(&ITEMS[relay], &menu.values[relay], Lang::En), "default");
-        // The light brought from Darner stays the player's in a mode: changed, and kept by one.
+        // The light brought from Darner can be changed in a mode, and picking a mode puts it back.
         for var in FREE_IN_MODES {
             let at = ITEMS.iter().position(|i| i.var == var).expect("listed");
             let before = menu.values[at].clone();
             menu.change(at, 1);
             assert_ne!(menu.values[at], before, "{var} changes in a mode");
-            let now = menu.values[at].clone();
             menu.change(mode, 1);
             menu.change(mode, -1);
-            assert_eq!(menu.values[at], now, "{var} is not put back by a mode");
+            assert_eq!(menu.values[at], DEFAULT_MARK, "{var} is put back by a mode");
         }
     }
 

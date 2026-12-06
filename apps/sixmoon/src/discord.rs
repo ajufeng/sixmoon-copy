@@ -97,6 +97,7 @@ fn mode_name(preset: &str) -> &'static str {
         "quality" => "Quality mode",
         "balanced" => "Balanced mode",
         "performance" => "Performance mode",
+        "max" => "Max performance mode",
         "portwatch" => "Portwatch test",
         _ => "Custom settings",
     }

@@ -213,19 +213,22 @@ $script:Words = @{
     Update        = @('Versão nova disponível: {0}', 'New version available: {0}', 'Nueva versión disponible: {0}')
     Download      = @('Baixar', 'Download', 'Descargar')
     ModeTitle     = @('Modo', 'Mode', 'Modo')
-    ModeText      = @('Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Teste do Portwatch é o que o site pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros. Os quatro travam Imagem e Luz. O que dá velocidade fica sempre ligado em todos. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.', 'Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. Portwatch test is what the site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation. The four lock Picture and Light. Everything for speed is always on in all of them. Custom lets you change everything. Controls and System are always yours.', 'Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Prueba de Portwatch es lo que el sitio pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas. Los cuatro bloquean Imagen y Luz. Todo lo que da velocidad queda siempre activado en todos. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.')
+    ModeText      = @('Qualidade dá o máximo de imagem e Desempenho o máximo de fps, em qualquer PC; Equilibrado escolhe pelo seu PC. Desempenho máximo é o Desempenho sem a luz das partículas, por mais fps. Teste do Portwatch é o que o site pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros e sem a luz das partículas, por mais fps. Os cinco travam Imagem e Luz. O que dá velocidade fica sempre ligado em todos. Personalizado deixa mexer em tudo. Controles e Sistema ficam sempre livres.', 'Quality gives the most picture and Performance the most frame rate, on any PC; Balanced picks for your PC. Max performance is Performance without the particle light, for more fps. Portwatch test is what the site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation and no particle light, for more fps. The five lock Picture and Light. Everything for speed is always on in all of them. Custom lets you change everything. Controls and System are always yours.', 'Calidad da la mejor imagen y Rendimiento los máximos fps, en cualquier PC; Equilibrado elige según tu PC. Rendimiento máximo es Rendimiento sin la luz de partículas, por más fps. Prueba de Portwatch es lo que el sitio pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas y sin la luz de partículas, por más fps. Los cinco bloquean Imagen y Luz. Todo lo que da velocidad queda siempre activado en todos. Personalizado te deja cambiarlo todo. Controles y Sistema siempre quedan libres.')
     ModeQuality   = @('Qualidade', 'Quality', 'Calidad')
     ModeBalanced  = @('Equilibrado', 'Balanced', 'Equilibrado')
     ModePerform   = @('Desempenho', 'Performance', 'Rendimiento')
+    ModeMax       = @('Desempenho máximo', 'Max performance', 'Rendimiento máximo')
     ModePortwatch = @('Teste do Portwatch', 'Portwatch test', 'Prueba de Portwatch')
     ModeCustom    = @('Personalizado', 'Custom', 'Personalizado')
     ModeQualityAbout  = @('O máximo de imagem do sixmoon, em qualquer PC: saída 4K com DLAA, Series X. Pesado.', 'sixmoon''s best picture, on any PC: 4K output with DLAA, Series X. Heavy.', 'La mejor imagen de sixmoon, en cualquier PC: salida 4K con DLAA, Series X. Pesado.')
     ModeBalancedAbout = @('A configuração recomendada para este PC.', 'The settings recommended for this PC.', 'Los ajustes recomendados para este PC.')
     ModePerformAbout  = @('Tudo pelo fps, em qualquer PC: perfil Series S (540p por dentro), DLSS Desempenho e geração de quadros.', 'All for frame rate, on any PC: the Series S profile (540p inside), DLSS Performance and frame generation.', 'Todo por los fps, en cualquier PC: perfil Series S (540p por dentro), DLSS Rendimiento y generación de fotogramas.')
-    ModePortwatchAbout = @('O que o site Portwatch pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros.', 'What the Portwatch site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation.', 'Lo que el sitio Portwatch pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas.')
+    ModePortwatchAbout = @('O que o site Portwatch pede para os testes: Series X, saída 4K com DLSS Qualidade (1440p por dentro), sem geração de quadros. Luz das partículas dentro de casa desligada, por mais fps.', 'What the Portwatch site asks for its tests: Series X, 4K output with DLSS Quality (1440p inside), no frame generation. Particle light indoors off, for more fps.', 'Lo que el sitio Portwatch pide para sus pruebas: Series X, salida 4K con DLSS Calidad (1440p por dentro), sin generación de fotogramas. Luz de partículas en interiores desactivada, por más fps.')
     ModeCustomAbout   = @('Você escolhe cada opção abaixo, por sua conta.', 'You pick every setting below, at your own risk.', 'Eliges cada ajuste abajo, por tu cuenta.')
     ModeQualityFps    = @('~11-23 fps nativo · ~45-90 na tela com 4x', '~11-23 fps native · ~45-90 shown with 4x', '~11-23 fps nativos · ~45-90 en pantalla con 4x')
     ModeBalancedFps   = @('~16-28 fps nativo · ~65-110 na tela com 4x', '~16-28 fps native · ~65-110 shown with 4x', '~16-28 fps nativos · ~65-110 en pantalla con 4x')
+    ModeMaxAbout      = @('O Desempenho sem a luz das partículas dentro de casa: o máximo de fps. Fumaça e poeira dentro de casa podem ficar claras demais.', 'Performance without the particle light indoors: the most frame rate. Smoke and dust indoors may come out too bright.', 'Rendimiento sin la luz de partículas en interiores: el máximo de fps. El humo y el polvo en interiores pueden quedar demasiado claros.')
+    ModeMaxFps        = @('uns 25% mais fps que o Desempenho', 'about 25% more fps than Performance', 'unos 25% más fps que Rendimiento')
     ModePerformFps    = @('~23-30 fps nativo · ~90-120 na tela com 4x', '~23-30 fps native · ~90-120 shown with 4x', '~23-30 fps nativos · ~90-120 en pantalla con 4x')
     ModePortwatchFps  = @('~15-23 fps nativo · sem geração de quadros', '~15-23 fps native · no frame generation', '~15-23 fps nativos · sin generación de fotogramas')
     ModeCustomFps     = @('depende do que você escolher', 'depends on what you pick', 'depende de lo que elijas')
@@ -991,8 +994,8 @@ function Show-Settings {
     $Page.Children.Add((New-Sub (Tx 'ModeTitle'))) | Out-Null
     $Page.Children.Add((New-Dim (Tx 'ModeText'))) | Out-Null
     $grid = New-Object Windows.Controls.Primitives.UniformGrid
-    $grid.Columns = 5; $grid.Margin = '0,10,0,4'
-    foreach ($m in @(@('quality', 'ModeQuality'), @('balanced', 'ModeBalanced'), @('performance', 'ModePerform'), @('portwatch', 'ModePortwatch'), @('', 'ModeCustom'))) {
+    $grid.Columns = 6; $grid.Margin = '0,10,0,4'
+    foreach ($m in @(@('quality', 'ModeQuality'), @('balanced', 'ModeBalanced'), @('performance', 'ModePerform'), @('max', 'ModeMax'), @('portwatch', 'ModePortwatch'), @('', 'ModeCustom'))) {
         $on = ($mode -eq $m[0])
         $card = New-Card $(if ($on) { '#F472B6' } else { '' })
         $card.Margin = '0,0,10,0'
@@ -1013,7 +1016,7 @@ function Show-Settings {
     $Page.Children.Add((New-Dim (Tx 'ModeMeasured'))) | Out-Null
 
     $locked = @($Data.menu.locked_tabs | ForEach-Object { [int]$_ })
-    $modeName = switch ($mode) { 'quality' { Tx 'ModeQuality' } 'balanced' { Tx 'ModeBalanced' } 'performance' { Tx 'ModePerform' } 'portwatch' { Tx 'ModePortwatch' } default { '' } }
+    $modeName = switch ($mode) { 'quality' { Tx 'ModeQuality' } 'balanced' { Tx 'ModeBalanced' } 'performance' { Tx 'ModePerform' } 'max' { Tx 'ModeMax' } 'portwatch' { Tx 'ModePortwatch' } default { '' } }
     foreach ($tab in 0, 1, 4) {
         $items = @($Data.menu.items | Where-Object { $_.tab -eq $tab -and $_.var -ne 'SIXMOON_PRESET' })
         if ($items.Count -eq 0) { continue }
@@ -1800,7 +1803,7 @@ function Get-PlayChecks {
     $missing = @($Data.downloads | Where-Object { $_.wanted -and -not $_.have } | ForEach-Object { if ($names[[string]$_.id]) { Tx $names[[string]$_.id] } else { [string]$_.id } })
     if ($missing) { & $add $true ((Tx 'CkDownload') -f ($missing -join ', ')) (Tx 'CkDownloadWhere') 'require' }
     $ramGb = [math]::Round([double]$Data.menu.pc.ram_mb / 1024)
-    if ($ramGb -gt 0 -and $ramGb -lt 30 -and (Get-Setting 'SIXMOON_PRESET') -ne 'performance') { & $add $true ((Tx 'CkRam') -f $ramGb) (Tx 'CkRamWhere') 'settings' }
+    if ($ramGb -gt 0 -and $ramGb -lt 30 -and (Get-Setting 'SIXMOON_PRESET') -notin @('performance', 'max')) { & $add $true ((Tx 'CkRam') -f $ramGb) (Tx 'CkRamWhere') 'settings' }
     if (-not (Get-Setting 'SIXMOON_PRESET') -and -not $Data.recommended_offered) { & $add $false (Tx 'CkMode') (Tx 'CkModeWhere') 'settings' }
     if ((Get-Setting 'SIXMOON_MNK') -ne '1') { & $add $false (Tx 'CkKeys') (Tx 'CkKeysWhere') 'controls' }
     $mods = @(Get-Mods | Where-Object { $_.Name -notmatch '\.off$' })
