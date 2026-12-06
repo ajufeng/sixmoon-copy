@@ -101,6 +101,11 @@ const SETTINGS: &[(&str, &str)] = &[
     // Light without the title's ray tracing
     ("SIXMOON_AMBIENT", "0.8"),
     ("SIXMOON_AMBIENT_AIR", "1"),
+    // Particles and smoke indoors no brighter than the light around, as in Darner d3c4b78431
+    // (on there). Off from 1.3.0 for its cost (25 to 17.3 fps on the fixed bench); on again on
+    // 2026-12-05 at the player's word, after his marks: without it the boat shed and a bar were
+    // filled with bright smoke ("era partículas", "copia config do Darner").
+    ("SIXMOON_AMBIENT_ALPHA", "1"),
     // (SIXMOON_AMBIENT_SPECULAR off: its stand-in reflections took garbage colours, whole
     // vehicles green or purple, 2026-11-28; F1 REFLECTION ESTIMATE turns it on)
     // Rays miss every node while the structure builder is off (no garbage

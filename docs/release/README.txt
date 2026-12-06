@@ -1,4 +1,4 @@
-sixmoon 1.3.4 (by srmoon)
+sixmoon 1.3.5 (by srmoon)
 =========================
 
 Runs Xbox Series games on PC, from YOUR OWN dump. sixmoon carries nothing of
@@ -7,6 +7,17 @@ the game (nor does the pipeline list: see PIPELINES below and ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (send a picture, a video and the log), help, news and talking to
   srmoon directly. The launcher has a Discord button on its home and About.
+
+NEW IN 1.3.5
+- No more white smoke indoors. In some rooms (a bar, the boat shed) smoke
+  and dust took the sky's light and filled the place with a thick white or
+  blue veil. The particle light indoors is now on by default, so they are no
+  brighter than the light around them. It costs some frame rate (about a
+  quarter on a fixed test); to trade it back, turn off Particle light
+  indoors in the F1 menu, Light tab.
+- Clearer fog cap setting. In the F1 menu, the fog cap's last choice was
+  called None, which looked like "no fog" but meant no cap, the most fog. It
+  is now called No cap (most fog).
 
 NEW IN 1.3.4
 - Discord status. While you play, your Discord profile shows you are playing

@@ -328,10 +328,11 @@ fn parse_air(set: &str) -> f32 {
 /// The most light transparent surfaces and particles get from their volume,
 /// as a multiple of the light around (`SIXMOON_AMBIENT_ALPHA=<multiple>`;
 /// unset or 0: what the title has; [`Role::Alpha`]). On in its source (Darner
-/// d3c4b78431), off here: the extra pass after every one of those programs took
-/// the player's fixed bench from 25 to 17.3 fps (median, 5 December 2026), and
-/// the player kept the rest of that light and left this out for the frames. The
-/// F1 menu's "Luz das partículas dentro de casa" sets it to 1.
+/// d3c4b78431), and on in `sixmoon play` (1 from 1.3.5): the extra pass after every one
+/// of those programs takes the player's fixed bench from 25 to 17.3 fps (median,
+/// 5 December 2026), but without it smoke and dust indoors take the sky's light
+/// and fill rooms with a bright veil (the player's marks in the boat shed and a
+/// bar). The F1 menu's "Luz das partículas dentro de casa" turns it off.
 fn alpha() -> f32 {
     static SET: OnceLock<f32> = OnceLock::new();
     *SET.get_or_init(|| alpha_from(&std::env::var("SIXMOON_AMBIENT_ALPHA").unwrap_or_default()))

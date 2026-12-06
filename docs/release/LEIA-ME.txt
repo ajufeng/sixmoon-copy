@@ -1,4 +1,4 @@
-sixmoon 1.3.4 (do srmoon)
+sixmoon 1.3.5 (do srmoon)
 =========================
 
 Roda no PC jogos da versão de Xbox Series, a partir do SEU PRÓPRIO dump.
@@ -8,6 +8,17 @@ PIPELINES abaixo e ASSETS.md).
 DISCORD: https://discord.gg/bxB7v6ghkU
   Bugs (mande print, vídeo e o log), ajuda, novidades e conversa direta com o
   srmoon. O launcher tem um botão Discord no início e no Sobre.
+
+O QUE HÁ DE NOVO NA 1.3.5
+- Sem fumaça branca dentro de casa. Em alguns lugares (um bar, o galpão do
+  barco) a fumaça e a poeira pegavam a luz do céu e enchiam o lugar com um
+  véu branco ou azul grosso. A luz das partículas dentro de casa agora vem
+  ligada, então elas não ficam mais claras que a luz em volta. Ela custa um
+  pouco de fps (uns 25% num teste fixo); para trocar de volta, desligue Luz
+  das partículas dentro de casa no menu F1, aba Luz.
+- Opção da neblina mais clara. No menu F1, a última escolha do Limite da
+  neblina se chamava Nenhum, que parecia "sem neblina" mas era sem limite, a
+  neblina máxima. Agora se chama Sem limite (neblina máxima).
 
 O QUE HÁ DE NOVO NA 1.3.4
 - Status no Discord. Enquanto você joga, o seu perfil do Discord mostra que
